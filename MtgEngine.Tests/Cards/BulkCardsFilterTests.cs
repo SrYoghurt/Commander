@@ -129,4 +129,22 @@ public sealed class BulkCardsFilterTests
             }
         }
     }
+
+    [Fact]
+    public async Task FilterAsync_ShouldSupportJsonLinesFormat()
+    {
+        const string jsonl = """
+            {"id":"sol-1","oracle_id":"o-sol","name":"Sol Ring","layout":"normal","mana_cost":"{1}","cmc":1.0,"type_line":"Artifact"}
+            {"id":"cmd-1","oracle_id":"o-cmd","name":"Command Tower","layout":"normal","mana_cost":"","cmc":0.0,"type_line":"Land"}
+            """;
+
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonl));
+        var filter = new BulkCardsFilter();
+
+        var result = await filter.FilterAsync(stream, ["Command Tower"]);
+
+        Assert.Single(result.MatchedCards);
+        Assert.Equal("Command Tower", result.MatchedCards[0].Definition.Name);
+        Assert.Empty(result.MissingCardNames);
+    }
 }

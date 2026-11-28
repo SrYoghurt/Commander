@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
@@ -50,14 +51,33 @@ public sealed class ScryfallApiClient
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
 
-        if (!document.RootElement.TryGetProperty("download_uri", out var uriProp) ||
-            uriProp.ValueKind != JsonValueKind.String ||
-            string.IsNullOrWhiteSpace(uriProp.GetString()))
+        var downloadUri = ReadBulkUri(document.RootElement);
+        if (string.IsNullOrWhiteSpace(downloadUri))
         {
-            throw new InvalidDataException("La respuesta de Scryfall bulk-data no contiene 'download_uri'.");
+            throw new InvalidDataException(
+                "La respuesta de Scryfall bulk-data no contiene 'jsonl_download_uri' ni 'download_uri'.");
         }
 
-        return uriProp.GetString()!;
+        return downloadUri;
+    }
+
+    private static string? ReadBulkUri(JsonElement root)
+    {
+        if (root.TryGetProperty("jsonl_download_uri", out var jsonlProp) &&
+            jsonlProp.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(jsonlProp.GetString()))
+        {
+            return jsonlProp.GetString();
+        }
+
+        if (root.TryGetProperty("download_uri", out var uriProp) &&
+            uriProp.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(uriProp.GetString()))
+        {
+            return uriProp.GetString();
+        }
+
+        return null;
     }
 
     private async Task DownloadStreamToFileAsync(
@@ -76,12 +96,20 @@ public sealed class ScryfallApiClient
         response.EnsureSuccessStatusCode();
 
         await using (var remoteStream = await response.Content.ReadAsStreamAsync(cancellationToken))
+        await using (var sourceStream = WrapIfGzipped(url, remoteStream))
         await using (var fileStream = File.Create(tempPath))
         {
-            await remoteStream.CopyToAsync(fileStream, cancellationToken);
+            await sourceStream.CopyToAsync(fileStream, cancellationToken);
         }
 
         File.Move(tempPath, destinationPath, overwrite: true);
+    }
+
+    private static Stream WrapIfGzipped(string url, Stream remoteStream)
+    {
+        return url.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
+            ? new GZipStream(remoteStream, CompressionMode.Decompress)
+            : remoteStream;
     }
 
     private static void EnsureRequiredHeaders(HttpClient client)

@@ -15,13 +15,13 @@ public sealed partial class DeckTxtParser
         Maybeboard
     }
 
-    [GeneratedRegex(@"^(?<qty>\d+)\s*x?\s+(?<rest>.+)$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^(?<qty>\d+)\s*[xX]?\s+(?<rest>.+)$", RegexOptions.Compiled)]
     private static partial Regex QuantityPrefixRegex();
 
-    [GeneratedRegex(@"^(?<name>.+?)\s+\((?<set>[A-Z0-9]{2,6})\)(?:\s+(?<num>[0-9]+[a-zA-Z0-9\-★†]*))?$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^(?<name>.+?)\s+\((?<set>[A-Za-z0-9]{2,6})\)(?:\s+(?<num>[A-Za-z0-9\-★†]+))?$", RegexOptions.Compiled)]
     private static partial Regex SetSuffixRegex();
 
-    [GeneratedRegex(@"\s+\*[A-Z]{1,5}\*\s*$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"\s+\*[A-Za-z]{1,5}\*\s*$", RegexOptions.Compiled)]
     private static partial Regex TrailingTagRegex();
 
     /// <summary>
@@ -58,6 +58,11 @@ public sealed partial class DeckTxtParser
         var line = rawLine.Trim();
         if (string.IsNullOrWhiteSpace(line))
         {
+            if (currentSection == DeckSection.Commander && commanders.Count > 0)
+            {
+                currentSection = DeckSection.Mainboard;
+            }
+
             return;
         }
 
@@ -188,7 +193,7 @@ public sealed partial class DeckTxtParser
         }
 
         var name = setMatch.Groups["name"].Value.Trim();
-        var setCode = setMatch.Groups["set"].Value.Trim();
+        var setCode = setMatch.Groups["set"].Value.Trim().ToUpperInvariant();
         var collector = setMatch.Groups["num"].Success && !string.IsNullOrWhiteSpace(setMatch.Groups["num"].Value)
             ? setMatch.Groups["num"].Value.Trim()
             : null;

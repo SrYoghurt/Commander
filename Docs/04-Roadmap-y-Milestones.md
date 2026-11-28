@@ -9,7 +9,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 
 - [ ] Instalar `.NET 11 SDK`, `Godot 4 .NET`, IDE, `Git` y `Tailscale`.
 - [x] Crear la solución `MtgCommander.sln` y enlazar `MtgEngine.Core`, `MtgEngine.Tests` y `GodotClient`.
-- [ ] Recopilar los `.txt` de los primeros 4 mazos (1 por amigo).
+- [x] Recopilar los `.txt` de los primeros 4 mazos (1 por amigo).
 - [x] Escribir herramienta en `Tools/` para filtrar Scryfall Bulk Data y descargar imágenes locales en `Data/cache/`.
 - [ ] Crear pantalla de Lobby en Godot con `ENetMultiplayerPeer`:
   - Host inicia partida en puerto configurable (ej. `7777`).

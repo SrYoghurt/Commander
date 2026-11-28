@@ -33,14 +33,13 @@ public sealed class BulkCardsFilter
         }
 
         var matched = new List<MatchedScryfallCard>();
-        await foreach (var element in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(
-            bulkJsonStream, cancellationToken: cancellationToken))
+        if (IsJsonArrayStream(bulkJsonStream))
         {
-            TryMatchElement(element, pending, matched);
-            if (pending.Count == 0)
-            {
-                break;
-            }
+            await FilterJsonArrayAsync(bulkJsonStream, pending, matched, cancellationToken);
+        }
+        else
+        {
+            await FilterJsonLinesAsync(bulkJsonStream, pending, matched, cancellationToken);
         }
 
         var sortedMatched = matched
@@ -53,6 +52,70 @@ public sealed class BulkCardsFilter
             .ToArray();
 
         return new BulkFilterResult(sortedMatched, missing);
+    }
+
+    private static bool IsJsonArrayStream(Stream stream)
+    {
+        if (!stream.CanSeek)
+        {
+            return true;
+        }
+
+        var originalPosition = stream.Position;
+        int currentByte;
+        while ((currentByte = stream.ReadByte()) != -1)
+        {
+            if (currentByte is ' ' or '\t' or '\r' or '\n')
+            {
+                continue;
+            }
+
+            stream.Position = originalPosition;
+            return currentByte == '[';
+        }
+
+        stream.Position = originalPosition;
+        return true;
+    }
+
+    private static async Task FilterJsonArrayAsync(
+        Stream bulkJsonStream,
+        Dictionary<string, string> pending,
+        List<MatchedScryfallCard> matched,
+        CancellationToken cancellationToken)
+    {
+        await foreach (var element in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(
+            bulkJsonStream, cancellationToken: cancellationToken))
+        {
+            TryMatchElement(element, pending, matched);
+            if (pending.Count == 0)
+            {
+                break;
+            }
+        }
+    }
+
+    private static async Task FilterJsonLinesAsync(
+        Stream bulkJsonStream,
+        Dictionary<string, string> pending,
+        List<MatchedScryfallCard> matched,
+        CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(bulkJsonStream, leaveOpen: true);
+        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
+            using var document = JsonDocument.Parse(line);
+            TryMatchElement(document.RootElement, pending, matched);
+            if (pending.Count == 0)
+            {
+                break;
+            }
+        }
     }
 
     private static Dictionary<string, string> BuildPendingLookup(IReadOnlyCollection<string> requestedNames)

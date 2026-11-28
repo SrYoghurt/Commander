@@ -1,0 +1,90 @@
+// COMMANDER
+1x Zethi, Arcane Blademaster (sld) 432
+
+1x Arcane Signet (who) 239
+1x Mind Stone (who) 244
+1x Mindsplice Apparatus (one) 382 *F*
+1x Primal Amulet // Primal Wellspring (xln) 243
+1x Sentinel Tower (bbd) 79
+1x Sol Ring (clb) 871
+1x Sphinx-Bone Wand (roe) 225 *F*
+1x Swiftfoot Boots (lcc) 314
+1x Archmage Emeritus (tdc) 145
+1x Baral, Chief of Compliance (aer) 28
+1x Deekah, Fractal Theorist (c21) 353
+1x Faerie Mastermind (soc) 114
+1x Grand Arbiter Augustin IV (2x2) 379
+1x Hurkyl, Master Wizard (bro) 51 *F*
+1x Leonin Lightscribe (stx) 290 *F*
+1x Mangara, the Diplomat (cmm) 42
+1x Mercurial Spelldancer (one) 61 *F*
+1x Mother of Runes (ulg) 14
+1x Stenn, Paranoid Partisan (dmu) 320 *F*
+1x Talrand, Sky Summoner (cmm) 673 *F*
+1x Vega, the Watcher (khm) 233
+1x Case of the Ransacked Lab (mkm) 45 *F*
+1x Metallurgic Summonings (kld) 56 *F*
+1x Propaganda (who) 219
+1x Aetherize (fdn) 151
+1x An Offer You Can't Refuse (fic) 267
+1x Bilbo's Gambit (hob) 5
+1x Brainstorm (afc) 79
+1x Condemn (rvr) 14
+1x Consider (mid) 44
+1x Counterspell (ice) 64
+1x Curate (bro) 44
+1x Cyclonic Rift (sld) 1869 *F*
+1x Dig Through Time (ktk) 36
+1x Disenchant (7ed) 13
+1x Dovin's Veto (pwar) 193 *F*
+1x Enlightened Tutor (6ed) 19
+1x Faithful Mending (mid) 221
+1x Final Showdown (otj) 11 *F*
+1x Frantic Search (uma) 57
+1x Gush (mmq) 82
+1x High Tide (fem) 18c
+1x Leap (sth) 35
+1x Mystical Tutor (dmr) 289 *F*
+1x Nexus of Fate (sld) 1498
+1x Opt (xln) 65
+1x Path to Exile (ss2) 3
+1x Peel from Reality (cmr) 402
+1x Perch Protection (blc) 11
+1x Pull from Eternity (tsp) 35
+1x Reins of Power (sth) 41
+1x Restoration Magic (fin) 30
+1x Shadow Rift (tmp) 86
+1x Show of Confidence (stx) 28 *F*
+1x Snap (ulg) 43
+1x Swords to Plowshares (gn3) 19
+1x Take Up the Shield (dmu) 35 *F*
+1x Thought Scour (2x2) 65
+1x Whir of Invention (plst) AER-49
+1x Adarkar Wastes (dmu) 243 *F*
+1x Arch of Orazca (lcc) 319
+1x Castle Vantress (peld) 242p
+1x Command Tower (who) 266
+1x Flooded Strand (mh3) 220
+1x Fortified Beachhead (bro) 262 *F*
+1x Glacial Fortress (trc) 535
+1x Hallowed Fountain (trk) 286
+1x Irrigated Farmland (trc) 538
+8x Island (ltr) 264
+1x Maze of Ith (2xm) 322 *F*
+1x Mystic Gate (frc) 76
+1x Mystic Sanctuary (eld) 247 *F*
+1x Nimbus Maze (afc) 252
+1x Otawara, Soaring City (neo) 271
+6x Plains (m12) 232
+1x Port Town (trc) 547
+1x Prairie Stream (who) 295
+1x Reliquary Tower (c19) 268
+1x Rivendell (pltr) 259s *F*
+1x Seachrome Coast (blc) 328
+1x Merchant Scroll (mb2) 167
+1x Single Combat (war) 30
+1x Solve the Equation (stx) 54
+1x Starfall Invocation (blb) 34
+1x Supreme Verdict (2x2) 388 *F*
+1x Time Wipe (pwar) 223 *F*
+1x Windfall (ima) 77

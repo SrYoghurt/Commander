@@ -1,0 +1,94 @@
+// COMMANDER
+1 Kuja, Genome Sorcerer (FIN) 399 *F*
+
+1 Act on Impulse (PLST) M15-126
+1 Ancient Tomb (UMA) 236 *F*
+1 Battle Hymn (AVR) 128
+1 Bedevil (RNA) 157
+1 Bloodstained Mire (KTK) 230
+1 Bolt Bend (WAR) 115
+1 Chaos Warp (2X2) 359
+1 Chef's Kiss (MH2) 120
+1 Circle of Power (FIN) 92
+1 Collective Inferno (ECL) 363
+1 Command Tower (AFC) 230
+1 Commander's Sphere (DMC) 181
+1 Cornered by Black Mages (FIN) 93
+1 Dark Petition (ORI) 90
+1 Dark Ritual (4ED) 129
+1 Demand Answers (MKM) 122
+1 Desperate Ritual (UMA) 127
+1 Diabolic Intent (BRO) 89
+1 Dragonskull Summit (XLN) 252
+1 Dreadhorde Arcanist (PWAR) 125s *F*
+1 Dual Casting (PLST) AVR-133
+1 Dualcaster Mage (C14) 34
+1 Fatal Push (AER) 57
+1 Fated Firepower (TLA) 297 *F*
+1 Feed the Swarm (ZNR) 102
+1 Fellwar Stone (AFC) 206
+1 Fury Storm (C18) 22
+1 Gratuitous Violence (AFC) 127
+1 Great Hall of the Biblioplex (SOS) 257
+1 Guttersnipe (M19) 145
+1 Harmonic Prodigy (SOC) 123
+1 Hellish Rebuke (AFC) 26
+1 Infernal Plunge (ISD) 148
+1 Insatiable Avarice (OTJ) 91
+1 Lethal Scheme (FIC) 277
+1 Light Up the Stage (PRNA) 107 *F*
+1 Lightning Bolt (FCA) 40
+1 Luxury Suite (CLB) 355
+1 Mages' Contest (INV) 154
+1 Might of the Meek (BLB) 144
+1 Mind Stone (DMR) 232
+1 Mishra's Bauble (BRR) 34
+1 Mountain (GRN) 263
+2 Mountain (C18) 304
+3 Mountain (C18) 303
+4 Mountain (C18) 302
+1 Mountain (M20) 273
+1 Night's Whisper (FIC) 280
+1 Peer into the Abyss (M21) 117
+1 Phyrexian Arena (CC2) 4
+1 Pile On (MKC) 134
+1 Plumb the Forbidden (BLC) 188
+1 Pyretic Ritual (M11) 153
+1 Pyroblast (SS3) 5
+1 Rakdos Locket (C19) 220
+1 Rakdos Signet (DIS) 165
+1 Red Elemental Blast (4ED) 218
+1 Repeated Reverberation (M20) 156
+1 Reverberate (M11) 155
+1 Sazacap's Brew (BLB) 151
+1 Scheming Symmetry (M20) 113
+1 Seer's Lantern (OGW) 165
+1 Sign in Blood (M13) 110
+1 Smoldering Marsh (BFZ) 247
+1 Sol Ring (AFC) 215
+1 Solemn Simulacrum (AFC) 216
+1 Swamp (GRN) 262
+2 Swamp (HOU) 187
+2 Swamp (AKH) 252
+1 Swamp (PRW2) B04 *F*
+1 Swamp (M20) 272
+1 Swamp (M20) 271
+1 Swamp (M20) 270
+1 Swamp (THB) 252
+1 Swamp (M21) 266
+1 Swamp (AFR) 272
+1 Terminate (PLS) 128
+1 Thrill of Possibility (ELD) 146
+1 Tibalt's Trickery (KHM) 153
+1 Tomik, Izzet Sparkmage (FRA) 253
+1 Tormenting Voice (AKH) 151
+1 Transpose (FIC) 52
+1 Twinflame (SOC) 258
+1 Unexpected Windfall (AFR) 164
+1 Valakut Awakening (ZNR) 174 *F*
+1 Wayfarer's Bauble (AFC) 222
+1 Wheel of Misfortune (CMR) 211
+1 Worn Powerstone (C18) 230
+1 Wrenn's Resolve (MOM) 173
+1 Zada, Hedron Grinder (MUL) 25
+1 Zealous Conscripts (MM3) 116
