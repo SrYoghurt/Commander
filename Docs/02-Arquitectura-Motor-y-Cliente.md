@@ -1,0 +1,95 @@
+# 02 — Arquitectura: Motor y Cliente
+
+La regla de diseño más importante de este proyecto es **desacoplar completamente las reglas de Magic de la interfaz visual**. Esto permite empezar con una interfaz 2D funcional tipo *MTG Online* y luego migrar a una mesa 3D tipo *MTG Arena* sin reescribir el motor.
+
+---
+
+## 1. Principio de Separación Estricta
+
+```text
++---------------------------------------------------------------+
+|                        GodotClient (UI / Red)                 |
+|                                                               |
+|  [Escena 2D MTGO]  o  [Tablero 3D Arena]  +  [ENet Multiplayer]|
++---------------------------------------------------------------+
+          |                                         ^
+          | Envia PlayerAction                      | Emite List<GameEvent>
+          v                                         | + PlayerViewState
++---------------------------------------------------------------+
+|                     MtgEngine.Core (C# Puro)                  |
+|                                                               |
+|  GameState | TurnMachine | Priority | Stack | Effects | Undo  |
++---------------------------------------------------------------+
+```
+
+### Reglas de dependencia
+- **`MtgEngine.Core` NO puede importar `Godot.*`.** No conoce nodos, sprites, posiciones X/Y, cámaras ni audios.
+- **`GodotClient` NO decide reglas.** No calcula si un hechizo es legal ni resta vidas por su cuenta; solo envía intenciones (`PlayerAction`) y dibuja lo que el motor le informa mediante eventos (`GameEvent`) y vistas de estado (`PlayerViewState`).
+
+---
+
+## 2. Flujo de Comandos y Eventos
+
+### 2.1 Comandos (`PlayerAction`)
+Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado al motor:
+- `PassPriorityAction(playerId)`
+- `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
+- `PlayLandAction(playerId, cardInstanceId)`
+- `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
+- `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue)`
+- `ActivateAbilityAction(playerId, sourceId, abilityIndex, targets)`
+- `DeclareAttackersAction(playerId, attackerToDefenderMap)`
+- `DeclareBlockersAction(playerId, blockerToAttackerMap)`
+- `ChooseCommanderZoneReplacementAction(playerId, cardInstanceId, moveToCommandZone)`
+
+### 2.2 Eventos (`GameEvent`)
+Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejemplos:
+- `TurnStartedEvent(turnNumber, activePlayerId)`
+- `PhaseChangedEvent(phase, step)`
+- `PriorityChangedEvent(playerId)`
+- `CardDrawnEvent(playerId, cardInstanceId)` *(oculto para otros jugadores)*
+- `SpellPutOnStackEvent(stackItemId, cardId, controllerId, targets)`
+- `StackItemResolvedEvent(stackItemId)`
+- `PermanentEnteredBattlefieldEvent(permanentId, cardId, controllerId, tapped)`
+- `PermanentTappedEvent(permanentId, isTapped)`
+- `DamageDealtEvent(sourceId, targetId, amount, isCombatDamage, isCommanderDamage)`
+- `LifeChangedEvent(playerId, oldLife, newLife)`
+- `ZoneChangedEvent(cardInstanceId, fromZone, toZone)`
+
+### Cómo esto habilita pasar de MTGO a Arena
+- **En modo MTGO (Etapa 1):** Al recibir `DamageDealtEvent`, el cliente 2D actualiza la etiqueta de vida de `40` a `37` y agrega una línea en el Log de partida.
+- **En modo Arena (Etapa 2):** Al recibir el **mismo** `DamageDealtEvent`, el cliente 3D dispara un proyectil de partículas desde la carta atacante hacia el retrato del jugador, reproduce un sonido de impacto, sacude la cámara y luego actualiza la vida.
+
+---
+
+## 3. Arquitectura de Red (Multijugador Autoritativo)
+
+Para 4 amigos, el modelo ideal es **Host Autoritativo (Cliente-Servidor en una de las PCs)** usando `ENetMultiplayerPeer` de Godot sobre Tailscale:
+
+1. **El Host ejecuta el único `GameEngine` real.** Tiene el estado completo (incluyendo el orden de las 4 bibliotecas y las 4 manos).
+2. **Los 3 Clientes son terminales visuales.** Envían su `PlayerAction` por RPC al Host.
+3. **Proyección de información oculta (`PlayerViewState`):**
+   - El Host **nunca** envía el estado completo crudo a todos los clientes.
+   - Antes de transmitir, genera una vista filtrada por jugador:
+     - Tus cartas en mano → con ID y definición completa.
+     - Cartas en mano de los 3 rivales → solo cantidad (o cartas reveladas si aplica un efecto tipo *Telepathy* o *Thoughtseize*).
+     - Bibliotecas → solo cantidad de cartas restantes (salvo si se juega con el tope revelado).
+
+---
+
+## 4. Herramientas de Mesa Casera (Vital para amigos)
+
+En partidas reales de Commander siempre ocurren errores de clic o interacciones extremas que aún no están programadas. Para no arruinar una partida de 90 minutos:
+
+### 4.1 Sistema de Snapshots (Undo / Deshacer)
+- Antes de ejecutar cada `PlayerAction` (o al inicio de cada cambio de prioridad relevante), el Host guarda un snapshot ligero en un historial (ej. los últimos 20 estados).
+- Si alguien gira mal una tierra o ataca por error, el Host puede presionar **"Deshacer última acción"** (con acuerdo por voz en Discord) y restaurar el estado para todos.
+
+### 4.2 Modo Árbitro (Overrides del Host)
+Un panel oculto bajo un botón de "Mesa / Árbitro" para que el Host pueda corregir manualmente en caso de emergencia:
+- Ajustar vida de un jugador (`+1 / -1 / -5`).
+- Ajustar contadores (`+1/+1`, veneno, experiencia, *Commander Tax*, daño de comandante).
+- Crear un token genérico (ej. `Beast 3/3`, `Treasure`, `Servo 1/1`).
+- Mover una carta manualmente entre zonas (ej. Campo → Cementerio).
+
+> Tener estas dos válvulas de escape reduce drásticamente el estrés al probar las primeras versiones con tus amigos: si una carta rara tiene un bug, la resuelven manualmente en 5 segundos y siguen jugando.

@@ -1,0 +1,84 @@
+# 04 — Roadmap y Milestones
+
+Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable con tus amigos lo antes posible** (Fase 3) antes de invertir meses en gráficos avanzados (Fase 5).
+
+---
+
+## Fase 1: Datos + Sala Multijugador Vacía (Semanas 1–2)
+**Meta:** Tener las cartas de su grupo descargadas localmente y lograr conectar a los 4 amigos en una sala.
+
+- [ ] Instalar `.NET 11 SDK`, `Godot 4 .NET`, IDE, `Git` y `Tailscale`.
+- [ ] Crear la solución `MtgCommander.sln` y enlazar `MtgEngine.Core`, `MtgEngine.Tests` y `GodotClient`.
+- [ ] Recopilar los `.txt` de los primeros 4 mazos (1 por amigo).
+- [ ] Escribir herramienta en `Tools/` para filtrar Scryfall Bulk Data y descargar imágenes locales en `Data/cache/`.
+- [ ] Crear pantalla de Lobby en Godot con `ENetMultiplayerPeer`:
+  - Host inicia partida en puerto configurable (ej. `7777`).
+  - 3 amigos se unen por IP de Tailscale.
+  - Sincronización de nombres, selección de mazo y confirmación de que las cartas cargan bien.
+
+**Criterio de éxito:** Los 4 amigos abren el ejecutable en sus casas, entran a la sala y ven el comandante elegido por cada jugador.
+
+---
+
+## Fase 2: Motor de Reglas Core en C# Puro (Semanas 3–6)
+**Meta:** Que las reglas fundamentales de Commander funcionen y estén cubiertas por tests automáticos, sin abrir aún gráficos complejos.
+
+- [ ] Implementar `GameState`, `PlayerState`, `CardInstance` y zonas (incluyendo `CommandZone`).
+- [ ] Implementar parser de costes de maná y pago desde el `ManaPool`.
+- [ ] Implementar máquina de Turnos, Fases y Pasos.
+- [ ] Implementar sistema de Prioridad APNAP y la Pila (`Stack`).
+- [ ] Implementar Combate completo (múltiples atacantes a distintos jugadores, bloqueos, *First Strike* y registro de *Commander Damage*).
+- [ ] Implementar *State-Based Actions* y reemplazo de Comandante al cambiar de zona.
+- [ ] Implementar sistema de Snapshots (Undo) y Log de `GameEvent`.
+- [ ] Escribir batería de tests unitarios en `MtgEngine.Tests` cubriendo pila, respuestas instantáneas, combate múltiple y muerte a 21 de daño de comandante.
+
+**Criterio de éxito:** `dotnet test` pasa al 100% simulando turnos completos entre 4 jugadores vía código.
+
+---
+
+## Fase 3: Versión "MTG Online" Jugable (Semanas 7–12)
+**Meta:** Primera interfaz 2D limpia y primera noche real de Commander entre los 4 amigos.
+
+- [ ] Diseñar layout 2D para 4 jugadores en Godot (`Control` nodes):
+  - Mano interactiva abajo con hover para ampliar la carta.
+  - Campo propio amplio + 3 paneles compactos para oponentes con **botón de inspección/zoom rápido**.
+  - Ventana de la Pila, barra de fases clickable (para paradas), panel de *Commander Damage / Tax* y Log lateral.
+  - Botones de **Pasar Prioridad** y **Pasar Turno Completo (F6)**.
+- [ ] Conectar `PlayerAction` (Cliente → Host por RPC) y `GameEvent` + `PlayerViewState` (Host → Clientes).
+- [ ] Implementar panel de **Modo Árbitro** (ajustar vidas, tokens y mover zonas manualmente) + botón **Undo**.
+- [ ] Programar los **primeros 4 mazos completos** (priorizando efectos estándar, triggers básicos y keywords).
+
+**Criterio de éxito:** Completan al menos 1 partida real de 4 jugadores de principio a fin hablando por Discord.
+
+---
+
+## Fase 4: Catálogo Completo del Grupo — 8 a 12 Mazos (Semanas 13–20)
+**Meta:** Que cada amigo pueda elegir cualquiera de sus 2–3 mazos frecuentes.
+
+- [ ] Incorporar las cartas únicas de los mazos 5 al 12 (reutilizando habilidades/efectos ya construidos).
+- [ ] Agregar soporte para tutores (selector interactivo de biblioteca con filtro), *modal spells* (elegir uno o más modos) y costes alternativos/adicionales (*Kicker*, *Overload*, *Flashback*, etc. según aparezcan en sus mazos).
+- [ ] Agregar soporte de efectos continuos complejos conforme aparezcan en sus listas.
+- [ ] Guardar mazos favoritos y estadísticas básicas de partidas locales (quién ganó, con qué comandante, duración).
+
+**Criterio de éxito:** Los 8–12 mazos del grupo están operativos sin depender excesivamente del Modo Árbitro.
+
+---
+
+## Fase 5: Evolución Visual a "MTG Arena" (Post-Estabilidad)
+**Meta:** Transformar la presentación 2D en una mesa 3D inmersiva sin modificar `MtgEngine.Core`.
+
+### 5.1 Mesa 3D y Cartas Físicas
+- [ ] Reemplazar la vista de tablero 2D por un entorno 3D (`Node3D`, `Camera3D` en perspectiva, `DirectionalLight3D` con sombras suaves, tapete con textura PBR).
+- [ ] Representar cartas como mallas 3D con marco, dorso y textura frontal dinámica.
+- [ ] Mantener la UI de texto/menús (Pila, selector de biblioteca, tooltips detallados) en capa 2D nítida encima del 3D (`CanvasLayer`).
+
+### 5.2 Animaciones y *Game Feel*
+- [ ] Curvas suaves con `Tween` al robar cartas, jugar permanentes, girar tierras (`90°`) y declarar ataques.
+- [ ] **Auto-tapper inteligente:** Al pasar el mouse sobre una carta en mano, resaltar las tierras que se girarán automáticamente para pagarla (permitiendo girar manualmente si el jugador prefiere otro maná).
+- [ ] Agrupamiento visual de tierras básicas idénticas y pilas limpias de tokens (`x4`).
+
+### 5.3 Shaders, Partículas y Sonido
+- [ ] Shader de borde luminoso para cartas jugables con prioridad activa.
+- [ ] Shader *foil* / holográfico para comandantes.
+- [ ] `GPUParticles3D` conectados a `GameEvent` (proyectiles de daño, disolución al destruir/exiliar, invocación del comandante).
+- [ ] Banco de efectos de sonido cortos (`AudioStreamPlayer`: robar, barajar, girar, golpe de combate, counterspell, cambio de turno).

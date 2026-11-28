@@ -1,0 +1,17 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Godot 4
+GodotClient/.godot/
+GodotClient/.mono/
+*.tmp
+
+# Datos locales pesados (cada amigo descarga o sincroniza su caché)
+Data/cache/
+*.png
+*.jpg

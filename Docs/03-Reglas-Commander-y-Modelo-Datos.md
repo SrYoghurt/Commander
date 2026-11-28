@@ -1,0 +1,109 @@
+# 03 — Reglas de Commander y Modelo de Datos
+
+Este documento define las estructuras principales dentro de `MtgEngine.Core` y el orden recomendado para implementar las reglas de Magic sin ahogarse en complejidad innecesaria.
+
+---
+
+## 1. Modelo de Datos Base (`MtgEngine.Core`)
+
+### 1.1 `CardDefinition` (Datos estáticos desde Scryfall)
+Representa la carta impresa (inmutable y compartida):
+- `OracleId` / `ScryfallId`
+- `Name`, `ManaCost` (parseado en colores + genérico), `ManaValue` (CMC)
+- `Types` (`Creature`, `Instant`, `Sorcery`, `Artifact`, `Enchantment`, `Planeswalker`, `Land`, `Battle`)
+- `Supertypes` (`Legendary`, `Basic`, `Snow`)
+- `Subtypes` (`Dragon`, `Elf`, `Equipment`, `Aura`, etc.)
+- `BasePower`, `BaseToughness`, `BaseLoyalty`
+- `ColorIdentity` (para validación de mazos Commander)
+- `OracleText`, `Keywords` (`Flying`, `Trample`, etc.)
+- `ImagePath` (ruta local en `Data/cache/`)
+
+### 1.2 `CardInstance` (Carta viva dentro de una partida)
+Cada una de las 400 cartas en la mesa (4 mazos × 100):
+- `InstanceId` (GUID o entero único en la partida)
+- `Definition` (referencia a `CardDefinition`)
+- `OwnerId`, `ControllerId`
+- `CurrentZone` (`Library`, `Hand`, `Battlefield`, `Graveyard`, `Exile`, `Stack`, `Command`)
+- `IsCommander` (`bool`)
+- `IsToken` (`bool`)
+- `IsTapped` (`bool`), `HasSummoningSickness` (`bool`)
+- `DamageMarked` (`int`)
+- `Counters` (`Dictionary<CounterType, int>`)
+- `AttachedToId` (para Auras y Equipos) y `Attachments` (lista de IDs anexados)
+
+### 1.3 `PlayerState` (Estado de cada uno de los 4 jugadores)
+- `PlayerId` (0..3), `Name`
+- `Life` (inicia en **40**)
+- `Library`, `Hand`, `Graveyard`, `Exile`, `CommandZone` (listas ordenadas de `InstanceId`)
+- `CommanderIds` (1 o 2 si tiene *Partner* / *Background*)
+- `CommanderCastCount` (`Dictionary<int, int>`) → calcula el **Commander Tax** (`+2` genérico por lanzamiento previo desde Command Zone)
+- `CommanderDamageReceived` (`Dictionary<int, int>`) → daño de combate recibido por cada `commanderInstanceId` enemigo (derrota si llega a **21**)
+- `ManaPool` (W, U, B, R, G, Colorless)
+- `LandsPlayedThisTurn` / `MaxLandsPerTurn` (por defecto 1)
+- `AutoPassTurn` (`bool`, para agilizar la mesa de 4)
+
+### 1.4 `GameState`
+- `TurnNumber`, `ActivePlayerIndex`, `PriorityPlayerIndex`
+- `CurrentPhase`, `CurrentStep`
+- `Players[4]`
+- `Battlefield` (lista de permanentes activos)
+- `Stack` (pila LIFO de `StackItem`: hechizos o habilidades en espera de resolverse)
+- `ConsecutivePasses` (cuando llega a `4` en orden de prioridad, se resuelve el tope de la pila o se avanza al siguiente paso/fase)
+
+---
+
+## 2. Máquina de Turnos y Prioridad (APNAP)
+
+### 2.1 Secuencia estándar de un turno
+1. **Beginning Phase:** `Untap` (sin prioridad) → `Upkeep` → `Draw` (en Commander 4P, el primer jugador **sí roba** en su turno 1).
+2. **Precombat Main Phase (`Main1`)**
+3. **Combat Phase:**
+   - `BeginningOfCombat`
+   - `DeclareAttackers` *(en 4P puedes dividir atacantes entre distintos jugadores o planeswalkers)*
+   - `DeclareBlockers`
+   - `CombatDamage` *(First Strike si aplica, luego daño normal; registrar Commander Damage si el atacante es comandante)*
+   - `EndOfCombat`
+4. **Postcombat Main Phase (`Main2`)**
+5. **Ending Phase:** `EndStep` → `Cleanup` (descartar a mano máxima de 7, limpiar daño marcado y efectos *"until end of turn"*).
+
+### 2.2 Prioridad y Orden APNAP
+- Cuando un efecto o jugador pasa prioridad, el turno de respuesta avanza en sentido horario: `ActivePlayer → Jugador+1 → Jugador+2 → Jugador+3`.
+- Cuando los **4 jugadores pasan sucesivamente** sin agregar nada a la pila:
+  - Si la pila tiene elementos → se resuelve el elemento superior y la prioridad vuelve al `ActivePlayer`.
+  - Si la pila está vacía → avanza al siguiente `Step` / `Phase` (vaciando el `ManaPool` al cambiar de paso/fase).
+- **Triggers simultáneos (APNAP):** Si varias habilidades se disparan a la vez para distintos jugadores, se apilan primero las del Jugador Activo y luego las de los No Activos en orden de turno (de modo que las de los rivales se resuelven primero).
+
+### 2.3 Reglas Específicas de Commander
+1. **Command Zone Replacement (Regla 903.9):** Si un comandante iría al cementerio o exilio, después de comprobar *State-Based Actions*, su dueño elige si dejarlo ahí o moverlo a la *Command Zone*. Si iría a mano o biblioteca, la decisión es de reemplazo inmediato.
+2. **State-Based Actions (SBA) en Commander:**
+   - Vida `<= 0` → pierde el juego.
+   - `CommanderDamageReceived[cmdId] >= 21` → pierde el juego.
+   - `10+` contadores de veneno → pierde el juego.
+   - Criatura con resistencia `<= 0` o daño marcado `>=` resistencia (o daño de *Deathtouch*) → va al cementerio.
+   - Regla de Leyenda: si un jugador controla 2+ permanentes legendarios con el mismo nombre, elige uno y el resto va al cementerio.
+
+---
+
+## 3. Estrategia de Implementación de Cartas (Por Capas de Complejidad)
+
+No programes cartas sueltas sin estructura. Agrupa efectos reutilizables en scripts o fábricas por comportamiento:
+
+| Nivel | Categoría | Ejemplos típicos |
+| :--- | :--- | :--- |
+| **Nivel 1** | Tierras y Aceleradores | Tierras básicas, duals que entran giradas, *Command Tower*, *Sol Ring*, *Arcane Signet*, *Cultivate* |
+| **Nivel 2** | Criaturas y Keywords | Criaturas con *Flying, Trample, Deathtouch, Lifelink, Vigilance, Haste, Menace, Reach, Ward, Hexproof* |
+| **Nivel 3** | Interacción y Robo | *Swords to Plowshares*, *Path to Exile*, *Counterspell*, *Beast Within*, *Harmonize*, *Sign in Blood* |
+| **Nivel 4** | Triggers Comunes | `OnEntersBattlefield`, `OnDies`, `OnAttack`, `OnSpellCast`, `OnUpkeep`, `OnLandfall` |
+| **Nivel 5** | Efectos Continuos / *Layers* | Anthems (*"+1/+1 a tus criaturas"*), *Auras/Equipos*, cambio de tipos o habilidades |
+
+> **Regla de oro para Layers (Regla 613):** No implementes el sistema completo de 7 capas el día 1. Implementa primero un evaluador de características (`GetEffectivePower`, `GetEffectiveToughness`, `GetEffectiveKeywords`) con modificadores ordenados por prioridad básica, y amplíalo solo cuando una carta real de los 8–12 mazos de tu grupo necesite una interacción específica de capas.
+
+---
+
+## 4. Pipeline de Datos con Scryfall
+
+Para trabajar rápido y sin saturar la API:
+1. Descarga una sola vez el archivo **`Oracle Cards`** desde `https://scryfall.com/docs/api/bulk-data` (contiene 1 entrada JSON por carta única de Magic).
+2. Un script en `Tools/` lee todos los `.txt` de `Data/decks/`, extrae los nombres únicos de cartas y filtra ese JSON gigante dejando un único archivo ligero `Data/cache/cards_pool.json` (~500 cartas).
+3. El mismo script descarga la imagen de cada carta en `Data/cache/images/<scryfall_id>.jpg` respetando un retardo de ~100ms entre descargas.
+4. Godot lee exclusivamente desde `Data/cache/`, permitiendo jugar incluso **sin conexión a internet** si están en LAN.
