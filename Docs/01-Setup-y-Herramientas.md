@@ -78,12 +78,13 @@ dotnet test
 1. Abre **Godot 4 .NET** → **New Project**.
 2. Selecciona la ruta `.../Commander/GodotClient`.
 3. Renderer recomendado: **Forward+** (ideal para cuando evoluciones a tablero 3D, sombras y shaders) o **Compatibility** si algún amigo tiene una laptop muy antigua sin buen soporte Vulkan.
-4. Dentro de Godot, crea un script C# de prueba (ej. `Main.cs`) para que Godot genere automáticamente `GodotClient.csproj`.
-5. Conecta `GodotClient` con el motor de reglas:
+4. Dentro de Godot, crea una escena y script C# de prueba (ej. `Main.tscn` + `Main.cs`) para que Godot genere automáticamente `GodotClient.csproj`.
+5. Ajusta `<TargetFramework>net11.0</TargetFramework>` y agrega `<Nullable>enable</Nullable>` en `GodotClient/GodotClient.csproj` (Godot lo genera con `net8.0` por defecto), y conecta `GodotClient` con el motor de reglas:
    ```powershell
    dotnet add GodotClient/GodotClient.csproj reference MtgEngine.Core/MtgEngine.Core.csproj
-   dotnet sln add GodotClient/GodotClient.csproj
+   dotnet sln MtgCommander.sln add GodotClient/GodotClient.csproj
    ```
+   *(Para editar código en tu IDE, abre siempre la solución unificada `MtgCommander.sln` de la raíz en lugar de `GodotClient/GodotClient.sln`).*
 
 ### Paso 3: Configurar el editor externo en Godot
 1. En Godot ve a **Editor → Editor Settings**.

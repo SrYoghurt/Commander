@@ -8,9 +8,9 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 **Meta:** Tener las cartas de su grupo descargadas localmente y lograr conectar a los 4 amigos en una sala.
 
 - [ ] Instalar `.NET 11 SDK`, `Godot 4 .NET`, IDE, `Git` y `Tailscale`.
-- [ ] Crear la solución `MtgCommander.sln` y enlazar `MtgEngine.Core`, `MtgEngine.Tests` y `GodotClient`.
+- [x] Crear la solución `MtgCommander.sln` y enlazar `MtgEngine.Core`, `MtgEngine.Tests` y `GodotClient`.
 - [ ] Recopilar los `.txt` de los primeros 4 mazos (1 por amigo).
-- [ ] Escribir herramienta en `Tools/` para filtrar Scryfall Bulk Data y descargar imágenes locales en `Data/cache/`.
+- [x] Escribir herramienta en `Tools/` para filtrar Scryfall Bulk Data y descargar imágenes locales en `Data/cache/`.
 - [ ] Crear pantalla de Lobby en Godot con `ENetMultiplayerPeer`:
   - Host inicia partida en puerto configurable (ej. `7777`).
   - 3 amigos se unen por IP de Tailscale.

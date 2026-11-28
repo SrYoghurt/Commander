@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MtgEngine.Core\MtgEngine.Core.csproj" />
+    <ProjectReference Include="..\Tools\ScryfallImporter\ScryfallImporter.csproj" />
   </ItemGroup>
 
 </Project>
