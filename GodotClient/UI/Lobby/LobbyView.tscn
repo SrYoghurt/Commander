@@ -1,0 +1,189 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Lobby/LobbyView.cs" id="1_view"]
+[ext_resource type="Script" path="res://Services/LobbyNetworkService.cs" id="2_net"]
+[ext_resource type="PackedScene" path="res://UI/Lobby/LobbyPlayerCard.tscn" id="3_card"]
+
+[node name="LobbyView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_view")
+
+[node name="LobbyNetworkService" type="Node" parent="."]
+script = ExtResource("2_net")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09, 0.11, 0.15, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="RootVBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Margin/RootVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Commander 4P — Sala Multijugador"
+
+[node name="RoomCountLabel" type="Label" parent="Margin/RootVBox/TopBar"]
+layout_mode = 2
+text = "0 / 4 jugadores"
+
+[node name="ContentSplit" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SidebarPanel" type="PanelContainer" parent="Margin/RootVBox/ContentSplit"]
+custom_minimum_size = Vector2(390, 0)
+layout_mode = 2
+
+[node name="SidebarMargin" type="MarginContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="SidebarVBox" type="VBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ConnectionTitle" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Conexión ENet (Tailscale / LAN)"
+
+[node name="PlayerNameEdit" type="LineEdit" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+placeholder_text = "Tu nombre de jugador"
+text = "Jugador"
+
+[node name="NetworkRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IpEdit" type="LineEdit" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/NetworkRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "IP Tailscale (100.x.y.z)"
+text = "127.0.0.1"
+
+[node name="PortSpinBox" type="SpinBox" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/NetworkRow"]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+min_value = 1024.0
+max_value = 65535.0
+value = 7777.0
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HostButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/ButtonsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Crear Sala"
+
+[node name="JoinButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/ButtonsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Unirse"
+
+[node name="DisconnectButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/ButtonsRow"]
+layout_mode = 2
+disabled = true
+text = "Salir"
+
+[node name="HSeparator" type="HSeparator" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+
+[node name="DeckTitle" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Selección y Validación de Mazo"
+
+[node name="DeckRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DeckOption" type="OptionButton" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/DeckRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ReloadDecksButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/DeckRow"]
+layout_mode = 2
+text = "Recargar"
+
+[node name="PreviewRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="LocalCommanderTexture" type="TextureRect" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow"]
+custom_minimum_size = Vector2(115, 161)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LocalValidationLabel" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+autowrap_mode = 3
+text = "Cargando catálogo..."
+
+[node name="ReadyButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+toggle_mode = true
+disabled = true
+text = "Marcar Listo"
+
+[node name="SeatsGrid" type="GridContainer" parent="Margin/RootVBox/ContentSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="Seat0" parent="Margin/RootVBox/ContentSplit/SeatsGrid" instance=ExtResource("3_card")]
+layout_mode = 2
+
+[node name="Seat1" parent="Margin/RootVBox/ContentSplit/SeatsGrid" instance=ExtResource("3_card")]
+layout_mode = 2
+
+[node name="Seat2" parent="Margin/RootVBox/ContentSplit/SeatsGrid" instance=ExtResource("3_card")]
+layout_mode = 2
+
+[node name="Seat3" parent="Margin/RootVBox/ContentSplit/SeatsGrid" instance=ExtResource("3_card")]
+layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="Margin/RootVBox"]
+layout_mode = 2
+text = "Listo para crear sala o conectarse por Tailscale."

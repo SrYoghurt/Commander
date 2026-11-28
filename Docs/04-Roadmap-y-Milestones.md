@@ -11,7 +11,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 - [x] Crear la solución `MtgCommander.sln` y enlazar `MtgEngine.Core`, `MtgEngine.Tests` y `GodotClient`.
 - [x] Recopilar los `.txt` de los primeros 4 mazos (1 por amigo).
 - [x] Escribir herramienta en `Tools/` para filtrar Scryfall Bulk Data y descargar imágenes locales en `Data/cache/`.
-- [ ] Crear pantalla de Lobby en Godot con `ENetMultiplayerPeer`:
+- [x] Crear pantalla de Lobby en Godot con `ENetMultiplayerPeer`:
   - Host inicia partida en puerto configurable (ej. `7777`).
   - 3 amigos se unen por IP de Tailscale.
   - Sincronización de nombres, selección de mazo y confirmación de que las cartas cargan bien.

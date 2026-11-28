@@ -1,6 +1,9 @@
 [gd_scene format=3 uid="uid://26p0rkvdwpnj"]
 
 [ext_resource type="Script" uid="uid://c5hqn72ycd7my" path="res://Main.cs" id="1_main"]
+[ext_resource type="PackedScene" path="res://UI/Lobby/LobbyView.tscn" id="2_lobby"]
 
 [node name="Main" type="Node" unique_id=518663891]
 script = ExtResource("1_main")
+
+[node name="LobbyView" parent="." instance=ExtResource("2_lobby")]

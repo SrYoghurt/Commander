@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using MtgEngine.Core.Cards;
+
+namespace GodotClient.Services;
+
+/// <summary>
+/// Carga el catálogo local de cartas, valida archivos .txt de mazos y obtiene texturas en caché.
+/// </summary>
+public sealed class DeckCatalogService
+{
+    private readonly LocalDataPaths _paths;
+    private readonly DeckTxtParser _parser = new();
+    private readonly Dictionary<string, ImageTexture?> _textureCache = new(StringComparer.OrdinalIgnoreCase);
+    private CardCatalog _catalog = new([]);
+
+    public DeckCatalogService(LocalDataPaths paths)
+    {
+        _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+    }
+
+    public int CatalogCount => _catalog.Count;
+    public string DecksDirectory => _paths.DecksDirectory;
+
+    /// <summary>
+    /// Carga cards_pool.json desde Data/cache/.
+    /// </summary>
+    public async Task<int> LoadCatalogAsync()
+    {
+        var cards = await CardsPoolSerializer.LoadAsync(_paths.CardsPoolPath);
+        _catalog = new CardCatalog(cards);
+        return _catalog.Count;
+    }
+
+    /// <summary>
+    /// Lista los nombres de archivo .txt disponibles en Data/decks/.
+    /// </summary>
+    public IReadOnlyList<string> GetAvailableDeckFiles()
+    {
+        if (!Directory.Exists(_paths.DecksDirectory))
+        {
+            return [];
+        }
+
+        return Directory.EnumerateFiles(_paths.DecksDirectory, "*.txt", SearchOption.TopDirectoryOnly)
+            .Select(Path.GetFileName)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Parsea y valida un archivo de mazo respecto al catálogo e imágenes en caché.
+    /// </summary>
+    public DeckValidationResult ValidateDeckFile(string deckFileName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deckFileName);
+
+        var filePath = Path.Combine(_paths.DecksDirectory, deckFileName);
+        if (!File.Exists(filePath))
+        {
+            return new DeckValidationResult(deckFileName, [], 0, [], [], [$"No existe {deckFileName}"]);
+        }
+
+        var content = File.ReadAllText(filePath);
+        var deck = _parser.Parse(content, deckFileName);
+        var validator = new DeckValidator(_catalog, _paths.CacheDirectory);
+        return validator.Validate(deck);
+    }
+
+    /// <summary>
+    /// Carga una textura de carta desde Data/cache/ o devuelve null si falta el archivo.
+    /// </summary>
+    public ImageTexture? LoadCardTexture(string relativeImagePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativeImagePath))
+        {
+            return null;
+        }
+
+        if (_textureCache.TryGetValue(relativeImagePath, out var cached))
+        {
+            return cached;
+        }
+
+        var fullPath = _paths.ResolveCacheImagePath(relativeImagePath);
+        if (!File.Exists(fullPath))
+        {
+            _textureCache[relativeImagePath] = null;
+            return null;
+        }
+
+        var image = Image.LoadFromFile(fullPath);
+        var texture = image is null ? null : ImageTexture.CreateFromImage(image);
+        _textureCache[relativeImagePath] = texture;
+        return texture;
+    }
+}
