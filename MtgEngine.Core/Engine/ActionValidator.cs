@@ -1,0 +1,162 @@
+using MtgEngine.Core.Actions;
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Engine;
+
+/// <summary>
+/// Validador puro (CQS) de legalidad de acciones. Nunca muta <see cref="GameState"/> ni emite eventos.
+/// </summary>
+public sealed class ActionValidator
+{
+    private readonly CombatValidator _combatValidator = new();
+
+    public string? Validate(GameState state, PlayerAction action)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(action);
+
+        var player = FindPlayerOrNull(state, action.PlayerId);
+        if (player is null || player.HasLost)
+        {
+            return $"El jugador {action.PlayerId} no está activo en la partida.";
+        }
+
+        if (action is ToggleAutoPassTurnAction)
+        {
+            return null;
+        }
+
+        if (action is ChooseCommanderZoneReplacementAction choice)
+        {
+            return ValidateCommanderChoice(state, choice);
+        }
+
+        if (state.PendingCommanderReplacements.Count > 0)
+        {
+            return "Hay una decisión pendiente de Command Zone por resolver.";
+        }
+
+        if (state.Players[state.PriorityPlayerIndex].PlayerId != action.PlayerId)
+        {
+            return $"El jugador {action.PlayerId} no tiene la prioridad actual.";
+        }
+
+        return action switch
+        {
+            PassPriorityAction => null,
+            PlayLandAction playLand => ValidatePlayLand(state, player, playLand),
+            TapPermanentForManaAction tapMana => ValidateTapForMana(player, state, tapMana),
+            CastSpellAction castSpell => ValidateCastSpell(state, player, castSpell),
+            DeclareAttackersAction attackers => _combatValidator.ValidateAttackers(state, attackers),
+            DeclareBlockersAction blockers => _combatValidator.ValidateBlockers(state, blockers),
+            _ => $"Tipo de acción no soportado: {action.GetType().Name}."
+        };
+    }
+
+    private static string? ValidateCommanderChoice(GameState state, ChooseCommanderZoneReplacementAction action)
+    {
+        var exists = state.PendingCommanderReplacements.Any(
+            p => p.PlayerId == action.PlayerId && p.CardInstanceId == action.CardInstanceId);
+        return exists ? null : "No existe una decisión de Command Zone pendiente para esa carta.";
+    }
+
+    private static string? ValidatePlayLand(GameState state, PlayerState player, PlayLandAction action)
+    {
+        if (!IsSorceryWindow(state, player.PlayerId))
+        {
+            return "Solo puedes jugar tierras en tu Main Phase con la pila vacía.";
+        }
+
+        if (player.LandsPlayedThisTurn >= player.MaxLandsPerTurn)
+        {
+            return "Ya alcanzaste el límite de tierras jugadas este turno.";
+        }
+
+        var card = FindCardOrNull(state, action.CardInstanceId);
+        if (card is null || card.OwnerId != player.PlayerId || card.CurrentZone != Zone.Hand)
+        {
+            return "La tierra debe estar en tu mano.";
+        }
+
+        return CardTypeHelper.IsLand(card.Definition) ? null : "La carta seleccionada no es una tierra.";
+    }
+
+    private static string? ValidateTapForMana(PlayerState player, GameState state, TapPermanentForManaAction action)
+    {
+        var card = FindCardOrNull(state, action.PermanentId);
+        if (card is null || card.CurrentZone != Zone.Battlefield || card.ControllerId != player.PlayerId)
+        {
+            return "Debes controlar el permanente en el campo de batalla.";
+        }
+
+        if (card.IsTapped)
+        {
+            return "El permanente ya está girado.";
+        }
+
+        if (CardTypeHelper.IsCreature(card.Definition) && card.HasSummoningSickness && !CardTypeHelper.HasKeyword(card.Definition, "Haste"))
+        {
+            return "La criatura tiene mareo de invocación.";
+        }
+
+        return ManaProductionRules.GetTapManaAmount(card.Definition, action.ManaChoice) > 0
+            ? null
+            : $"El permanente no puede generar maná {action.ManaChoice}.";
+    }
+
+    private static string? ValidateCastSpell(GameState state, PlayerState player, CastSpellAction action)
+    {
+        var card = FindCardOrNull(state, action.CardInstanceId);
+        if (card is null || card.OwnerId != player.PlayerId)
+        {
+            return "La carta no pertenece al jugador.";
+        }
+
+        if (CardTypeHelper.IsLand(card.Definition))
+        {
+            return "Las tierras no se lanzan como hechizos.";
+        }
+
+        var fromValidZone = card.CurrentZone == Zone.Hand || (card.CurrentZone == Zone.Command && card.IsCommander);
+        if (!fromValidZone)
+        {
+            return "La carta debe estar en tu mano o Command Zone.";
+        }
+
+        if (!CardTypeHelper.CanCastAtInstantSpeed(card.Definition) && !IsSorceryWindow(state, player.PlayerId))
+        {
+            return "Este hechizo solo puede lanzarse a velocidad de conjuro.";
+        }
+
+        return ValidateSpellMana(player, card, action.XValue);
+    }
+
+    private static string? ValidateSpellMana(PlayerState player, CardInstance card, int xValue)
+    {
+        var cost = ManaCostParser.Parse(card.Definition.ManaCost);
+        if (xValue < 0 || (cost.XCount == 0 && xValue > 0))
+        {
+            return "Valor de {X} inválido para este hechizo.";
+        }
+
+        var tax = card.CurrentZone == Zone.Command ? player.GetCommanderTax(card.InstanceId) : 0;
+        return ManaPaymentSolver.CanPay(player.ManaPool, cost, tax, xValue)
+            ? null
+            : "Maná insuficiente para lanzar el hechizo.";
+    }
+
+    private static bool IsSorceryWindow(GameState state, int playerId)
+    {
+        var activePlayerId = state.Players[state.ActivePlayerIndex].PlayerId;
+        var isMainPhase = state.CurrentPhase is TurnPhase.PrecombatMain or TurnPhase.PostcombatMain;
+        return activePlayerId == playerId && isMainPhase && state.Stack.Count == 0;
+    }
+
+    private static PlayerState? FindPlayerOrNull(GameState state, int playerId) =>
+        state.Players.FirstOrDefault(p => p.PlayerId == playerId);
+
+    private static CardInstance? FindCardOrNull(GameState state, int instanceId) =>
+        state.Cards.TryGetValue(instanceId, out var card) ? card : null;
+}

@@ -1,0 +1,175 @@
+using MtgEngine.Core.Cards;
+
+namespace MtgEngine.Core.State;
+
+/// <summary>
+/// Estado completo y clonable de una partida de Commander para 4 jugadores.
+/// </summary>
+public sealed class GameState
+{
+    public const int StandardPlayerCount = 4;
+
+    private readonly List<PlayerState> _players;
+    private readonly Dictionary<int, CardInstance> _cards;
+    private readonly List<int> _battlefield;
+    private readonly List<StackItem> _stack;
+    private int _nextInstanceId = 1;
+    private int _nextStackItemId = 1;
+
+    public GameState(IEnumerable<PlayerState> players)
+    {
+        ArgumentNullException.ThrowIfNull(players);
+        _players = players.Select(p => p ?? throw new ArgumentNullException(nameof(players))).ToList();
+        if (_players.Count != StandardPlayerCount)
+        {
+            throw new ArgumentException($"Se requieren exactamente {StandardPlayerCount} jugadores.", nameof(players));
+        }
+
+        _cards = [];
+        _battlefield = [];
+        _stack = [];
+        Combat = new CombatState();
+        PendingCommanderReplacements = [];
+        TurnNumber = 1;
+        CurrentPhase = TurnPhase.Beginning;
+        CurrentStep = TurnStep.Untap;
+    }
+
+    private GameState(GameState source)
+    {
+        _players = source._players.Select(p => p.Clone()).ToList();
+        _cards = source._cards.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Clone());
+        _battlefield = [.. source._battlefield];
+        _stack = [.. source._stack];
+        Combat = source.Combat.Clone();
+        PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
+        TurnNumber = source.TurnNumber;
+        ActivePlayerIndex = source.ActivePlayerIndex;
+        PriorityPlayerIndex = source.PriorityPlayerIndex;
+        CurrentPhase = source.CurrentPhase;
+        CurrentStep = source.CurrentStep;
+        ConsecutivePasses = source.ConsecutivePasses;
+        _nextInstanceId = source._nextInstanceId;
+        _nextStackItemId = source._nextStackItemId;
+    }
+
+    public int TurnNumber { get; set; }
+    public int ActivePlayerIndex { get; set; }
+    public int PriorityPlayerIndex { get; set; }
+    public TurnPhase CurrentPhase { get; set; }
+    public TurnStep CurrentStep { get; set; }
+    public int ConsecutivePasses { get; set; }
+    public IReadOnlyList<PlayerState> Players => _players;
+    public IReadOnlyDictionary<int, CardInstance> Cards => _cards;
+    public List<int> Battlefield => _battlefield;
+    public List<StackItem> Stack => _stack;
+    public CombatState Combat { get; }
+    public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
+
+    public PlayerState GetPlayer(int playerId) =>
+        _players.FirstOrDefault(p => p.PlayerId == playerId)
+        ?? throw new KeyNotFoundException($"No existe jugador con ID {playerId}.");
+
+    public CardInstance GetCard(int instanceId) =>
+        _cards.TryGetValue(instanceId, out var card)
+            ? card
+            : throw new KeyNotFoundException($"No existe carta con InstanceId {instanceId}.");
+
+    public CardInstance CreateCardInstance(CardDefinition definition, int ownerId, Zone initialZone, bool isCommander = false, bool isToken = false)
+    {
+        GetPlayer(ownerId);
+        var instance = new CardInstance(_nextInstanceId++, definition, ownerId, initialZone, isCommander, isToken);
+        _cards[instance.InstanceId] = instance;
+        AddToZoneCollection(instance, initialZone);
+        return instance;
+    }
+
+    public int AllocateStackItemId() => _nextStackItemId++;
+
+    public void MoveCardZone(int instanceId, Zone destination)
+    {
+        var card = GetCard(instanceId);
+        var previousZone = card.CurrentZone;
+        if (previousZone == destination)
+        {
+            return;
+        }
+
+        RemoveFromZoneCollection(card);
+        if (previousZone == Zone.Battlefield)
+        {
+            ResetOnLeavingBattlefield(card);
+        }
+
+        card.CurrentZone = destination;
+        card.CommanderReplacementResolvedInCurrentZone = false;
+        AddToZoneCollection(card, destination);
+    }
+
+    /// <summary>
+    /// Crea un snapshot profundo del estado para soportar Undo determinista.
+    /// </summary>
+    public GameState Clone() => new(this);
+
+    private void ResetOnLeavingBattlefield(CardInstance card)
+    {
+        card.IsTapped = false;
+        card.DamageMarked = 0;
+        card.HasDeathtouchDamage = false;
+        card.HasSummoningSickness = false;
+        card.ControllerId = card.OwnerId;
+        card.Counters.Clear();
+        DetachCardRelations(card);
+    }
+
+    private void DetachCardRelations(CardInstance card)
+    {
+        if (card.AttachedToId is int hostId && _cards.TryGetValue(hostId, out var host))
+        {
+            host.Attachments.Remove(card.InstanceId);
+        }
+
+        card.AttachedToId = null;
+        foreach (var childId in card.Attachments)
+        {
+            if (_cards.TryGetValue(childId, out var child))
+            {
+                child.AttachedToId = null;
+            }
+        }
+
+        card.Attachments.Clear();
+    }
+
+    private void RemoveFromZoneCollection(CardInstance card)
+    {
+        if (card.CurrentZone == Zone.Battlefield)
+        {
+            _battlefield.Remove(card.InstanceId);
+            return;
+        }
+
+        if (card.CurrentZone == Zone.Stack)
+        {
+            return;
+        }
+
+        GetPlayer(card.OwnerId).GetOwnedZoneList(card.CurrentZone)?.Remove(card.InstanceId);
+    }
+
+    private void AddToZoneCollection(CardInstance card, Zone destination)
+    {
+        if (destination == Zone.Battlefield)
+        {
+            _battlefield.Add(card.InstanceId);
+            return;
+        }
+
+        if (destination == Zone.Stack)
+        {
+            return;
+        }
+
+        GetPlayer(card.OwnerId).GetOwnedZoneList(destination)?.Add(card.InstanceId);
+    }
+}

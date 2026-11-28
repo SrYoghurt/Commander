@@ -1,0 +1,111 @@
+using MtgEngine.Core.Mana;
+
+namespace MtgEngine.Core.State;
+
+/// <summary>
+/// Estado completo de un jugador dentro de una partida de Commander.
+/// </summary>
+public sealed class PlayerState
+{
+    public const int StartingLife = 40;
+    public const int CommanderDamageLossThreshold = 21;
+    public const int PoisonLossThreshold = 10;
+    public const int CommanderTaxPerCast = 2;
+    public const int DefaultMaxHandSize = 7;
+
+    public PlayerState(int playerId, string name)
+    {
+        if (playerId < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(playerId), "El identificador de jugador debe ser no negativo.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        PlayerId = playerId;
+        Name = name.Trim();
+        Life = StartingLife;
+        ManaPool = new ManaPool();
+    }
+
+    private PlayerState(PlayerState source)
+    {
+        PlayerId = source.PlayerId;
+        Name = source.Name;
+        Life = source.Life;
+        HasLost = source.HasLost;
+        Library = [.. source.Library];
+        Hand = [.. source.Hand];
+        Graveyard = [.. source.Graveyard];
+        Exile = [.. source.Exile];
+        CommandZone = [.. source.CommandZone];
+        CommanderIds = [.. source.CommanderIds];
+        CommanderCastCount = new Dictionary<int, int>(source.CommanderCastCount);
+        CommanderDamageReceived = new Dictionary<int, int>(source.CommanderDamageReceived);
+        PoisonCounters = source.PoisonCounters;
+        ManaPool = source.ManaPool.Clone();
+        LandsPlayedThisTurn = source.LandsPlayedThisTurn;
+        MaxLandsPerTurn = source.MaxLandsPerTurn;
+        AutoPassTurn = source.AutoPassTurn;
+    }
+
+    public int PlayerId { get; }
+    public string Name { get; }
+    public int Life { get; set; }
+    public bool HasLost { get; set; }
+    public List<int> Library { get; } = [];
+    public List<int> Hand { get; } = [];
+    public List<int> Graveyard { get; } = [];
+    public List<int> Exile { get; } = [];
+    public List<int> CommandZone { get; } = [];
+    public List<int> CommanderIds { get; } = [];
+    public Dictionary<int, int> CommanderCastCount { get; } = [];
+    public Dictionary<int, int> CommanderDamageReceived { get; } = [];
+    public int PoisonCounters { get; set; }
+    public ManaPool ManaPool { get; }
+    public int LandsPlayedThisTurn { get; set; }
+    public int MaxLandsPerTurn { get; set; } = 1;
+    public bool AutoPassTurn { get; set; }
+
+    /// <summary>
+    /// Calcula el impuesto genérico acumulado (+2 por lanzamiento previo desde Command Zone).
+    /// </summary>
+    public int GetCommanderTax(int commanderInstanceId) =>
+        CommanderCastCount.GetValueOrDefault(commanderInstanceId, 0) * CommanderTaxPerCast;
+
+    public void IncrementCommanderCastCount(int commanderInstanceId)
+    {
+        CommanderCastCount[commanderInstanceId] = CommanderCastCount.GetValueOrDefault(commanderInstanceId, 0) + 1;
+    }
+
+    public void RecordCommanderDamage(int commanderInstanceId, int amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        CommanderDamageReceived[commanderInstanceId] =
+            CommanderDamageReceived.GetValueOrDefault(commanderInstanceId, 0) + amount;
+    }
+
+    public bool HasLethalCommanderDamage() =>
+        CommanderDamageReceived.Values.Any(damage => damage >= CommanderDamageLossThreshold);
+
+    /// <summary>
+    /// Obtiene la colección de zona perteneciente a este jugador, o null para zonas compartidas.
+    /// </summary>
+    public List<int>? GetOwnedZoneList(Zone zone) => zone switch
+    {
+        Zone.Library => Library,
+        Zone.Hand => Hand,
+        Zone.Graveyard => Graveyard,
+        Zone.Exile => Exile,
+        Zone.Command => CommandZone,
+        _ => null
+    };
+
+    /// <summary>
+    /// Crea una copia aislada de este jugador para snapshots de Undo.
+    /// </summary>
+    public PlayerState Clone() => new(this);
+}

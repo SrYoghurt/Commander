@@ -23,14 +23,14 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 ## Fase 2: Motor de Reglas Core en C# Puro (Semanas 3–6)
 **Meta:** Que las reglas fundamentales de Commander funcionen y estén cubiertas por tests automáticos, sin abrir aún gráficos complejos.
 
-- [ ] Implementar `GameState`, `PlayerState`, `CardInstance` y zonas (incluyendo `CommandZone`).
-- [ ] Implementar parser de costes de maná y pago desde el `ManaPool`.
-- [ ] Implementar máquina de Turnos, Fases y Pasos.
-- [ ] Implementar sistema de Prioridad APNAP y la Pila (`Stack`).
-- [ ] Implementar Combate completo (múltiples atacantes a distintos jugadores, bloqueos, *First Strike* y registro de *Commander Damage*).
-- [ ] Implementar *State-Based Actions* y reemplazo de Comandante al cambiar de zona.
-- [ ] Implementar sistema de Snapshots (Undo) y Log de `GameEvent`.
-- [ ] Escribir batería de tests unitarios en `MtgEngine.Tests` cubriendo pila, respuestas instantáneas, combate múltiple y muerte a 21 de daño de comandante.
+- [x] Implementar `GameState`, `PlayerState`, `CardInstance` y zonas (incluyendo `CommandZone`).
+- [x] Implementar parser de costes de maná y pago desde el `ManaPool`.
+- [x] Implementar máquina de Turnos, Fases y Pasos.
+- [x] Implementar sistema de Prioridad APNAP y la Pila (`Stack`).
+- [x] Implementar Combate completo (múltiples atacantes a distintos jugadores, bloqueos, *First Strike* y registro de *Commander Damage*).
+- [x] Implementar *State-Based Actions* y reemplazo de Comandante al cambiar de zona.
+- [x] Implementar sistema de Snapshots (Undo) y Log de `GameEvent`.
+- [x] Escribir batería de tests unitarios en `MtgEngine.Tests` cubriendo pila, respuestas instantáneas, combate múltiple y muerte a 21 de daño de comandante.
 
 **Criterio de éxito:** `dotnet test` pasa al 100% simulando turnos completos entre 4 jugadores vía código.
 
