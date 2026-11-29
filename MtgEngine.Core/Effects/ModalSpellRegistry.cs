@@ -1,0 +1,63 @@
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Events;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Effects;
+
+/// <summary>
+/// Registro modular de hechizos modales (Choose one) para el motor y la UI.
+/// </summary>
+internal static class ModalSpellRegistry
+{
+    public static void Register(Dictionary<string, SpellEffectDefinition> map)
+    {
+        map["Rakdos Charm"] = Modal(
+            new("Exiliar cementerio de un jugador", TargetKind.Player, "Elige jugador objetivo", ExilePlayerGraveyard),
+            new("Destruir artefacto objetivo", TargetKind.Artifact, "Elige artefacto objetivo", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e)),
+            new("Cada criatura hace 1 daño a su controlador", TargetKind.None, string.Empty, EachCreatureDamagesController));
+
+        map["Pyroblast"] = Modal(
+            new("Contrarrestar hechizo si es azul", TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e, onlyIfBlue: true)),
+            new("Destruir permanente si es azul", TargetKind.Permanent, "Elige permanente objetivo", (s, i, e) => DestroyBluePermanent(s, i, e)));
+
+        map["Red Elemental Blast"] = Modal(
+            new("Contrarrestar hechizo azul", TargetKind.SpellOnStack, "Elige hechizo azul en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e, onlyIfBlue: true), (s, _, t) => SpellCastRules.RequireBlueSpellOnStack(s, t)),
+            new("Destruir permanente azul", TargetKind.Permanent, "Elige permanente azul objetivo", (s, i, e) => DestroyBluePermanent(s, i, e), (s, _, t) => SpellCastRules.RequireBluePermanent(s, t)));
+    }
+
+    private static SpellEffectDefinition Modal(params SpellModeDefinition[] modes) =>
+        new(TargetKind.None, string.Empty, (_, _, _) => { }, Modes: modes);
+
+    private static void ExilePlayerGraveyard(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0) return;
+        var target = state.Players.FirstOrDefault(p => p.PlayerId == item.TargetIds[0] && !p.HasLost);
+        if (target is null) return;
+
+        foreach (var cardId in target.Graveyard.ToArray())
+        {
+            state.MoveCardZone(cardId, Zone.Exile);
+            events.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Exile));
+        }
+    }
+
+    private static void EachCreatureDamagesController(GameState state, StackItem item, List<GameEvent> events)
+    {
+        foreach (var permanentId in state.Battlefield.ToArray())
+        {
+            var creature = state.GetCard(permanentId);
+            if (!CardFaceHelper.IsCreature(creature)) continue;
+
+            var controller = state.GetPlayer(creature.ControllerId);
+            ResourceEffectHandlers.AdjustLife(controller, -1, events);
+            events.Add(new DamageDealtEvent(creature.InstanceId, controller.PlayerId, 1, IsCombatDamage: false, IsCommanderDamage: false));
+        }
+    }
+
+    private static void DestroyBluePermanent(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var target)) return;
+        if (!InteractionEffectHandlers.IsBlueCard(target.Definition)) return;
+        InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events);
+    }
+}

@@ -32,9 +32,24 @@ public static class SpellTargetValidator
         GameState state,
         int casterPlayerId,
         string cardName,
-        IReadOnlyList<int>? targetIds)
+        IReadOnlyList<int>? targetIds,
+        IReadOnlyList<int>? selectedModes = null)
     {
         var def = SpellEffectRegistry.GetDefinition(cardName);
+        if (def?.Modes is { Count: > 0 } modes)
+        {
+            if (selectedModes is null || selectedModes.Count != 1 || selectedModes[0] < 0 || selectedModes[0] >= modes.Count)
+            {
+                return $"{cardName} requiere elegir un modo válido.";
+            }
+
+            var mode = modes[selectedModes[0]];
+            var modeErr = Validate(state, casterPlayerId, mode.TargetKind, cardName, targetIds);
+            return modeErr is null && mode.ExtraTargetCheck is not null && targetIds is { Count: > 0 }
+                ? mode.ExtraTargetCheck(state, casterPlayerId, targetIds[0])
+                : modeErr;
+        }
+
         var kind = def?.TargetKind ?? TargetKind.None;
         var error = Validate(state, casterPlayerId, kind, cardName, targetIds);
         if (error is not null || def?.ExtraTargetCheck is null || targetIds is null || targetIds.Count == 0)
@@ -135,18 +150,19 @@ public static class SpellTargetValidator
             return $"Debes controlar a {activeName} en el campo de batalla.";
         }
 
-        return MatchesPermanentKind(card, kind)
+        return MatchesPermanentKind(state, card, kind)
             ? null
             : $"El objetivo {activeName} no coincide con el tipo requerido ({kind}).";
     }
 
-    private static bool MatchesPermanentKind(CardInstance card, TargetKind kind) => kind switch
+    private static bool MatchesPermanentKind(GameState state, CardInstance card, TargetKind kind) => kind switch
     {
-        TargetKind.Creature or TargetKind.ControlledCreature => CardFaceHelper.IsCreature(card),
+        TargetKind.Creature or TargetKind.ControlledCreature => CardCharacteristicEvaluator.IsCreature(state, card),
         TargetKind.Permanent => true,
         TargetKind.NonlandPermanent => !CardFaceHelper.IsLand(card),
+        TargetKind.Artifact => CardFaceHelper.HasType(card, "Artifact"),
         TargetKind.ArtifactOrEnchantment => CardFaceHelper.HasType(card, "Artifact") || CardFaceHelper.HasType(card, "Enchantment"),
-        TargetKind.CreatureOrEnchantment => CardFaceHelper.IsCreature(card) || CardFaceHelper.HasType(card, "Enchantment"),
+        TargetKind.CreatureOrEnchantment => CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.HasType(card, "Enchantment"),
         TargetKind.Land or TargetKind.ControlledLand => CardFaceHelper.IsLand(card),
         TargetKind.NonbasicLand => CardFaceHelper.IsLand(card)
             && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),

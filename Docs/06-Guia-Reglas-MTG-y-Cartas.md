@@ -21,7 +21,7 @@ Guía práctica de referencia basada en las **Magic: The Gathering Comprehensive
 | **602 / 605 / 606** | Habilidades activadas, habilidades de maná y habilidades de Lealtad | `ActivatedAbilityRegistry`, `AbilityValidator`, `StackResolver.PutAbilityOnStack` |
 | **603** | Habilidades disparadas (*Triggered Abilities*) y cola **APNAP** | `TriggerManager`, `TriggerRegistry`, `TriggerHandlers` |
 | **608.2** | Resolución LIFO, revalidación de objetivos y movimiento de zona final | `StackResolver.ResolveTopOfStack` |
-| **613** | Sistema de **Capas (Layers 1–7)** para efectos continuos | `CardCharacteristicEvaluator` (subtipos continuos, keywords de equipo, contadores) |
+| **613 / 616** | Sistema de **Capas (Layers 1–7)** y reemplazos de daño | `LayerEvaluator`, `BattlefieldLayerContext`, `CardCharacteristicEvaluator`, `DamageReplacementCalculator` |
 | **704.5** | *State-Based Actions* (vida ≤ 0, veneno ≥ 10, daño letal, lealtad 0, Leyenda, tokens) | `StateBasedActionProcessor` |
 | **903** | Reglas específicas de **Commander** (*Color Identity*, Tax +2, daño 21, Regla 903.9) | `DeckValidator`, `PlayerState`, `StateBasedActionProcessor` |
 

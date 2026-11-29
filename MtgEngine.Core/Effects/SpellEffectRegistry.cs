@@ -28,6 +28,17 @@ public static class SpellEffectRegistry
             return false;
         }
 
+        if (def.Modes is { Count: > 0 } modes)
+        {
+            if (item.SelectedModes.Count == 0 || item.SelectedModes[0] < 0 || item.SelectedModes[0] >= modes.Count) return true;
+            var mode = modes[item.SelectedModes[0]];
+            if (mode.TargetKind != TargetKind.None &&
+                (item.TargetIds.Count == 0 || !SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, mode.TargetKind, item.TargetIds[0])))
+                return true;
+            mode.Resolve(state, item, events);
+            return true;
+        }
+
         if (def.TargetKind != TargetKind.None &&
             (item.TargetIds.Count == 0 || !SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, def.TargetKind, item.TargetIds[0])))
         {
@@ -45,6 +56,7 @@ public static class SpellEffectRegistry
         RegisterDrawAndGraveyard(map);
         RegisterInteractionAndWipes(map);
         DeckInteractionSpellRegistry.Register(map);
+        ModalSpellRegistry.Register(map);
         return map;
     }
 
@@ -164,8 +176,6 @@ public static class SpellEffectRegistry
         map["Counterspell"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e));
         map["Dovin's Veto"] = Target(TargetKind.SpellOnStack, "Elige hechizo no-criatura en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e), (s, _, t) => SpellCastRules.RequireNoncreatureSpellOnStack(s, t));
         map["An Offer You Can't Refuse"] = Target(TargetKind.SpellOnStack, "Elige hechizo no-criatura en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 2, e), (s, _, t) => SpellCastRules.RequireNoncreatureSpellOnStack(s, t));
-        map["Pyroblast"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e, onlyIfBlue: true));
-        map["Red Elemental Blast"] = Target(TargetKind.SpellOnStack, "Elige hechizo azul en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e, onlyIfBlue: true), (s, _, t) => SpellCastRules.RequireBlueSpellOnStack(s, t));
         map["Tibalt's Trickery"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e));
         map["Snap"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 2, e));
         map["Cyclonic Rift"] = Target(TargetKind.NonlandPermanent, "Elige permanente no tierra que no controlas", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 0, e), SpellCastRules.RequireOpponentControl);

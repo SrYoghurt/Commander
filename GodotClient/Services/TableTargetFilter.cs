@@ -34,6 +34,7 @@ public static class TableTargetFilter
             TargetKind.NonbasicLand => HasType(card, "Land") && !HasType(card, "Basic"),
             TargetKind.Permanent => true,
             TargetKind.NonlandPermanent => !HasType(card, "Land"),
+            TargetKind.Artifact => HasType(card, "Artifact"),
             TargetKind.ArtifactOrEnchantment => HasType(card, "Artifact") || HasType(card, "Enchantment"),
             TargetKind.CreatureOrEnchantment => HasType(card, "Creature") || HasType(card, "Enchantment"),
             _ => false

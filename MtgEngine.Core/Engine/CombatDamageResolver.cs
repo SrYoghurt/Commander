@@ -58,7 +58,7 @@ public sealed class CombatDamageResolver
         IReadOnlyList<int> blockerIds,
         List<GameEvent> events)
     {
-        var power = CardCharacteristicEvaluator.GetEffectivePower(attacker);
+        var power = CardCharacteristicEvaluator.GetEffectivePower(state, attacker);
         if (power <= 0)
         {
             return;
@@ -102,7 +102,7 @@ public sealed class CombatDamageResolver
             }
 
             lastLivingBlocker = blocker;
-            var lethal = ComputeLethalDamageRequired(blocker, hasDeathtouch);
+            var lethal = ComputeLethalDamageRequired(state, blocker, hasDeathtouch);
             var assigned = Math.Min(remaining, lethal);
             if (assigned > 0)
             {
@@ -120,9 +120,9 @@ public sealed class CombatDamageResolver
         return remaining;
     }
 
-    private static int ComputeLethalDamageRequired(CardInstance blocker, bool attackerHasDeathtouch)
+    private static int ComputeLethalDamageRequired(GameState state, CardInstance blocker, bool attackerHasDeathtouch)
     {
-        var remainingToughness = Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(blocker) - blocker.DamageMarked);
+        var remainingToughness = Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(state, blocker) - blocker.DamageMarked);
         if (blocker.HasDeathtouchDamage || remainingToughness == 0) return 0;
         return attackerHasDeathtouch ? 1 : remainingToughness;
     }
@@ -142,7 +142,7 @@ public sealed class CombatDamageResolver
                 continue;
             }
 
-            var power = CardCharacteristicEvaluator.GetEffectivePower(blocker);
+            var power = CardCharacteristicEvaluator.GetEffectivePower(state, blocker);
             if (power > 0)
             {
                 ApplyCreatureDamage(state, blocker, attacker, power, CardCharacteristicEvaluator.HasKeyword(state, blocker, "Deathtouch"), events);
@@ -158,14 +158,15 @@ public sealed class CombatDamageResolver
         bool hasDeathtouch,
         List<GameEvent> events)
     {
-        target.DamageMarked += amount;
+        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, source, target.ControllerId, amount, isCombatDamage: true);
+        target.DamageMarked += finalAmount;
         if (hasDeathtouch)
         {
             target.HasDeathtouchDamage = true;
         }
 
-        events.Add(new DamageDealtEvent(source.InstanceId, target.InstanceId, amount, IsCombatDamage: true, IsCommanderDamage: false));
-        ApplyLifelinkIfPresent(state, source, amount, events);
+        events.Add(new DamageDealtEvent(source.InstanceId, target.InstanceId, finalAmount, IsCombatDamage: true, IsCommanderDamage: false));
+        ApplyLifelinkIfPresent(state, source, finalAmount, events);
     }
 
     private static void DealCombatDamageToPlayer(
@@ -175,17 +176,18 @@ public sealed class CombatDamageResolver
         int amount,
         List<GameEvent> events)
     {
+        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defenderId, amount, isCombatDamage: true);
         var defender = state.GetPlayer(defenderId);
         var oldLife = defender.Life;
-        defender.Life -= amount;
+        defender.Life -= finalAmount;
         if (attacker.IsCommander)
         {
-            defender.RecordCommanderDamage(attacker.InstanceId, amount);
+            defender.RecordCommanderDamage(attacker.InstanceId, finalAmount);
         }
 
-        events.Add(new DamageDealtEvent(attacker.InstanceId, defenderId, amount, IsCombatDamage: true, attacker.IsCommander));
+        events.Add(new DamageDealtEvent(attacker.InstanceId, defenderId, finalAmount, IsCombatDamage: true, attacker.IsCommander));
         events.Add(new LifeChangedEvent(defenderId, oldLife, defender.Life));
-        ApplyLifelinkIfPresent(state, attacker, amount, events);
+        ApplyLifelinkIfPresent(state, attacker, finalAmount, events);
     }
 
     private static void ApplyLifelinkIfPresent(GameState state, CardInstance source, int amount, List<GameEvent> events)

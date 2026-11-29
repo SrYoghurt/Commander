@@ -1,4 +1,8 @@
+using MtgEngine.Core.Actions;
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
 
 namespace MtgEngine.Tests.Mana;
 
@@ -62,5 +66,54 @@ public sealed class ManaCostAndPaymentTests
         Assert.Equal(0, pool.Colorless);
         Assert.Equal(0, pool.Blue);
         Assert.Equal(1, pool.Green);
+    }
+
+    [Fact]
+    public void MysticGateAndCostedManaSources_ShouldNotGrantFreeTapMana_AndFilterExactPair()
+    {
+        var gate = new CardDefinition
+        {
+            OracleId = "mg",
+            ScryfallId = "mg",
+            Name = "Mystic Gate",
+            TypeLine = "Land",
+            Types = ["Land"],
+            OracleText = "{T}: Add {C}.\n{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}."
+        };
+        var signet = new CardDefinition
+        {
+            OracleId = "rs",
+            ScryfallId = "rs",
+            Name = "Rakdos Signet",
+            ManaCost = "{2}",
+            TypeLine = "Artifact",
+            Types = ["Artifact"],
+            OracleText = "{1}, {T}: Add {B}{R}."
+        };
+
+        Assert.Equal([ManaColor.Colorless], ManaProductionRules.GetAvailableTapColors(gate));
+        Assert.Empty(ManaProductionRules.GetAvailableTapColors(signet));
+
+        var players = new List<PlayerState> { new(0, "J1"), new(1, "J2") };
+        var state = new GameState(players);
+        var filler = new CardDefinition { OracleId = "f", ScryfallId = "f", Name = "Island", TypeLine = "Land", Types = ["Land"], Subtypes = ["Island"], Supertypes = ["Basic"] };
+        foreach (var p in players)
+            for (var i = 0; i < 10; i++) state.CreateCardInstance(filler, p.PlayerId, Zone.Library);
+        var gateId = state.CreateCardInstance(gate, 0, Zone.Battlefield).InstanceId;
+
+        var engine = new GameEngine(state);
+        engine.StartMatch();
+        while (engine.State.CurrentStep != TurnStep.Main1)
+            engine.ExecuteAction(new PassPriorityAction(engine.State.Players[engine.State.PriorityPlayerIndex].PlayerId));
+
+        Assert.False(engine.CanExecuteAction(new TapPermanentForManaAction(0, gateId, ManaColor.White)));
+        Assert.False(engine.CanExecuteAction(new ActivateAbilityAction(0, gateId, 1)));
+
+        state.Players[0].ManaPool.Add(ManaColor.Blue, 1);
+        Assert.True(engine.ExecuteAction(new ActivateAbilityAction(0, gateId, 1)).IsSuccess);
+        Assert.Equal(1, state.Players[0].ManaPool.White);
+        Assert.Equal(1, state.Players[0].ManaPool.Blue);
+        Assert.Equal(2, state.Players[0].ManaPool.Total);
+        Assert.True(state.GetCard(gateId).IsTapped);
     }
 }

@@ -33,33 +33,30 @@ public static class TablePromptHelpers
         PlayerViewState state,
         CardView card)
     {
-        if (prompt.PendingSpellCost is CardView costSpell
-            && TableTargetFilter.IsValidAdditionalCostCard(card, costSpell, state.ViewerPlayerId))
+        if (prompt.SpellCast.NeedsCostCard
+            && prompt.SpellCast.Current is { } costSpell
+            && TableTargetFilter.IsValidAdditionalCostCard(card, costSpell.Card, state.ViewerPlayerId))
         {
             return prompt.SelectCostCard(state.ViewerPlayerId, card.InstanceId);
         }
 
-        if (prompt.PendingAbilityDiscard is { } ad
+        if (prompt.Abilities.Discard is { } ad
             && TableTargetFilter.IsValidAbilityCostCard(card, ad.Card, ad.Ability, state.ViewerPlayerId))
         {
             return prompt.SelectCostCard(state.ViewerPlayerId, card.InstanceId);
         }
 
-        if (prompt.PendingSpellTarget is CardView spell
-            && TableTargetFilter.IsCardValidTarget(card, spell.RequiredTargetKind, state.ViewerPlayerId))
+        if (prompt.SpellCast.NeedsTarget
+            && prompt.SpellCast.Current is { } spell
+            && TableTargetFilter.IsCardValidTarget(card, spell.EffectiveTargetKind, state.ViewerPlayerId))
         {
-            var costId = prompt.ChosenSpellCostCardId;
-            prompt.Clear();
-            return new CastSpellAction(state.ViewerPlayerId, spell.InstanceId, [card.InstanceId], AdditionalCostCardId: costId);
+            return prompt.SpellCast.SelectTarget(state.ViewerPlayerId, card.InstanceId);
         }
 
-        if (prompt.PendingAbilityTarget is { } at
+        if (prompt.Abilities.Target is { } at
             && TableTargetFilter.IsCardValidTarget(card, at.Ability.RequiredTargetKind, state.ViewerPlayerId))
         {
-            prompt.Clear();
-            return at.IsHandAbility
-                ? new ActivateHandAbilityAction(state.ViewerPlayerId, at.Card.InstanceId, at.Ability.AbilityIndex, [card.InstanceId])
-                : new ActivateAbilityAction(state.ViewerPlayerId, at.Card.InstanceId, at.Ability.AbilityIndex, [card.InstanceId], CostCardIds: at.CostCardIds);
+            return prompt.Abilities.SelectTarget(state.ViewerPlayerId, card.InstanceId);
         }
 
         return null;

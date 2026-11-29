@@ -33,6 +33,7 @@ public static class PlayerViewStateBuilder
     {
         ArgumentNullException.ThrowIfNull(state);
         var viewer = state.GetPlayer(viewerPlayerId);
+        var layerCtx = BattlefieldLayerContext.Create(state);
 
         return new PlayerViewState
         {
@@ -46,10 +47,10 @@ public static class PlayerViewStateBuilder
             PriorityPlayerId = state.Players[state.PriorityPlayerIndex].PlayerId,
             CurrentPhase = state.CurrentPhase,
             CurrentStep = state.CurrentStep,
-            ViewerHand = viewer.Hand.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+            ViewerHand = viewer.Hand.Select(id => BuildCardView(state, state.GetCard(id), layerCtx)).ToArray(),
             ViewerManaPool = BuildManaPoolView(viewer),
-            Players = state.Players.Select(p => BuildPublicPlayer(state, p)).ToArray(),
-            Battlefield = state.Battlefield.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+            Players = state.Players.Select(p => BuildPublicPlayer(state, p, layerCtx)).ToArray(),
+            Battlefield = state.Battlefield.Select(id => BuildCardView(state, state.GetCard(id), layerCtx)).ToArray(),
             Stack = state.Stack.Select(item => BuildStackItemView(state, item)).ToArray(),
             AttackerToDefender = new Dictionary<int, int>(state.Combat.AttackerToDefender),
             BlockerToAttacker = new Dictionary<int, int>(state.Combat.BlockerToAttacker),
@@ -61,7 +62,7 @@ public static class PlayerViewStateBuilder
         };
     }
 
-    private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player) => new()
+    private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player, BattlefieldLayerContext layerCtx) => new()
     {
         PlayerId = player.PlayerId,
         Name = player.Name,
@@ -75,9 +76,9 @@ public static class PlayerViewStateBuilder
         AutoPassTurn = player.AutoPassTurn,
         MulligansTaken = player.MulligansTaken,
         HasKeptOpeningHand = player.HasKeptOpeningHand,
-        Graveyard = player.Graveyard.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
-        Exile = player.Exile.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
-        CommandZone = player.CommandZone.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+        Graveyard = player.Graveyard.Select(id => BuildCardView(state, state.GetCard(id), layerCtx)).ToArray(),
+        Exile = player.Exile.Select(id => BuildCardView(state, state.GetCard(id), layerCtx)).ToArray(),
+        CommandZone = player.CommandZone.Select(id => BuildCardView(state, state.GetCard(id), layerCtx)).ToArray(),
         CommanderIds = [.. player.CommanderIds],
         CommanderCastCount = new Dictionary<int, int>(player.CommanderCastCount),
         CommanderDamageReceived = new Dictionary<int, int>(player.CommanderDamageReceived)
@@ -105,41 +106,21 @@ public static class PlayerViewStateBuilder
             [.. item.TargetIds]);
     }
 
-    private static CardView BuildCardView(GameState state, CardInstance card)
+    private static CardView BuildCardView(GameState state, CardInstance card, BattlefieldLayerContext layerCtx)
     {
         var controller = state.GetPlayer(card.ControllerId);
         var owner = state.GetPlayer(card.OwnerId);
-        var abilities = card.CurrentZone == Zone.Battlefield
-            ? ActivatedAbilityRegistry.GetAbilities(card)
-                .Select(a => new ActivatedAbilityView(
-                    a.Index,
-                    a.Label,
-                    a.TargetKind,
-                    a.RequiresManaColorChoice,
-                    AbilityValidator.CanActivateCosts(state, controller, card, a),
-                    a.DiscardFromHandCount,
-                    a.DiscardLandOnly,
-                    a.SacrificeControlledType,
-                    a.SacrificeCannotBeSelf))
-                .ToArray()
-            : [];
-        var handAbilities = card.CurrentZone == Zone.Hand
-            ? HandAbilityRegistry.GetAbilities(card.Definition)
-                .Select(a => new ActivatedAbilityView(
-                    a.Index,
-                    a.Label,
-                    a.TargetKind,
-                    a.RequiresManaColorChoice,
-                    AbilityValidator.CanActivateHandCosts(state, owner, card, a)))
-                .ToArray()
-            : [];
+        var manaCostText = card.IsTransformed && card.Definition.BackFace is { } bfCost ? bfCost.ManaCost : card.Definition.ManaCost;
+        var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
+        var canCastZone = card.CurrentZone == Zone.Hand || (card.CurrentZone == Zone.Command && card.IsCommander);
+        var chars = LayerEvaluator.Evaluate(state, card, layerCtx);
 
         return new()
         {
             InstanceId = card.InstanceId,
             Name = CardFaceHelper.GetName(card),
-            ManaCost = card.IsTransformed && card.Definition.BackFace is { } bfCost ? bfCost.ManaCost : card.Definition.ManaCost,
-            TypeLine = CardCharacteristicEvaluator.GetEffectiveTypeLine(state, card),
+            ManaCost = manaCostText,
+            TypeLine = chars.TypeLine,
             OracleText = CardFaceHelper.GetOracleText(card),
             ImagePath = CardFaceHelper.GetImagePath(card),
             OwnerId = card.OwnerId,
@@ -150,22 +131,45 @@ public static class PlayerViewStateBuilder
             IsTapped = card.IsTapped,
             HasSummoningSickness = card.HasSummoningSickness,
             DamageMarked = card.DamageMarked,
-            EffectivePower = CardCharacteristicEvaluator.GetEffectivePower(card),
-            EffectiveToughness = CardCharacteristicEvaluator.GetEffectiveToughness(card),
+            EffectivePower = chars.Power,
+            EffectiveToughness = chars.Toughness,
             Counters = new Dictionary<CounterType, int>(card.Counters),
-            Keywords = CardCharacteristicEvaluator.GetEffectiveKeywords(state, card),
+            Keywords = chars.Keywords,
             AttachedToId = card.AttachedToId,
             AvailableTapManaColors = ManaProductionRules.GetAvailableTapColors(state, card),
-            AvailableAbilities = abilities,
-            AvailableHandAbilities = handAbilities,
-            RequiredTargetKind = SpellEffectRegistry.GetTargetKind(card.Definition.Name),
-            RequiredAdditionalCost = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost ?? SpellAdditionalCostKind.None,
+            AvailableAbilities = BuildBattlefieldAbilities(state, controller, card),
+            AvailableHandAbilities = BuildHandAbilities(state, owner, card),
+            RequiredTargetKind = spellDef?.TargetKind ?? TargetKind.None,
+            RequiredAdditionalCost = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None,
+            XCount = ManaCostParser.Parse(manaCostText).XCount,
+            MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, owner, card, card.CurrentZone) : 0,
+            AvailableModes = BuildSpellModes(spellDef),
             HasOptionalPayLifeOnEnter = LandEntryRules.IsShockland(card.Definition),
             IsTransformed = card.IsTransformed,
             CanPlayBackFaceAsLand = CardFaceHelper.CanPlayBackFaceAsLand(card.Definition),
             BackFace = BuildBackFaceView(card.Definition.BackFace)
         };
     }
+
+    private static ActivatedAbilityView[] BuildBattlefieldAbilities(GameState state, PlayerState controller, CardInstance card) =>
+        card.CurrentZone != Zone.Battlefield ? [] : ActivatedAbilityRegistry.GetAbilities(card)
+            .Select(a => new ActivatedAbilityView(
+                a.Index, a.Label, a.TargetKind, a.RequiresManaColorChoice,
+                AbilityValidator.CanActivateCosts(state, controller, card, a),
+                a.DiscardFromHandCount, a.DiscardLandOnly, a.SacrificeControlledType, a.SacrificeCannotBeSelf))
+            .ToArray();
+
+    private static ActivatedAbilityView[] BuildHandAbilities(GameState state, PlayerState owner, CardInstance card) =>
+        card.CurrentZone != Zone.Hand ? [] : HandAbilityRegistry.GetAbilities(card.Definition)
+            .Select(a => new ActivatedAbilityView(
+                a.Index, a.Label, a.TargetKind, a.RequiresManaColorChoice,
+                AbilityValidator.CanActivateHandCosts(state, owner, card, a)))
+            .ToArray();
+
+    private static SpellModeView[] BuildSpellModes(SpellEffectDefinition? spellDef) =>
+        spellDef?.Modes is not { Count: > 0 } modes
+            ? []
+            : modes.Select((m, index) => new SpellModeView(index, m.Label, m.TargetKind)).ToArray();
 
     private static CardFaceView? BuildBackFaceView(CardFaceDefinition? back) =>
         back is null ? null : new CardFaceView(

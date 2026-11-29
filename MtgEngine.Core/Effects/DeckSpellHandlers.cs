@@ -187,13 +187,15 @@ public static class DeckSpellHandlers
     public static void ChandrasIgnitionEffect(GameState state, StackItem item, List<GameEvent> events)
     {
         if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var source) || source.CurrentZone != Zone.Battlefield) return;
-        var power = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(source));
+        var power = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, source));
         if (power == 0) return;
         foreach (var id in state.Battlefield.ToArray())
         {
-            if (id == source.InstanceId || !CardFaceHelper.IsCreature(state.GetCard(id))) continue;
-            state.GetCard(id).DamageMarked += power;
-            events.Add(new DamageDealtEvent(source.InstanceId, id, power, false, false));
+            var target = state.GetCard(id);
+            if (id == source.InstanceId || !CardCharacteristicEvaluator.IsCreature(state, target)) continue;
+            var dmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, target.ControllerId, power, isCombatDamage: false);
+            target.DamageMarked += dmg;
+            events.Add(new DamageDealtEvent(source.InstanceId, id, dmg, false, false));
         }
         TriggerHandlers.DamageEachOpponent(state, source.InstanceId, item.ControllerId, power, events);
     }

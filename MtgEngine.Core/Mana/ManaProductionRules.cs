@@ -28,7 +28,7 @@ public static partial class ManaProductionRules
         ManaColor.Colorless
     ];
 
-    [GeneratedRegex(@"\{T\}\s*:\s*Add\s+([^\.\r\n]+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:^|\r?\n|\()\s*\{T\}\s*:\s*Add\s+([^\.\r\n\)]+)", RegexOptions.IgnoreCase)]
     private static partial Regex TapAddRegex();
 
     [GeneratedRegex(@"\{([WUBRGC])\}", RegexOptions.IgnoreCase)]
@@ -208,8 +208,9 @@ public static partial class ManaProductionRules
             _ => string.Empty
         };
 
-        return ManaSymbolRegex()
-            .Matches(clause)
-            .Count(m => m.Groups[1].Value.Equals(symbol, StringComparison.OrdinalIgnoreCase));
+        var alternatives = clause.Split([" or ", ","], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return alternatives.Length == 0
+            ? 0
+            : alternatives.Max(part => ManaSymbolRegex().Matches(part).Count(m => m.Groups[1].Value.Equals(symbol, StringComparison.OrdinalIgnoreCase)));
     }
 }

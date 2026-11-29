@@ -192,6 +192,30 @@ public static class ActivatedAbilityRegistry
         map["Rivendell"] = [new ActivatedAbilityDefinition(0, "{1}{U}, {T}: Scry 2 (Legendaria)", ManaCost: "{1}{U}", RequiresTap: true, ExtraValidator: (s, c) => s.Battlefield.Any(id => s.GetCard(id).ControllerId == c.ControllerId && CardTypeHelper.IsCreature(s.GetCard(id).Definition) && CardTypeHelper.IsLegendary(s.GetCard(id).Definition)) ? null : "Requiere controlar una criatura legendaria.", Resolve: (_, _, _, _) => { })];
         map["Cabal Coffers"] = [new ActivatedAbilityDefinition(0, "{2}, {T}: +{B} por cada Swamp", ManaCost: "{2}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { var swamps = s.Battlefield.Count(id => { var c = s.GetCard(id); return c.ControllerId == i.ControllerId && CardCharacteristicEvaluator.GetEffectiveSubtypes(s, c).Any(st => st.Equals("Swamp", StringComparison.OrdinalIgnoreCase)); }); if (swamps > 0) ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, swamps, e); })];
         map["Viridescent Bog"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{B}{G}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Green, 1, e); })];
+        map["Shadowblood Ridge"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{B}{R}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); })];
+        RegisterFilterLand(map, "Mystic Gate", "{W/U}", ManaColor.White, ManaColor.Blue, "{W}", "{U}");
+        RegisterFilterLand(map, "Graven Cairns", "{B/R}", ManaColor.Black, ManaColor.Red, "{B}", "{R}");
+        RegisterFilterLand(map, "Twilight Mire", "{B/G}", ManaColor.Black, ManaColor.Green, "{B}", "{G}");
+    }
+
+    private static void RegisterFilterLand(
+        Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map,
+        string name,
+        string hybridCost,
+        ManaColor first,
+        ManaColor second,
+        string firstSymbol,
+        string secondSymbol)
+    {
+        map[name] =
+        [
+            new(0, $"{hybridCost}, {{T}}: +{firstSymbol}{firstSymbol}", ManaCost: hybridCost, RequiresTap: true, IsManaAbility: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, first, 2, e)),
+            new(1, $"{hybridCost}, {{T}}: +{firstSymbol}{secondSymbol}", ManaCost: hybridCost, RequiresTap: true, IsManaAbility: true,
+                Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, first, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, second, 1, e); }),
+            new(2, $"{hybridCost}, {{T}}: +{secondSymbol}{secondSymbol}", ManaCost: hybridCost, RequiresTap: true, IsManaAbility: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, second, 2, e))
+        ];
     }
 
     private static ActivatedAbilityDefinition FetchAbility(string label, int lifeCost, string[] subtypes) =>

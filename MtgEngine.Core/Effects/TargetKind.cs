@@ -20,5 +20,6 @@ public enum TargetKind
     LandInOwnGraveyard = 12,
     CreatureInGraveyard = 13,
     CardInGraveyard = 14,
-    CreatureOrEnchantment = 15
+    CreatureOrEnchantment = 15,
+    Artifact = 16
 }

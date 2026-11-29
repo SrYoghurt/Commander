@@ -134,12 +134,12 @@ public sealed class StateBasedActionProcessor
             return true;
         }
 
-        if (!CardFaceHelper.IsCreature(card))
+        if (!CardCharacteristicEvaluator.IsCreature(state, card))
         {
             return false;
         }
 
-        var toughness = CardCharacteristicEvaluator.GetEffectiveToughness(card);
+        var toughness = CardCharacteristicEvaluator.GetEffectiveToughness(state, card);
         if (toughness <= 0)
         {
             return true;

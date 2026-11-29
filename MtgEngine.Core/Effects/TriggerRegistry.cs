@@ -19,6 +19,11 @@ public static class TriggerRegistry
 
     public static TriggerDefinition? FindByKey(string triggerKey)
     {
+        if (triggerKey == CombatDamageTriggerRegistry.BelloAnimatedCombatDraw.TriggerKey)
+        {
+            return CombatDamageTriggerRegistry.BelloAnimatedCombatDraw;
+        }
+
         foreach (var list in Registry.Values)
         {
             var match = list.FirstOrDefault(t => t.TriggerKey == triggerKey);

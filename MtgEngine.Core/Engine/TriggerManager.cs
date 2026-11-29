@@ -49,9 +49,18 @@ public sealed class TriggerManager
             _ => 0
         };
         IReadOnlyList<int> targetIds = ev is DamageDealtEvent dmg ? [dmg.TargetId] : [];
+        var layerCtx = kinds.Contains(TriggerKind.CombatDamageToPlayer) ? BattlefieldLayerContext.Create(state) : null;
 
         foreach (var source in EnumerateCandidateSources(state, ev))
         {
+            if (ev is DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } dd
+                && layerCtx is not null
+                && source.InstanceId == dd.SourceId
+                && LayerEvaluator.IsBelloAnimated(layerCtx, source))
+            {
+                pending.Add((CombatDamageTriggerRegistry.BelloAnimatedCombatDraw, source, triggerValue, targetIds));
+            }
+
             foreach (var def in TriggerRegistry.GetTriggers(source.Definition))
             {
                 if (!kinds.Contains(def.Kind) || !def.Matches(state, source, ev))

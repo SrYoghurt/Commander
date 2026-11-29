@@ -9,9 +9,9 @@ Lista de trabajo pendiente para completar la **Fase 3** y la **Fase 4** antes de
 - **Motor y cliente 2D operativos:**
   - Lobby multijugador ENet (soporte para **2, 3 o 4 jugadores** y selector `2P`/`3P`/`4P` en Solo Test) + validación de mazos y caché Scryfall.
   - Mesa 2D con Modo Árbitro, Undo global del Host, **Undo de maná por jugador** (`UndoManaAction` / tecla `Z`), F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan) y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
-  - Selector interactivo de **color de maná**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
-  - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, tierras que entran giradas y evaluación continua de subtipos de tierra (*Urborg*, *Yavimaya*, *Dryad*, *Prismatic Omen*).
-- **Tests:** `88/88` pruebas aprobadas en `MtgEngine.Tests`.
+  - Selector interactivo de **color de maná**, **modos de hechizos (`SelectedModes`)**, **valores `{X}` (`XValue`)**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro, *Filter Lands* y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
+  - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`, `ModalSpellRegistry`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, tierras que entran giradas, evaluador de capas `CR 613` en 1 pasada (`LayerEvaluator` / `BattlefieldLayerContext`) y reemplazos de daño `CR 616.1` (`DamageReplacementCalculator`).
+- **Tests:** `94/94` pruebas aprobadas en `MtgEngine.Tests`.
 
 ---
 
@@ -47,12 +47,12 @@ Meta: soportar todos los mazos habituales del grupo antes de rediseñar la capa 
 - [ ] **Tutores interactivos (Selector de Biblioteca):**
   - Acción autoritativa para buscar en biblioteca y UI con filtro de cartas (ej. *Demonic Tutor*, *Vampiric Tutor*, *Mystical Tutor*, *Enlightened Tutor*, *Realms Uncharted*).
 - [ ] **Hechizos Modales, Valor `{X}` y Costes Alternativos:**
-  - Agregar selector de modos en UI usando `CastSpellAction.SelectedModes` (ej. *Rakdos Charm*, *Final Showdown*).
-  - Agregar selector numérico de `{X}` en UI usando `CastSpellAction.XValue` (ej. *Exsanguinate*, *Torment of Hailfire*, *Pest Infestation*, *Worldsoul's Rage*).
-  - Soportar mecánicas presentes en los mazos: *Adventure*, *Prepare* (`// Soul Tether`), *Cycling*, *Flashback* y *Overload*.
+  - [x] Selector de modos en UI y motor usando `CastSpellAction.SelectedModes` (ej. *Rakdos Charm*, *Pyroblast*, *Red Elemental Blast*; pendiente *Spree* / multimodo como *Final Showdown*).
+  - [x] Selector numérico/rápido de `{X}` en UI usando `CastSpellAction.XValue` y `MaxAffordableX` (*Exsanguinate*, *Torment of Hailfire*, *Gaze of Granite*, *Worldsoul's Rage*).
+  - [ ] Soportar mecánicas presentes en los mazos: *Adventure*, *Prepare* (`// Soul Tether`), *Flashback*, *Overload* y *Spree*.
 - [ ] **Efectos Continuos / *Layers* Básicos (Nivel 5):**
-  - Aplicar bonificadores y keywords de **Auras y Equipos** cuando `AttachedToId` esté activo (ej. *Lightning Greaves* otorgando *Haste* y *Shroud*).
-  - Soportar *Anthems*, multiplicadores de daño (*Gratuitous Violence*, *City on Fire*) y animación condicional en mesa (ej. *Bello, Bard of the Brambles* animando artefactos/encantamientos MV ≥ 4 en tu turno).
+  - [x] Base de Capas (`LayerEvaluator` + `BattlefieldLayerContext` en 1 pasada): equipos anexados (*Swiftfoot Boots*, *Lightning Greaves*, *Basilisk Collar*), *Anthems* (*Asceticism*, *Garruk's Uprising*, *Berserkers' Onslaught*, *Street Riot*), multiplicadores/modificadores de daño (*City on Fire*, *Gratuitous Violence*, *Solphim*, *Torbran*) y animación condicional (*Bello, Bard of the Brambles*).
+  - [ ] Completar Auras con bonificadores en `AttachedToId` y efectos continuos restantes de los mazos 5–12 (ej. *Unnatural Growth*, *Collective Inferno*, *Fated Firepower*).
 - [ ] **Calidad de vida previa a 3D:**
   - Guardar mazos favoritos en Lobby.
   - Registrar estadísticas locales básicas de partidas (ganador, comandante y duración).

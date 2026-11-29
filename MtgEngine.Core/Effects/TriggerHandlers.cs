@@ -196,6 +196,7 @@ public static class TriggerHandlers
 
     public static void DamageEachOpponent(GameState state, int sourceId, int controllerId, int amount, List<GameEvent> events)
     {
+        var source = state.Cards.GetValueOrDefault(sourceId);
         foreach (var player in state.Players)
         {
             if (player.PlayerId == controllerId || player.HasLost)
@@ -203,8 +204,9 @@ public static class TriggerHandlers
                 continue;
             }
 
-            ResourceEffectHandlers.AdjustLife(player, -amount, events);
-            events.Add(new DamageDealtEvent(sourceId, player.PlayerId, amount, IsCombatDamage: false, IsCommanderDamage: false));
+            var finalDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, amount, isCombatDamage: false);
+            ResourceEffectHandlers.AdjustLife(player, -finalDmg, events);
+            events.Add(new DamageDealtEvent(sourceId, player.PlayerId, finalDmg, IsCombatDamage: false, IsCommanderDamage: false));
         }
     }
 

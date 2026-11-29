@@ -9,6 +9,13 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 internal static class CombatDamageTriggerRegistry
 {
+    public static readonly TriggerDefinition BelloAnimatedCombatDraw = new(
+        "bello_animated_dmg",
+        TriggerKind.CombatDamageToPlayer,
+        "Bello: Robar 1 carta al dañar",
+        (_, _, _) => true,
+        (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e));
+
     public static void Register(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
     {
         map["Ragavan, Nimble Pilferer"] =

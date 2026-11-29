@@ -17,11 +17,13 @@ public static class InteractionEffectHandlers
         }
 
         var targetId = item.TargetIds[0];
+        var source = state.Cards.GetValueOrDefault(item.SourceInstanceId);
         var player = state.Players.FirstOrDefault(p => p.PlayerId == targetId && !p.HasLost);
         if (player is not null)
         {
-            ResourceEffectHandlers.AdjustLife(player, -amount, events);
-            events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, amount, IsCombatDamage: false, IsCommanderDamage: false));
+            var finalPlayerDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, targetId, amount, isCombatDamage: false);
+            ResourceEffectHandlers.AdjustLife(player, -finalPlayerDmg, events);
+            events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalPlayerDmg, IsCombatDamage: false, IsCommanderDamage: false));
             return;
         }
 
@@ -30,8 +32,9 @@ public static class InteractionEffectHandlers
             return;
         }
 
-        creature.DamageMarked += amount;
-        events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, amount, IsCombatDamage: false, IsCommanderDamage: false));
+        var finalCreatureDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, creature.ControllerId, amount, isCombatDamage: false);
+        creature.DamageMarked += finalCreatureDmg;
+        events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalCreatureDmg, IsCombatDamage: false, IsCommanderDamage: false));
     }
 
     public static void DamageAllCreatures(
@@ -41,21 +44,23 @@ public static class InteractionEffectHandlers
         List<GameEvent> events,
         bool exileIfDiesThisTurn = false)
     {
+        var source = state.Cards.GetValueOrDefault(sourceId);
         foreach (var permanentId in state.Battlefield.ToArray())
         {
             var card = state.GetCard(permanentId);
-            if (!CardFaceHelper.IsCreature(card))
+            if (!CardCharacteristicEvaluator.IsCreature(state, card))
             {
                 continue;
             }
 
-            card.DamageMarked += amount;
+            var finalDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, card.ControllerId, amount, isCombatDamage: false);
+            card.DamageMarked += finalDmg;
             if (exileIfDiesThisTurn)
             {
                 card.ExileIfDiesThisTurn = true;
             }
 
-            events.Add(new DamageDealtEvent(sourceId, permanentId, amount, IsCombatDamage: false, IsCommanderDamage: false));
+            events.Add(new DamageDealtEvent(sourceId, permanentId, finalDmg, IsCombatDamage: false, IsCommanderDamage: false));
         }
     }
 

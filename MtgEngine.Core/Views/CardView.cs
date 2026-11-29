@@ -18,6 +18,11 @@ public sealed record ActivatedAbilityView(
     string? SacrificeControlledType = null,
     bool SacrificeCannotBeSelf = false);
 
+public sealed record SpellModeView(
+    int ModeIndex,
+    string Label,
+    TargetKind RequiredTargetKind);
+
 public sealed record CardFaceView(
     string Name,
     string ManaCost,
@@ -56,6 +61,9 @@ public sealed record CardView
     public IReadOnlyList<ActivatedAbilityView> AvailableHandAbilities { get; init; } = [];
     public TargetKind RequiredTargetKind { get; init; }
     public SpellAdditionalCostKind RequiredAdditionalCost { get; init; }
+    public int XCount { get; init; }
+    public int MaxAffordableX { get; init; }
+    public IReadOnlyList<SpellModeView> AvailableModes { get; init; } = [];
     public bool HasOptionalPayLifeOnEnter { get; init; }
     public bool IsTransformed { get; init; }
     public bool CanPlayBackFaceAsLand { get; init; }

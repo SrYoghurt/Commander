@@ -202,12 +202,15 @@ public sealed class ActionValidator
         }
 
         var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
+        var modeError = SpellCastRules.ValidateSelectedModes(spellDef, card.Definition.Name, action.SelectedModes);
+        if (modeError is not null) return modeError;
+
         var extraCastError = spellDef?.ExtraCastCheck?.Invoke(state, player.PlayerId, card.InstanceId);
         if (extraCastError is not null) return extraCastError;
 
         var costCardError = SpellCastRules.ValidateAdditionalCostCard(
             state, player.PlayerId, card.InstanceId, spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None, action.AdditionalCostCardId);
-        return costCardError ?? SpellTargetValidator.Validate(state, player.PlayerId, card.Definition.Name, action.TargetIds);
+        return costCardError ?? SpellTargetValidator.Validate(state, player.PlayerId, card.Definition.Name, action.TargetIds, action.SelectedModes);
     }
 
     private static string? ValidateSpellMana(GameState state, PlayerState player, CardInstance card, int xValue)

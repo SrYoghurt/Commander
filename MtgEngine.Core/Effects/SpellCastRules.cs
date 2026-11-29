@@ -86,6 +86,22 @@ public static class SpellCastRules
             : "El objetivo debe ser un hechizo azul.";
     }
 
+    public static string? RequireBluePermanent(GameState state, int targetId)
+    {
+        if (!state.Cards.TryGetValue(targetId, out var card) || card.CurrentZone != Zone.Battlefield)
+            return "El objetivo debe estar en el campo de batalla.";
+        return InteractionEffectHandlers.IsBlueCard(card.Definition) ? null : "El objetivo debe ser un permanente azul.";
+    }
+
+    public static string? ValidateSelectedModes(SpellEffectDefinition? spellDef, string cardName, IReadOnlyList<int>? selectedModes)
+    {
+        if (spellDef?.Modes is not { Count: > 0 } modes)
+            return selectedModes is { Count: > 0 } ? $"{cardName} no es un hechizo modal." : null;
+        if (selectedModes is null || selectedModes.Count != 1 || selectedModes[0] < 0 || selectedModes[0] >= modes.Count)
+            return $"{cardName} requiere elegir un modo válido.";
+        return null;
+    }
+
     public static string? RequireAttackingCreature(GameState state, int targetId) =>
         state.Combat.AttackerToDefender.ContainsKey(targetId)
             ? null

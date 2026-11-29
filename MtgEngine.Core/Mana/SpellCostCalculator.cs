@@ -24,6 +24,30 @@ public static class SpellCostCalculator
         return (additionalTax, reduction);
     }
 
+    public static int GetMaxAffordableX(GameState state, PlayerState caster, CardInstance card, Zone sourceZone)
+    {
+        var cost = ManaCostParser.Parse(card.Definition.ManaCost);
+        if (cost.XCount <= 0)
+        {
+            return 0;
+        }
+
+        var (additionalTax, genericReduction) = GetModifiers(state, caster, card, sourceZone);
+        if (!ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, 0, genericReduction, caster.Life))
+        {
+            return 0;
+        }
+
+        var maxUpper = (caster.ManaPool.Total + genericReduction) / cost.XCount + 1;
+        var x = 0;
+        while (x < maxUpper && ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, x + 1, genericReduction, caster.Life))
+        {
+            x++;
+        }
+
+        return x;
+    }
+
     private static int GetSelfCostReduction(GameState state, CardInstance card)
     {
         if (!card.Definition.Name.Equals("Blasphemous Act", StringComparison.OrdinalIgnoreCase)
