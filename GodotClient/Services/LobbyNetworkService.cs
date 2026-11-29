@@ -19,6 +19,8 @@ public partial class LobbyNetworkService : Node
     public event Action<bool>? ConnectionStateChanged;
 
     public bool IsSessionActive => Multiplayer.MultiplayerPeer is not null and not OfflineMultiplayerPeer;
+    public bool IsHost => Multiplayer.IsServer() && IsSessionActive;
+    public IReadOnlyList<LobbyPlayerInfo> CurrentPlayers => _rpcChannel.CurrentPlayers;
 
     public override void _Ready()
     {

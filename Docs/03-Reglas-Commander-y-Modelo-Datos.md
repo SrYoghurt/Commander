@@ -74,13 +74,15 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
 - **Triggers simultáneos (APNAP):** Si varias habilidades se disparan a la vez para distintos jugadores, se apilan primero las del Jugador Activo y luego las de los No Activos en orden de turno (de modo que las de los rivales se resuelven primero).
 
 ### 2.3 Reglas Específicas de Commander
-1. **Command Zone Replacement (Regla 903.9):** Si un comandante iría al cementerio o exilio, después de comprobar *State-Based Actions*, su dueño elige si dejarlo ahí o moverlo a la *Command Zone*. Si iría a mano o biblioteca, la decisión es de reemplazo inmediato.
-2. **State-Based Actions (SBA) en Commander:**
+1. **Mulligan Commander (`MulliganManager`):** Primer mulligan gratis (7 cartas, 0 al fondo); a partir del segundo, **London Mulligan** enviando `MulligansTaken - 1` cartas al fondo de la biblioteca antes de iniciar el Turno 1.
+2. **Command Zone Replacement (Regla 903.9):** Si un comandante iría al cementerio o exilio, después de comprobar *State-Based Actions*, su dueño elige si dejarlo ahí o moverlo a la *Command Zone*. Si iría a mano o biblioteca, la decisión es de reemplazo inmediato.
+3. **State-Based Actions (SBA) en Commander:**
    - Vida `<= 0` → pierde el juego.
    - `CommanderDamageReceived[cmdId] >= 21` → pierde el juego.
    - `10+` contadores de veneno → pierde el juego.
    - Criatura con resistencia `<= 0` o daño marcado `>=` resistencia (o daño de *Deathtouch*) → va al cementerio.
    - Regla de Leyenda: si un jugador controla 2+ permanentes legendarios con el mismo nombre, elige uno y el resto va al cementerio.
+4. **Subtipos continuos de tierras (`CardCharacteristicEvaluator`):** Efectos globales y por controlador (*Urborg, Tomb of Yawgmoth*, *Yavimaya, Cradle of Growth*, *Dryad of the Ilysian Grove*, *Prismatic Omen*) evaluados de forma pura sobre `Battlefield`.
 
 ---
 

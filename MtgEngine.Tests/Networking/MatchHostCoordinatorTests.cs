@@ -1,0 +1,136 @@
+using MtgEngine.Core.Actions;
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Events;
+using MtgEngine.Core.Networking;
+
+namespace MtgEngine.Tests.Networking;
+
+public sealed class MatchHostCoordinatorTests
+{
+    [Fact]
+    public void StartMatchAndProcessPeerAction_ShouldFilterViewsAndRejectSpoofedPlayerId()
+    {
+        var (setups, catalog) = CreateFourPeerSetups();
+        var coordinator = new MatchHostCoordinator();
+
+        var start = coordinator.StartMatch(setups, catalog, new Random(10));
+        Assert.True(start.IsSuccess);
+        Assert.Equal(4, start.PeerPayloads.Count);
+
+        // Peer 20 (Jugador 1) intenta enviar una acción haciéndose pasar por Jugador 0
+        var spoofJson = MatchJsonSerializer.SerializeAction(new PassPriorityAction(0));
+        var spoofResult = coordinator.ProcessPeerAction(20, spoofJson);
+        Assert.False(spoofResult.IsSuccess);
+
+        // Host (Peer 1, Jugador 0) pasa prioridad válidamente
+        var passJson = MatchJsonSerializer.SerializeAction(new PassPriorityAction(0));
+        var passResult = coordinator.ProcessPeerAction(1, passJson);
+        Assert.True(passResult.IsSuccess);
+
+        var p1View = MatchJsonSerializer.DeserializeViewState(passResult.PeerPayloads[20].ViewJson);
+        Assert.NotNull(p1View);
+        Assert.Equal(1, p1View.ViewerPlayerId);
+        Assert.Equal(1, p1View.PriorityPlayerId);
+        Assert.Equal(1, p1View.UndoCount);
+    }
+
+    [Fact]
+    public void UndoLastAction_ShouldRequireHostPeerAndRestorePreviousState()
+    {
+        var (setups, catalog) = CreateFourPeerSetups();
+        var coordinator = new MatchHostCoordinator();
+        coordinator.StartMatch(setups, catalog, new Random(5));
+
+        var passJson = MatchJsonSerializer.SerializeAction(new PassPriorityAction(0));
+        coordinator.ProcessPeerAction(1, passJson);
+
+        Assert.False(coordinator.UndoLastAction(20).IsSuccess);
+
+        var undoResult = coordinator.UndoLastAction(1);
+        Assert.True(undoResult.IsSuccess);
+
+        var hostView = MatchJsonSerializer.DeserializeViewState(undoResult.PeerPayloads[1].ViewJson);
+        Assert.NotNull(hostView);
+        Assert.Equal(0, hostView.PriorityPlayerId);
+        Assert.Equal(0, hostView.UndoCount);
+        Assert.Contains(
+            MatchJsonSerializer.DeserializeEvents(undoResult.PeerPayloads[1].EventsJson),
+            e => e is RefereeOverrideAppliedEvent);
+    }
+
+    [Fact]
+    public void AdvanceBotPriority_ShouldPassThroughBotSeatsUntilHumanHasPriority()
+    {
+        var (fourSetups, catalog) = CreateFourPeerSetups();
+        var soloSetups = fourSetups
+            .Select((s, index) => (index == 0 ? 1L : -index - 1L, s.Name, s.Deck))
+            .ToArray();
+
+        var coordinator = new MatchHostCoordinator();
+        coordinator.StartMatch(soloSetups, catalog, new Random(2));
+        Assert.True(coordinator.HasBotSeats);
+
+        // Humano (Jugador 0) pasa prioridad en Upkeep -> prioridad queda en Bot 1
+        var passResult = coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new PassPriorityAction(0)));
+        var viewAfterPass = MatchJsonSerializer.DeserializeViewState(passResult.PeerPayloads[1].ViewJson)!;
+        Assert.Equal(1, viewAfterPass.PriorityPlayerId);
+
+        // Pasar Bots avanza por los 3 bots y devuelve prioridad al humano en Draw (turno 1)
+        var botAdvance = coordinator.AdvanceBotPriority(1);
+        Assert.True(botAdvance.IsSuccess);
+        var viewAfterBots = MatchJsonSerializer.DeserializeViewState(botAdvance.PeerPayloads[1].ViewJson)!;
+        Assert.Equal(0, viewAfterBots.PriorityPlayerId);
+        Assert.Equal(MtgEngine.Core.State.TurnStep.Draw, viewAfterBots.CurrentStep);
+    }
+
+    [Fact]
+    public void EndTurnAction_InSoloMatchWithBots_ShouldAdvanceThroughTurnOneToTurnTwo()
+    {
+        var (fourSetups, catalog) = CreateFourPeerSetups();
+        var soloSetups = fourSetups
+            .Select((s, index) => (index == 0 ? 1L : -index - 1L, s.Name, s.Deck))
+            .ToArray();
+
+        var coordinator = new MatchHostCoordinator();
+        coordinator.StartMatch(soloSetups, catalog, new Random(2));
+
+        var endTurnResult = coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new EndTurnAction(0)));
+        Assert.True(endTurnResult.IsSuccess, endTurnResult.ErrorReason);
+
+        var view = MatchJsonSerializer.DeserializeViewState(endTurnResult.PeerPayloads[1].ViewJson)!;
+        Assert.Equal(2, view.TurnNumber);
+        Assert.Equal(1, view.ActivePlayerId);
+        Assert.Equal(0, view.PriorityPlayerId);
+        Assert.Equal(MtgEngine.Core.State.TurnStep.Upkeep, view.CurrentStep);
+        Assert.False(view.Players[0].AutoPassTurn);
+    }
+
+    private static (IReadOnlyList<(long PeerId, string Name, DeckList Deck)> Setups, CardCatalog Catalog) CreateFourPeerSetups()
+    {
+        var cmdr = Def("cmdr", "Korvold", "Creature", ["Legendary"]);
+        var forest = Def("forest", "Forest", "Basic Land — Forest", ["Basic"]);
+        var catalog = new CardCatalog([cmdr, forest]);
+
+        long[] peerIds = [1, 20, 30, 40];
+        var setups = peerIds.Select((peerId, index) => (
+            peerId,
+            $"Jugador {index + 1}",
+            new DeckList(
+                $"Deck{index + 1}",
+                [new DeckEntry(1, cmdr.Name)],
+                [new DeckEntry(99, forest.Name)],
+                [],
+                []))).ToArray();
+
+        return (setups, catalog);
+    }
+
+    private static CardDefinition Def(string id, string name, string typeLine, string[] supertypes) => new()
+    {
+        OracleId = id,
+        ScryfallId = id,
+        Name = name,
+        TypeLine = typeLine,
+        Supertypes = supertypes
+    };
+}

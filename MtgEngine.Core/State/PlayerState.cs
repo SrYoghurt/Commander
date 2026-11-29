@@ -46,6 +46,8 @@ public sealed class PlayerState
         LandsPlayedThisTurn = source.LandsPlayedThisTurn;
         MaxLandsPerTurn = source.MaxLandsPerTurn;
         AutoPassTurn = source.AutoPassTurn;
+        MulligansTaken = source.MulligansTaken;
+        HasKeptOpeningHand = source.HasKeptOpeningHand;
     }
 
     public int PlayerId { get; }
@@ -65,6 +67,8 @@ public sealed class PlayerState
     public int LandsPlayedThisTurn { get; set; }
     public int MaxLandsPerTurn { get; set; } = 1;
     public bool AutoPassTurn { get; set; }
+    public int MulligansTaken { get; set; }
+    public bool HasKeptOpeningHand { get; set; }
 
     /// <summary>
     /// Calcula el impuesto genérico acumulado (+2 por lanzamiento previo desde Command Zone).

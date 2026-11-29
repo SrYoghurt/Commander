@@ -39,14 +39,14 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 ## Fase 3: Versión "MTG Online" Jugable (Semanas 7–12)
 **Meta:** Primera interfaz 2D limpia y primera noche real de Commander entre los 4 amigos.
 
-- [ ] Diseñar layout 2D para 4 jugadores en Godot (`Control` nodes):
+- [x] Diseñar layout 2D para 4 jugadores en Godot (`Control` nodes):
   - Mano interactiva abajo con hover para ampliar la carta.
   - Campo propio amplio + 3 paneles compactos para oponentes con **botón de inspección/zoom rápido**.
   - Ventana de la Pila, barra de fases clickable (para paradas), panel de *Commander Damage / Tax* y Log lateral.
-  - Botones de **Pasar Prioridad** y **Pasar Turno Completo (F6)**.
-- [ ] Conectar `PlayerAction` (Cliente → Host por RPC) y `GameEvent` + `PlayerViewState` (Host → Clientes).
-- [ ] Implementar panel de **Modo Árbitro** (ajustar vidas, tokens y mover zonas manualmente) + botón **Undo**.
-- [ ] Programar los **primeros 4 mazos completos** (priorizando efectos estándar, triggers básicos y keywords).
+  - Botones de **Pasar Prioridad**, **Terminar Turno**, **Pasar Turno Completo (F6)**, barra de **Mulligan Commander** y selector interactivo de **color de maná / objetivos**.
+- [x] Conectar `PlayerAction` (Cliente → Host por RPC) y `GameEvent` + `PlayerViewState` (Host → Clientes).
+- [x] Implementar panel de **Modo Árbitro** (ajustar vidas, tokens y mover zonas manualmente) + botón **Undo**.
+- [ ] Programar los **primeros 4 mazos completos** *(en progreso: base Nivel 1–3 con `SpellEffectRegistry`, taplands, ramp, removal, counterspells y reglas continuas de *Urborg* / *Yavimaya*; faltan triggers Nivel 4)*.
 
 **Criterio de éxito:** Completan al menos 1 partida real de 4 jugadores de principio a fin hablando por Discord.
 

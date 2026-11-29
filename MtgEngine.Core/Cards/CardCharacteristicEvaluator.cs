@@ -7,6 +7,14 @@ namespace MtgEngine.Core.Cards;
 /// </summary>
 public static class CardCharacteristicEvaluator
 {
+    private static readonly string[] BasicLandSubtypes = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+
+    private static readonly (string Name, string OracleClause, string GrantedSubtype)[] GlobalLandTypeGrantors =
+    [
+        ("Urborg, Tomb of Yawgmoth", "Each land is a Swamp in addition to its other land types.", "Swamp"),
+        ("Yavimaya, Cradle of Growth", "Each land is a Forest in addition to its other land types.", "Forest")
+    ];
+
     public static int GetEffectivePower(CardInstance card)
     {
         var basePower = ParseStat(card.Definition.BasePower);
@@ -25,6 +33,81 @@ public static class CardCharacteristicEvaluator
 
     public static bool HasKeyword(CardInstance card, string keyword) =>
         CardTypeHelper.HasKeyword(card.Definition, keyword);
+
+    public static IReadOnlyList<string> GetEffectiveSubtypes(GameState state, CardInstance card)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(card);
+
+        if (card.CurrentZone != Zone.Battlefield || !CardTypeHelper.IsLand(card.Definition))
+        {
+            return card.Definition.Subtypes;
+        }
+
+        var subtypes = new List<string>(card.Definition.Subtypes);
+        foreach (var permanentId in state.Battlefield)
+        {
+            var grantor = state.GetCard(permanentId);
+            ApplyLandTypeGrantor(grantor, card.ControllerId, subtypes);
+        }
+
+        return subtypes;
+    }
+
+    public static string GetEffectiveTypeLine(GameState state, CardInstance card)
+    {
+        var effectiveSubtypes = GetEffectiveSubtypes(state, card);
+        if (effectiveSubtypes.Count == card.Definition.Subtypes.Count)
+        {
+            return card.Definition.TypeLine;
+        }
+
+        var addedSubtypes = effectiveSubtypes
+            .Where(st => !card.Definition.Subtypes.Any(orig => orig.Equals(st, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        if (addedSubtypes.Length == 0)
+        {
+            return card.Definition.TypeLine;
+        }
+
+        var separator = card.Definition.TypeLine.Contains("—", StringComparison.Ordinal) ? " " : " — ";
+        return $"{card.Definition.TypeLine}{separator}{string.Join(" ", addedSubtypes)}";
+    }
+
+    private static void ApplyLandTypeGrantor(CardInstance grantor, int targetControllerId, List<string> subtypes)
+    {
+        foreach (var (name, clause, grantedSubtype) in GlobalLandTypeGrantors)
+        {
+            if (MatchesCardOrClause(grantor.Definition, name, clause))
+            {
+                AddSubtypeUnique(subtypes, grantedSubtype);
+            }
+        }
+
+        if (grantor.ControllerId == targetControllerId && IsEveryBasicLandTypeGrantor(grantor.Definition))
+        {
+            foreach (var basic in BasicLandSubtypes)
+            {
+                AddSubtypeUnique(subtypes, basic);
+            }
+        }
+    }
+
+    private static bool IsEveryBasicLandTypeGrantor(CardDefinition def) =>
+        MatchesCardOrClause(def, "Dryad of the Ilysian Grove", "Lands you control are every basic land type in addition to their other types.")
+        || MatchesCardOrClause(def, "Prismatic Omen", "Lands you control are every basic land type in addition to their other types.");
+
+    private static bool MatchesCardOrClause(CardDefinition def, string cardName, string oracleClause) =>
+        def.Name.Equals(cardName, StringComparison.OrdinalIgnoreCase)
+        || def.OracleText.Contains(oracleClause, StringComparison.OrdinalIgnoreCase);
+
+    private static void AddSubtypeUnique(List<string> subtypes, string subtype)
+    {
+        if (!subtypes.Any(existing => existing.Equals(subtype, StringComparison.OrdinalIgnoreCase)))
+        {
+            subtypes.Add(subtype);
+        }
+    }
 
     private static int ParseStat(string? value) =>
         int.TryParse(value, out var parsed) ? parsed : 0;

@@ -43,6 +43,7 @@ public sealed class GameState
         _stack = [.. source._stack];
         Combat = source.Combat.Clone();
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
+        IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
         ActivePlayerIndex = source.ActivePlayerIndex;
         PriorityPlayerIndex = source.PriorityPlayerIndex;
@@ -53,6 +54,7 @@ public sealed class GameState
         _nextStackItemId = source._nextStackItemId;
     }
 
+    public bool IsInMulliganPhase { get; set; }
     public int TurnNumber { get; set; }
     public int ActivePlayerIndex { get; set; }
     public int PriorityPlayerIndex { get; set; }

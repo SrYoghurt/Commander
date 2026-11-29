@@ -1,5 +1,6 @@
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
 
@@ -11,11 +12,17 @@ namespace MtgEngine.Core.Engine;
 public sealed class ActionValidator
 {
     private readonly CombatValidator _combatValidator = new();
+    private readonly RefereeActionHandler _refereeHandler = new();
 
     public string? Validate(GameState state, PlayerAction action)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(action);
+
+        if (_refereeHandler.IsRefereeAction(action))
+        {
+            return _refereeHandler.Validate(state, action);
+        }
 
         var player = FindPlayerOrNull(state, action.PlayerId);
         if (player is null || player.HasLost)
@@ -26,6 +33,21 @@ public sealed class ActionValidator
         if (action is ToggleAutoPassTurnAction)
         {
             return null;
+        }
+
+        if (action is TakeMulliganAction)
+        {
+            return MulliganManager.ValidateTakeMulligan(state, player);
+        }
+
+        if (action is KeepOpeningHandAction keepOpeningHand)
+        {
+            return MulliganManager.ValidateKeepOpeningHand(state, player, keepOpeningHand);
+        }
+
+        if (state.IsInMulliganPhase)
+        {
+            return "La fase de Mulligan sigue activa. Conserva tu mano inicial primero.";
         }
 
         if (action is ChooseCommanderZoneReplacementAction choice)
@@ -46,6 +68,7 @@ public sealed class ActionValidator
         return action switch
         {
             PassPriorityAction => null,
+            EndTurnAction => ValidateEndTurn(state, player),
             PlayLandAction playLand => ValidatePlayLand(state, player, playLand),
             TapPermanentForManaAction tapMana => ValidateTapForMana(player, state, tapMana),
             CastSpellAction castSpell => ValidateCastSpell(state, player, castSpell),
@@ -53,6 +76,18 @@ public sealed class ActionValidator
             DeclareBlockersAction blockers => _combatValidator.ValidateBlockers(state, blockers),
             _ => $"Tipo de acción no soportado: {action.GetType().Name}."
         };
+    }
+
+    private static string? ValidateEndTurn(GameState state, PlayerState player)
+    {
+        if (state.Players[state.ActivePlayerIndex].PlayerId != player.PlayerId)
+        {
+            return "Solo puedes terminar el turno durante tu propio turno.";
+        }
+
+        return state.Stack.Count == 0
+            ? null
+            : "No puedes terminar el turno mientras haya elementos en la pila.";
     }
 
     private static string? ValidateCommanderChoice(GameState state, ChooseCommanderZoneReplacementAction action)
@@ -101,7 +136,7 @@ public sealed class ActionValidator
             return "La criatura tiene mareo de invocación.";
         }
 
-        return ManaProductionRules.GetTapManaAmount(card.Definition, action.ManaChoice) > 0
+        return ManaProductionRules.GetTapManaAmount(state, card, action.ManaChoice) > 0
             ? null
             : $"El permanente no puede generar maná {action.ManaChoice}.";
     }
@@ -130,7 +165,8 @@ public sealed class ActionValidator
             return "Este hechizo solo puede lanzarse a velocidad de conjuro.";
         }
 
-        return ValidateSpellMana(player, card, action.XValue);
+        var manaError = ValidateSpellMana(player, card, action.XValue);
+        return manaError ?? SpellTargetValidator.Validate(state, player.PlayerId, card.Definition.Name, action.TargetIds);
     }
 
     private static string? ValidateSpellMana(PlayerState player, CardInstance card, int xValue)

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
 
@@ -6,6 +7,28 @@ namespace MtgEngine.Core.Events;
 /// <summary>
 /// Evento atómico e inmutable emitido por el motor tras ejecutar una acción válida.
 /// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+[JsonDerivedType(typeof(TurnStartedEvent), "turn_started")]
+[JsonDerivedType(typeof(PhaseChangedEvent), "phase_changed")]
+[JsonDerivedType(typeof(PriorityChangedEvent), "priority_changed")]
+[JsonDerivedType(typeof(AutoPassToggledEvent), "autopass_toggled")]
+[JsonDerivedType(typeof(CardDrawnEvent), "card_drawn")]
+[JsonDerivedType(typeof(ZoneChangedEvent), "zone_changed")]
+[JsonDerivedType(typeof(PermanentTappedEvent), "permanent_tapped")]
+[JsonDerivedType(typeof(ManaAddedEvent), "mana_added")]
+[JsonDerivedType(typeof(SpellPutOnStackEvent), "spell_on_stack")]
+[JsonDerivedType(typeof(PermanentEnteredBattlefieldEvent), "permanent_entered")]
+[JsonDerivedType(typeof(StackItemResolvedEvent), "stack_resolved")]
+[JsonDerivedType(typeof(AttackersDeclaredEvent), "attackers_declared")]
+[JsonDerivedType(typeof(BlockersDeclaredEvent), "blockers_declared")]
+[JsonDerivedType(typeof(DamageDealtEvent), "damage_dealt")]
+[JsonDerivedType(typeof(LifeChangedEvent), "life_changed")]
+[JsonDerivedType(typeof(PlayerLostEvent), "player_lost")]
+[JsonDerivedType(typeof(CommanderReplacementChoiceRequestedEvent), "commander_choice_requested")]
+[JsonDerivedType(typeof(RefereeOverrideAppliedEvent), "referee_override")]
+[JsonDerivedType(typeof(MulliganPhaseStartedEvent), "mulligan_started")]
+[JsonDerivedType(typeof(MulliganTakenEvent), "mulligan_taken")]
+[JsonDerivedType(typeof(OpeningHandKeptEvent), "opening_hand_kept")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -61,3 +84,11 @@ public sealed record CommanderReplacementChoiceRequestedEvent(
     int PlayerId,
     int CardInstanceId,
     Zone FromZone) : GameEvent;
+
+public sealed record RefereeOverrideAppliedEvent(string Description) : GameEvent;
+
+public sealed record MulliganPhaseStartedEvent() : GameEvent;
+
+public sealed record MulliganTakenEvent(int PlayerId, int MulliganCount, bool IsFreeMulligan) : GameEvent;
+
+public sealed record OpeningHandKeptEvent(int PlayerId, int BottomedCardsCount) : GameEvent;

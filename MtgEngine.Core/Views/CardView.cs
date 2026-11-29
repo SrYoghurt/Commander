@@ -1,0 +1,57 @@
+using MtgEngine.Core.Effects;
+using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Views;
+
+/// <summary>
+/// Proyección visual segura de una carta visible para un jugador.
+/// </summary>
+public sealed record CardView
+{
+    public required int InstanceId { get; init; }
+    public required string Name { get; init; }
+    public string ManaCost { get; init; } = string.Empty;
+    public string TypeLine { get; init; } = string.Empty;
+    public string OracleText { get; init; } = string.Empty;
+    public string ImagePath { get; init; } = string.Empty;
+    public int OwnerId { get; init; }
+    public int ControllerId { get; init; }
+    public Zone CurrentZone { get; init; }
+    public bool IsCommander { get; init; }
+    public bool IsToken { get; init; }
+    public bool IsTapped { get; init; }
+    public bool HasSummoningSickness { get; init; }
+    public int DamageMarked { get; init; }
+    public int EffectivePower { get; init; }
+    public int EffectiveToughness { get; init; }
+    public IReadOnlyDictionary<CounterType, int> Counters { get; init; } = new Dictionary<CounterType, int>();
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+    public int? AttachedToId { get; init; }
+    public IReadOnlyList<ManaColor> AvailableTapManaColors { get; init; } = [];
+    public TargetKind RequiredTargetKind { get; init; }
+}
+
+/// <summary>
+/// Proyección de un elemento en la pila LIFO.
+/// </summary>
+public sealed record StackItemView(
+    int StackItemId,
+    int SourceInstanceId,
+    string CardName,
+    string ImagePath,
+    int ControllerId,
+    bool IsSpell,
+    IReadOnlyList<int> TargetIds);
+
+/// <summary>
+/// Reserva de maná visible del jugador local.
+/// </summary>
+public sealed record ManaPoolView(
+    int White,
+    int Blue,
+    int Black,
+    int Red,
+    int Green,
+    int Colorless,
+    int Total);

@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Table/TableView.cs" id="1_table"]
+[ext_resource type="PackedScene" path="res://UI/Table/CardInspectorPanel.tscn" id="2_insp"]
+[ext_resource type="PackedScene" path="res://UI/Table/OpponentBoardPanel.tscn" id="3_opp"]
+[ext_resource type="PackedScene" path="res://UI/Table/PhaseStopBar.tscn" id="4_phase"]
+[ext_resource type="PackedScene" path="res://UI/Table/TableSidebarPanel.tscn" id="5_side"]
+[ext_resource type="PackedScene" path="res://UI/Table/CardRowContainer.tscn" id="6_row"]
+[ext_resource type="PackedScene" path="res://UI/Table/MulliganPromptBar.tscn" id="7_mulligan"]
+[ext_resource type="Script" path="res://UI/Table/CommanderPromptBar.cs" id="8_cmdr"]
+[ext_resource type="PackedScene" path="res://UI/Table/ActionPromptBar.tscn" id="9_action"]
+
+[node name="TableView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_table")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.09, 0.12, 1)
+
+[node name="MainHBox" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="CardInspectorPanel" parent="MainHBox" instance=ExtResource("2_insp")]
+layout_mode = 2
+
+[node name="CenterVBox" type="VBoxContainer" parent="MainHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="OpponentsRow" type="HBoxContainer" parent="MainHBox/CenterVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Opponent0" parent="MainHBox/CenterVBox/OpponentsRow" instance=ExtResource("3_opp")]
+layout_mode = 2
+
+[node name="Opponent1" parent="MainHBox/CenterVBox/OpponentsRow" instance=ExtResource("3_opp")]
+layout_mode = 2
+
+[node name="Opponent2" parent="MainHBox/CenterVBox/OpponentsRow" instance=ExtResource("3_opp")]
+layout_mode = 2
+
+[node name="PhaseStopBar" parent="MainHBox/CenterVBox" instance=ExtResource("4_phase")]
+layout_mode = 2
+
+[node name="MulliganPromptBar" parent="MainHBox/CenterVBox" instance=ExtResource("7_mulligan")]
+layout_mode = 2
+
+[node name="ActionPromptBar" parent="MainHBox/CenterVBox" instance=ExtResource("9_action")]
+layout_mode = 2
+
+[node name="CommanderPromptBar" type="HBoxContainer" parent="MainHBox/CenterVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("8_cmdr")
+
+[node name="PromptLabel" type="Label" parent="MainHBox/CenterVBox/CommanderPromptBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tu comandante cambió de zona."
+
+[node name="MoveCmdButton" type="Button" parent="MainHBox/CenterVBox/CommanderPromptBar"]
+layout_mode = 2
+text = "Enviar a Command Zone"
+
+[node name="KeepZoneButton" type="Button" parent="MainHBox/CenterVBox/CommanderPromptBar"]
+layout_mode = 2
+text = "Dejar ahí"
+
+[node name="LocalStatsLabel" type="Label" parent="MainHBox/CenterVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Jugador | 40 HP | Maná: 0"
+clip_text = true
+
+[node name="BoardSplit" type="HBoxContainer" parent="MainHBox/CenterVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="CommandZoneRow" parent="MainHBox/CenterVBox/BoardSplit" instance=ExtResource("6_row")]
+custom_minimum_size = Vector2(125, 0)
+layout_mode = 2
+
+[node name="BattlefieldRow" parent="MainHBox/CenterVBox/BoardSplit" instance=ExtResource("6_row")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HandRow" parent="MainHBox/CenterVBox" instance=ExtResource("6_row")]
+custom_minimum_size = Vector2(0, 142)
+layout_mode = 2
+
+[node name="TableSidebarPanel" parent="MainHBox" instance=ExtResource("5_side")]
+layout_mode = 2
+
+[node name="InspectDialog" type="AcceptDialog" parent="."]
+title = "Inspección de Oponente"
+size = Vector2i(460, 320)

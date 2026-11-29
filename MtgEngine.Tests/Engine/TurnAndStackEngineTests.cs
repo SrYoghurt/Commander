@@ -150,6 +150,34 @@ public sealed class TurnAndStackEngineTests
         Assert.Equal(Zone.Hand, engine.State.GetCard(ids.Player0Forests[0]).CurrentZone);
     }
 
+    [Fact]
+    public void EndTurnAction_ShouldRequireActivePlayerAndEmptyStackAndAdvanceTurnWhenRivalsAutoPass()
+    {
+        var (engine, ids) = CreateStandardEngine();
+        engine.StartMatch();
+        AdvanceToMain1(engine);
+
+        // No puede terminar turno otro jugador
+        Assert.False(engine.ExecuteAction(new EndTurnAction(1)).IsSuccess);
+
+        // No puede terminar turno con pila no vacía
+        engine.State.Players[0].ManaPool.Add(ManaColor.Green, 2);
+        Assert.True(engine.ExecuteAction(new CastSpellAction(0, ids.Player0CreatureId)).IsSuccess);
+        Assert.False(engine.ExecuteAction(new EndTurnAction(0)).IsSuccess);
+        PassRound(engine); // resuelve criatura
+
+        // Con los rivales en AutoPass, EndTurn termina el turno 1 y comienza el turno 2
+        Assert.True(engine.ExecuteAction(new ToggleAutoPassTurnAction(1, true)).IsSuccess);
+        Assert.True(engine.ExecuteAction(new ToggleAutoPassTurnAction(2, true)).IsSuccess);
+        Assert.True(engine.ExecuteAction(new ToggleAutoPassTurnAction(3, true)).IsSuccess);
+
+        var endTurn = engine.ExecuteAction(new EndTurnAction(0));
+        Assert.True(endTurn.IsSuccess, endTurn.ErrorReason);
+        Assert.Equal(2, engine.State.TurnNumber);
+        Assert.Equal(1, engine.State.ActivePlayerIndex);
+        Assert.False(engine.State.Players[0].AutoPassTurn);
+    }
+
     private static void AdvanceToMain1(GameEngine engine)
     {
         PassRound(engine); // Upkeep -> Draw

@@ -2,8 +2,16 @@
 
 [ext_resource type="Script" uid="uid://c5hqn72ycd7my" path="res://Main.cs" id="1_main"]
 [ext_resource type="PackedScene" path="res://UI/Lobby/LobbyView.tscn" id="2_lobby"]
+[ext_resource type="Script" path="res://Services/MatchRpcChannel.cs" id="3_match_rpc"]
+[ext_resource type="PackedScene" path="res://UI/Table/TableView.tscn" id="4_table"]
 
 [node name="Main" type="Node" unique_id=518663891]
 script = ExtResource("1_main")
 
+[node name="MatchRpcChannel" type="Node" parent="."]
+script = ExtResource("3_match_rpc")
+
 [node name="LobbyView" parent="." instance=ExtResource("2_lobby")]
+
+[node name="TableView" parent="." instance=ExtResource("4_table")]
+visible = false

@@ -164,6 +164,21 @@ toggle_mode = true
 disabled = true
 text = "Marcar Listo"
 
+[node name="StartMatchRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StartMatchButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/StartMatchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Iniciar Partida (4P)"
+
+[node name="SoloTestButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/StartMatchRow"]
+layout_mode = 2
+disabled = true
+text = "Prueba Solo"
+
 [node name="SeatsGrid" type="GridContainer" parent="Margin/RootVBox/ContentSplit"]
 layout_mode = 2
 size_flags_horizontal = 3

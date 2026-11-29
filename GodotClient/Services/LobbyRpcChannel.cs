@@ -14,6 +14,8 @@ public partial class LobbyRpcChannel : Node
 
     public event Action<IReadOnlyList<LobbyPlayerInfo>>? SnapshotReceived;
 
+    public IReadOnlyList<LobbyPlayerInfo> CurrentPlayers => _hostSession.OrderedPlayers;
+
     public void InitializeHost(string playerName, LobbyDeckSelection selection)
     {
         _hostSession.InitializeHost(playerName, selection);

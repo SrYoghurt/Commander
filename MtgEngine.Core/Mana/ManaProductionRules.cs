@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Mana;
 
@@ -17,17 +18,55 @@ public static partial class ManaProductionRules
         ["Forest"] = ManaColor.Green
     };
 
+    private static readonly ManaColor[] AllManaColors =
+    [
+        ManaColor.White,
+        ManaColor.Blue,
+        ManaColor.Black,
+        ManaColor.Red,
+        ManaColor.Green,
+        ManaColor.Colorless
+    ];
+
     [GeneratedRegex(@"\{T\}\s*:\s*Add\s+([^\.\r\n]+)", RegexOptions.IgnoreCase)]
     private static partial Regex TapAddRegex();
 
     [GeneratedRegex(@"\{([WUBRGC])\}", RegexOptions.IgnoreCase)]
     private static partial Regex ManaSymbolRegex();
 
+    public static IReadOnlyList<ManaColor> GetAvailableTapColors(CardDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return AllManaColors.Where(color => GetTapManaAmount(definition, color) > 0).ToArray();
+    }
+
+    public static IReadOnlyList<ManaColor> GetAvailableTapColors(GameState state, CardInstance card)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(card);
+        return AllManaColors.Where(color => GetTapManaAmount(state, card, color) > 0).ToArray();
+    }
+
     public static int GetTapManaAmount(CardDefinition definition, ManaColor choice)
     {
         ArgumentNullException.ThrowIfNull(definition);
+        return GetTapManaAmount(definition, definition.Subtypes, choice);
+    }
 
-        if (HasMatchingBasicSubtype(definition, choice))
+    public static int GetTapManaAmount(GameState state, CardInstance card, ManaColor choice)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(card);
+        var effectiveSubtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
+        return GetTapManaAmount(card.Definition, effectiveSubtypes, choice);
+    }
+
+    private static int GetTapManaAmount(
+        CardDefinition definition,
+        IReadOnlyList<string> effectiveSubtypes,
+        ManaColor choice)
+    {
+        if (HasMatchingBasicSubtype(effectiveSubtypes, choice))
         {
             return 1;
         }
@@ -40,13 +79,13 @@ public static partial class ManaProductionRules
 
         var isGenericLand = definition.Types.Any(t => t.Equals("Land", StringComparison.OrdinalIgnoreCase))
             && string.IsNullOrWhiteSpace(definition.OracleText)
-            && definition.Subtypes.Count == 0;
+            && effectiveSubtypes.Count == 0;
         return isGenericLand && choice == ManaColor.Colorless ? 1 : 0;
     }
 
-    private static bool HasMatchingBasicSubtype(CardDefinition definition, ManaColor choice)
+    private static bool HasMatchingBasicSubtype(IReadOnlyList<string> subtypes, ManaColor choice)
     {
-        foreach (var subtype in definition.Subtypes)
+        foreach (var subtype in subtypes)
         {
             if (BasicLandColors.TryGetValue(subtype, out var color) && color == choice)
             {

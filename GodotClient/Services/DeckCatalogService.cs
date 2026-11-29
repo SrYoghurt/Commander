@@ -25,6 +25,19 @@ public sealed class DeckCatalogService
 
     public int CatalogCount => _catalog.Count;
     public string DecksDirectory => _paths.DecksDirectory;
+    public CardCatalog Catalog => _catalog;
+
+    public DeckList ParseDeckFile(string deckFileName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deckFileName);
+        var filePath = Path.Combine(_paths.DecksDirectory, deckFileName);
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException($"No se encontró el mazo '{deckFileName}'.", filePath);
+        }
+
+        return _parser.Parse(File.ReadAllText(filePath), deckFileName);
+    }
 
     /// <summary>
     /// Carga cards_pool.json desde Data/cache/.

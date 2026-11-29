@@ -32,18 +32,20 @@ La regla de diseño más importante de este proyecto es **desacoplar completamen
 
 ### 2.1 Comandos (`PlayerAction`)
 Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado al motor:
-- `PassPriorityAction(playerId)`
+- `TakeMulliganAction(playerId)` y `KeepOpeningHandAction(playerId, bottomCardInstanceIds)`
+- `PassPriorityAction(playerId)` y `EndTurnAction(playerId)`
 - `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
 - `PlayLandAction(playerId, cardInstanceId)`
 - `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
 - `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue)`
-- `ActivateAbilityAction(playerId, sourceId, abilityIndex, targets)`
 - `DeclareAttackersAction(playerId, attackerToDefenderMap)`
 - `DeclareBlockersAction(playerId, blockerToAttackerMap)`
 - `ChooseCommanderZoneReplacementAction(playerId, cardInstanceId, moveToCommandZone)`
+- Comandos de Modo Árbitro (`RefereeAdjustLifeAction`, `RefereeAdjustPermanentCounterAction`, `RefereeAdjustPoisonAction`, `RefereeCreateTokenAction`, `RefereeMoveCardZoneAction`)
 
 ### 2.2 Eventos (`GameEvent`)
 Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejemplos:
+- `MulliganPhaseStartedEvent`, `MulliganTakenEvent(playerId, mulliganCount, isFreeMulligan)` y `OpeningHandKeptEvent(playerId, bottomedCardsCount)`
 - `TurnStartedEvent(turnNumber, activePlayerId)`
 - `PhaseChangedEvent(phase, step)`
 - `PriorityChangedEvent(playerId)`
@@ -55,6 +57,7 @@ Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejempl
 - `DamageDealtEvent(sourceId, targetId, amount, isCombatDamage, isCommanderDamage)`
 - `LifeChangedEvent(playerId, oldLife, newLife)`
 - `ZoneChangedEvent(cardInstanceId, fromZone, toZone)`
+- `RefereeOverrideAppliedEvent(description)`
 
 ### Cómo esto habilita pasar de MTGO a Arena
 - **En modo MTGO (Etapa 1):** Al recibir `DamageDealtEvent`, el cliente 2D actualiza la etiqueta de vida de `40` a `37` y agrega una línea en el Log de partida.

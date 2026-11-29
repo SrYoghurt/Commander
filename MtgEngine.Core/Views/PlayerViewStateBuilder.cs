@@ -1,0 +1,131 @@
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
+using MtgEngine.Core.Engine;
+using MtgEngine.Core.Events;
+using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Views;
+
+/// <summary>
+/// Proyector puro (CQS) de <see cref="GameState"/> a <see cref="PlayerViewState"/> filtrando información oculta.
+/// </summary>
+public static class PlayerViewStateBuilder
+{
+    public static IReadOnlyList<GameEvent> FilterEventsForViewer(IReadOnlyList<GameEvent> events, int viewerPlayerId)
+    {
+        var hiddenCardIds = events
+            .OfType<CardDrawnEvent>()
+            .Where(d => d.PlayerId != viewerPlayerId)
+            .Select(d => d.CardInstanceId)
+            .ToHashSet();
+
+        return events.Select(e => e switch
+            {
+                CardDrawnEvent drawn when drawn.PlayerId != viewerPlayerId => new CardDrawnEvent(drawn.PlayerId, -1),
+                ZoneChangedEvent zc when hiddenCardIds.Contains(zc.CardInstanceId) => new ZoneChangedEvent(-1, zc.FromZone, zc.ToZone),
+                _ => e
+            })
+            .ToArray();
+    }
+
+    public static PlayerViewState Build(GameState state, int viewerPlayerId, int undoCount = 0)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var viewer = state.GetPlayer(viewerPlayerId);
+
+        return new PlayerViewState
+        {
+            ViewerPlayerId = viewerPlayerId,
+            IsInMulliganPhase = state.IsInMulliganPhase,
+            ViewerMulligansTaken = viewer.MulligansTaken,
+            ViewerHasKeptOpeningHand = viewer.HasKeptOpeningHand,
+            ViewerRequiredBottomCount = state.IsInMulliganPhase ? MulliganManager.GetRequiredBottomCount(viewer) : 0,
+            TurnNumber = state.TurnNumber,
+            ActivePlayerId = state.Players[state.ActivePlayerIndex].PlayerId,
+            PriorityPlayerId = state.Players[state.PriorityPlayerIndex].PlayerId,
+            CurrentPhase = state.CurrentPhase,
+            CurrentStep = state.CurrentStep,
+            ViewerHand = viewer.Hand.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+            ViewerManaPool = BuildManaPoolView(viewer),
+            Players = state.Players.Select(p => BuildPublicPlayer(state, p)).ToArray(),
+            Battlefield = state.Battlefield.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+            Stack = state.Stack.Select(item => BuildStackItemView(state, item)).ToArray(),
+            AttackerToDefender = new Dictionary<int, int>(state.Combat.AttackerToDefender),
+            BlockerToAttacker = new Dictionary<int, int>(state.Combat.BlockerToAttacker),
+            PendingCommanderReplacements = state.PendingCommanderReplacements
+                .Where(p => p.PlayerId == viewerPlayerId)
+                .ToArray(),
+            UndoCount = undoCount
+        };
+    }
+
+    private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player) => new()
+    {
+        PlayerId = player.PlayerId,
+        Name = player.Name,
+        Life = player.Life,
+        HasLost = player.HasLost,
+        HandCount = player.Hand.Count,
+        LibraryCount = player.Library.Count,
+        PoisonCounters = player.PoisonCounters,
+        LandsPlayedThisTurn = player.LandsPlayedThisTurn,
+        MaxLandsPerTurn = player.MaxLandsPerTurn,
+        AutoPassTurn = player.AutoPassTurn,
+        MulligansTaken = player.MulligansTaken,
+        HasKeptOpeningHand = player.HasKeptOpeningHand,
+        Graveyard = player.Graveyard.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+        Exile = player.Exile.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+        CommandZone = player.CommandZone.Select(id => BuildCardView(state, state.GetCard(id))).ToArray(),
+        CommanderIds = [.. player.CommanderIds],
+        CommanderCastCount = new Dictionary<int, int>(player.CommanderCastCount),
+        CommanderDamageReceived = new Dictionary<int, int>(player.CommanderDamageReceived)
+    };
+
+    private static ManaPoolView BuildManaPoolView(PlayerState viewer) => new(
+        viewer.ManaPool.White,
+        viewer.ManaPool.Blue,
+        viewer.ManaPool.Black,
+        viewer.ManaPool.Red,
+        viewer.ManaPool.Green,
+        viewer.ManaPool.Colorless,
+        viewer.ManaPool.Total);
+
+    private static StackItemView BuildStackItemView(GameState state, StackItem item)
+    {
+        var card = state.GetCard(item.SourceInstanceId);
+        return new StackItemView(
+            item.StackItemId,
+            item.SourceInstanceId,
+            card.Definition.Name,
+            card.Definition.ImagePath,
+            item.ControllerId,
+            item.IsSpell,
+            [.. item.TargetIds]);
+    }
+
+    private static CardView BuildCardView(GameState state, CardInstance card) => new()
+    {
+        InstanceId = card.InstanceId,
+        Name = card.Definition.Name,
+        ManaCost = card.Definition.ManaCost,
+        TypeLine = CardCharacteristicEvaluator.GetEffectiveTypeLine(state, card),
+        OracleText = card.Definition.OracleText,
+        ImagePath = card.Definition.ImagePath,
+        OwnerId = card.OwnerId,
+        ControllerId = card.ControllerId,
+        CurrentZone = card.CurrentZone,
+        IsCommander = card.IsCommander,
+        IsToken = card.IsToken,
+        IsTapped = card.IsTapped,
+        HasSummoningSickness = card.HasSummoningSickness,
+        DamageMarked = card.DamageMarked,
+        EffectivePower = CardCharacteristicEvaluator.GetEffectivePower(card),
+        EffectiveToughness = CardCharacteristicEvaluator.GetEffectiveToughness(card),
+        Counters = new Dictionary<CounterType, int>(card.Counters),
+        Keywords = [.. card.Definition.Keywords],
+        AttachedToId = card.AttachedToId,
+        AvailableTapManaColors = ManaProductionRules.GetAvailableTapColors(state, card),
+        RequiredTargetKind = SpellEffectRegistry.GetTargetKind(card.Definition.Name)
+    };
+}

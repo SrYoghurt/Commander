@@ -1,5 +1,6 @@
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -98,5 +99,7 @@ public sealed class StackResolver
         {
             events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
         }
+
+        SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);
     }
 }

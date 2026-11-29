@@ -1,0 +1,49 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using GodotClient.Services;
+using MtgEngine.Core.Views;
+
+namespace GodotClient.UI.Table;
+
+/// <summary>
+/// Panel lateral izquierdo con zoom de carta al pasar el mouse y resumen de Commander Damage/Tax.
+/// </summary>
+public partial class CardInspectorPanel : PanelContainer
+{
+    private TextureRect _zoomTexture = null!;
+    private ScrollContainer _detailsScroll = null!;
+    private Label _detailsLabel = null!;
+    private Label _commanderInfoLabel = null!;
+
+    public override void _Ready()
+    {
+        _zoomTexture = GetNode<TextureRect>("Margin/VBox/ZoomTexture");
+        _detailsScroll = GetNode<ScrollContainer>("Margin/VBox/DetailsScroll");
+        _detailsLabel = GetNode<Label>("Margin/VBox/DetailsScroll/CardDetailsLabel");
+        _commanderInfoLabel = GetNode<Label>("Margin/VBox/CommanderScroll/CommanderInfoLabel");
+    }
+
+    public void ShowCard(CardView card, DeckCatalogService catalog)
+    {
+        _zoomTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
+        var stats = card.TypeLine.Contains("Creature") ? $"\nF/R: {card.EffectivePower}/{card.EffectiveToughness} (Daño: {card.DamageMarked})" : string.Empty;
+        _detailsLabel.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}\n\n{card.OracleText}";
+        _detailsScroll.ScrollVertical = 0;
+    }
+
+    public void UpdateCommanderSummary(PlayerViewState state)
+    {
+        var viewer = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId);
+        if (viewer is null)
+        {
+            return;
+        }
+
+        var taxes = viewer.CommandZone
+            .Select(c => $"{c.Name}: Tax +{viewer.CommanderCastCount.GetValueOrDefault(c.InstanceId, 0) * 2}");
+        var cmdDamage = viewer.CommanderDamageReceived
+            .Select(kvp => $"Cmdr#{kvp.Key}: {kvp.Value}/21");
+        _commanderInfoLabel.Text = $"Tu Command Zone:\n{string.Join("\n", taxes)}\n\nDaño Cmdr recibido:\n{(cmdDamage.Any() ? string.Join(", ", cmdDamage) : "0")}";
+    }
+}

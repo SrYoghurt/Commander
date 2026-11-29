@@ -1,13 +1,34 @@
+using System.Text.Json.Serialization;
 using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Actions;
 
 /// <summary>
 /// Contrato base e inmutable para toda intención enviada por un jugador al motor.
 /// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+[JsonDerivedType(typeof(PassPriorityAction), "pass_priority")]
+[JsonDerivedType(typeof(EndTurnAction), "end_turn")]
+[JsonDerivedType(typeof(ToggleAutoPassTurnAction), "toggle_autopass")]
+[JsonDerivedType(typeof(PlayLandAction), "play_land")]
+[JsonDerivedType(typeof(TapPermanentForManaAction), "tap_mana")]
+[JsonDerivedType(typeof(CastSpellAction), "cast_spell")]
+[JsonDerivedType(typeof(DeclareAttackersAction), "declare_attackers")]
+[JsonDerivedType(typeof(DeclareBlockersAction), "declare_blockers")]
+[JsonDerivedType(typeof(ChooseCommanderZoneReplacementAction), "choose_commander_zone")]
+[JsonDerivedType(typeof(RefereeAdjustLifeAction), "ref_adjust_life")]
+[JsonDerivedType(typeof(RefereeAdjustPermanentCounterAction), "ref_adjust_perm_counter")]
+[JsonDerivedType(typeof(RefereeAdjustPoisonAction), "ref_adjust_poison")]
+[JsonDerivedType(typeof(RefereeCreateTokenAction), "ref_create_token")]
+[JsonDerivedType(typeof(RefereeMoveCardZoneAction), "ref_move_zone")]
+[JsonDerivedType(typeof(TakeMulliganAction), "take_mulligan")]
+[JsonDerivedType(typeof(KeepOpeningHandAction), "keep_opening_hand")]
 public abstract record PlayerAction(int PlayerId);
 
 public sealed record PassPriorityAction(int PlayerId) : PlayerAction(PlayerId);
+
+public sealed record EndTurnAction(int PlayerId) : PlayerAction(PlayerId);
 
 public sealed record ToggleAutoPassTurnAction(int PlayerId, bool Enabled) : PlayerAction(PlayerId);
 
@@ -37,3 +58,38 @@ public sealed record ChooseCommanderZoneReplacementAction(
     int PlayerId,
     int CardInstanceId,
     bool MoveToCommandZone) : PlayerAction(PlayerId);
+
+public sealed record RefereeAdjustLifeAction(
+    int PlayerId,
+    int TargetPlayerId,
+    int Delta) : PlayerAction(PlayerId);
+
+public sealed record RefereeAdjustPermanentCounterAction(
+    int PlayerId,
+    int PermanentId,
+    CounterType CounterType,
+    int Delta) : PlayerAction(PlayerId);
+
+public sealed record RefereeAdjustPoisonAction(
+    int PlayerId,
+    int TargetPlayerId,
+    int Delta) : PlayerAction(PlayerId);
+
+public sealed record RefereeCreateTokenAction(
+    int PlayerId,
+    int ControllerId,
+    string Name,
+    int Power,
+    int Toughness,
+    IReadOnlyList<string>? Keywords = null) : PlayerAction(PlayerId);
+
+public sealed record RefereeMoveCardZoneAction(
+    int PlayerId,
+    int CardInstanceId,
+    Zone Destination) : PlayerAction(PlayerId);
+
+public sealed record TakeMulliganAction(int PlayerId) : PlayerAction(PlayerId);
+
+public sealed record KeepOpeningHandAction(
+    int PlayerId,
+    IReadOnlyList<int> BottomCardInstanceIds) : PlayerAction(PlayerId);
