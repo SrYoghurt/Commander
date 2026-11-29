@@ -75,6 +75,27 @@ public static class TableTargetFilter
         _ => false
     };
 
+    public static string BuildAbilityCostPromptText(PendingAbilityDiscardPrompt prompt)
+    {
+        if (!string.IsNullOrWhiteSpace(prompt.Ability.SacrificeControlledType))
+            return $"{prompt.Card.Name}: elige {prompt.Ability.SacrificeControlledType} para sacrificar:";
+        var rem = prompt.Ability.DiscardFromHandCount - prompt.ChosenCardIds.Count;
+        return $"{prompt.Card.Name}: elige {rem} {(prompt.Ability.DiscardLandOnly ? "tierra(s)" : "carta(s)")} para descartar:";
+    }
+
+    public static bool IsValidAbilityCostCard(CardView card, CardView source, ActivatedAbilityView ab, int viewerPlayerId)
+    {
+        if (!string.IsNullOrWhiteSpace(ab.SacrificeControlledType))
+        {
+            return card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerPlayerId
+                && (!ab.SacrificeCannotBeSelf || card.InstanceId != source.InstanceId)
+                && HasType(card, ab.SacrificeControlledType);
+        }
+
+        return card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId
+            && (!ab.DiscardLandOnly || HasType(card, "Land"));
+    }
+
     public static string FormatManaLabel(ManaColor color) => color switch
     {
         ManaColor.White => "{W} Blanco",

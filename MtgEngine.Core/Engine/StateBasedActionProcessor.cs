@@ -1,5 +1,6 @@
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -17,6 +18,7 @@ public sealed class StateBasedActionProcessor
         {
             var changed = CheckPlayerLosses(state, events);
             changed |= CheckCreatureDeaths(state, events);
+            changed |= ProcessPendingDieReturns(state, events);
             changed |= CheckLegendRule(state, events);
             CleanupTokensOutsideBattlefield(state);
 
@@ -126,13 +128,13 @@ public sealed class StateBasedActionProcessor
 
     private static bool ShouldDieFromState(GameState state, CardInstance card)
     {
-        if (CardTypeHelper.HasType(card.Definition, "Planeswalker")
+        if (CardFaceHelper.IsPlaneswalker(card)
             && card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) <= 0)
         {
             return true;
         }
 
-        if (!CardTypeHelper.IsCreature(card.Definition))
+        if (!CardFaceHelper.IsCreature(card))
         {
             return false;
         }
@@ -155,13 +157,27 @@ public sealed class StateBasedActionProcessor
     {
         var duplicates = state.Battlefield
             .Select(state.GetCard)
-            .Where(c => CardTypeHelper.IsLegendary(c.Definition))
-            .GroupBy(c => (c.ControllerId, Name: c.Definition.Name), new LegendGroupComparer())
+            .Where(CardFaceHelper.IsLegendary)
+            .GroupBy(c => (c.ControllerId, Name: CardFaceHelper.GetName(c)), new LegendGroupComparer())
             .Where(g => g.Count() > 1)
             .SelectMany(g => g.Skip(1).Select(c => c.InstanceId))
             .ToList();
 
         return MoveAllToZone(state, duplicates, Zone.Graveyard, events);
+    }
+
+    private static bool ProcessPendingDieReturns(GameState state, List<GameEvent> events)
+    {
+        if (state.PendingDieReturnIds.Count == 0) return false;
+        var ids = state.PendingDieReturnIds.ToArray();
+        state.PendingDieReturnIds.Clear();
+        foreach (var cardId in ids)
+        {
+            var ownerId = state.GetCard(cardId).OwnerId;
+            PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, cardId, ownerId, entersTapped: true, events);
+        }
+
+        return true;
     }
 
     private static bool MoveAllToZone(GameState state, List<int> instanceIds, Zone destination, List<GameEvent> events)

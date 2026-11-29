@@ -44,7 +44,7 @@ public static class InteractionEffectHandlers
         foreach (var permanentId in state.Battlefield.ToArray())
         {
             var card = state.GetCard(permanentId);
-            if (!CardTypeHelper.IsCreature(card.Definition))
+            if (!CardFaceHelper.IsCreature(card))
             {
                 continue;
             }
@@ -141,13 +141,19 @@ public static class InteractionEffectHandlers
     public static int DestroyAllMatching(
         GameState state,
         Func<CardDefinition, bool> predicate,
+        List<GameEvent> events) =>
+        DestroyAllMatching(state, card => predicate(card.Definition), events);
+
+    public static int DestroyAllMatching(
+        GameState state,
+        Func<CardInstance, bool> predicate,
         List<GameEvent> events)
     {
         var count = 0;
         foreach (var permanentId in state.Battlefield.ToArray())
         {
             var card = state.GetCard(permanentId);
-            if (!predicate(card.Definition) || CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible"))
+            if (!predicate(card) || CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible"))
             {
                 continue;
             }
@@ -232,6 +238,7 @@ public static class InteractionEffectHandlers
 
         state.MoveCardZone(topCard.InstanceId, Zone.Battlefield);
         topCard.ControllerId = owner.PlayerId;
+        PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(topCard);
         events.Add(new ZoneChangedEvent(topCard.InstanceId, Zone.Library, Zone.Battlefield));
         events.Add(new PermanentEnteredBattlefieldEvent(topCard.InstanceId, topCard.Definition.Name, topCard.ControllerId, topCard.IsTapped));
     }

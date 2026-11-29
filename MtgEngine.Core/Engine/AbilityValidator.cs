@@ -20,7 +20,7 @@ public static class AbilityValidator
             return "Debes controlar el permanente en el campo de batalla.";
         }
 
-        var ability = ActivatedAbilityRegistry.GetAbility(card.Definition, action.AbilityIndex);
+        var ability = ActivatedAbilityRegistry.GetAbility(card, action.AbilityIndex);
         if (ability is null)
         {
             return "El permanente no posee esa habilidad activada.";
@@ -36,6 +36,12 @@ public static class AbilityValidator
         {
             var discardError = ValidateDiscardCostCards(state, player, ability, action.CostCardIds);
             if (discardError is not null) return discardError;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType))
+        {
+            var sacError = ValidateSacrificeCostCard(state, player, card, ability, action.CostCardIds);
+            if (sacError is not null) return sacError;
         }
 
         if (ability.CannotTargetSelf && action.TargetIds?.Contains(card.InstanceId) == true)
@@ -100,7 +106,7 @@ public static class AbilityValidator
         }
 
         if (ability.RequiresTap
-            && CardTypeHelper.IsCreature(card.Definition)
+            && CardFaceHelper.IsCreature(card)
             && card.HasSummoningSickness
             && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste"))
         {
@@ -117,7 +123,7 @@ public static class AbilityValidator
             return "Esta habilidad solo puede activarse una vez por turno.";
         }
 
-        if (ability.LoyaltyDelta != 0 || CardTypeHelper.HasType(card.Definition, "Planeswalker"))
+        if (ability.LoyaltyDelta != 0 || CardFaceHelper.IsPlaneswalker(card))
         {
             var loyaltyError = ValidateLoyalty(card, ability.LoyaltyDelta);
             if (loyaltyError is not null)
@@ -142,8 +148,33 @@ public static class AbilityValidator
                 return ability.DiscardLandOnly ? "No tienes tierra en mano para descartar." : "Cartas insuficientes en mano para descartar.";
         }
 
+        if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType)
+            && !state.Battlefield.Any(id => IsSacrificeCandidate(state.GetCard(id), player.PlayerId, card.InstanceId, ability)))
+        {
+            return $"Debes controlar un permanente ({ability.SacrificeControlledType}) para sacrificar.";
+        }
+
         return ability.ExtraValidator?.Invoke(state, card);
     }
+
+    private static string? ValidateSacrificeCostCard(
+        GameState state, PlayerState player, CardInstance sourceCard, ActivatedAbilityDefinition ability, IReadOnlyList<int>? costCardIds)
+    {
+        if (costCardIds is null || costCardIds.Count != 1)
+            return $"Debes elegir un permanente ({ability.SacrificeControlledType}) para sacrificar.";
+
+        return state.Cards.TryGetValue(costCardIds[0], out var target)
+            && IsSacrificeCandidate(target, player.PlayerId, sourceCard.InstanceId, ability)
+            ? null
+            : $"El permanente elegido no es un coste válido de sacrificio ({ability.SacrificeControlledType}).";
+    }
+
+    private static bool IsSacrificeCandidate(CardInstance candidate, int controllerId, int sourceId, ActivatedAbilityDefinition ability) =>
+        candidate.CurrentZone == Zone.Battlefield
+        && candidate.ControllerId == controllerId
+        && (!ability.SacrificeCannotBeSelf || candidate.InstanceId != sourceId)
+        && (CardTypeHelper.HasType(candidate.Definition, ability.SacrificeControlledType!)
+            || candidate.Definition.Subtypes.Any(st => st.Equals(ability.SacrificeControlledType, StringComparison.OrdinalIgnoreCase)));
 
     private static string? ValidateDiscardCostCards(
         GameState state, PlayerState player, ActivatedAbilityDefinition ability, IReadOnlyList<int>? costCardIds)

@@ -16,10 +16,13 @@ public static class ScryfallCardMapper
         var scryfallId = GetString(element, "id");
         var oracleId = GetString(element, "oracle_id", scryfallId);
         var name = GetString(element, "name");
-        var frontFace = TryGetFrontFace(element);
+        var layout = GetString(element, "layout", "normal");
+        var frontFace = TryGetFace(element, 0);
+        var backFaceElement = TryGetFace(element, 1);
 
         var typeLine = GetStringWithFaceFallback(element, frontFace, "type_line");
         var (supertypes, types, subtypes) = ScryfallTypeLineParser.Parse(typeLine);
+        var backFace = MapBackFace(backFaceElement, scryfallId, out var backImageUrl);
 
         var definition = new CardDefinition
         {
@@ -38,22 +41,53 @@ public static class ScryfallCardMapper
             ColorIdentity = GetStringArray(element, "color_identity"),
             OracleText = GetCombinedOracleText(element),
             Keywords = GetStringArray(element, "keywords"),
-            ImagePath = string.IsNullOrWhiteSpace(scryfallId) ? string.Empty : $"images/{scryfallId}.jpg"
+            ImagePath = string.IsNullOrWhiteSpace(scryfallId) ? string.Empty : $"images/{scryfallId}.jpg",
+            Layout = layout,
+            BackFace = backFace
         };
 
-        return new MatchedScryfallCard(definition, ExtractImageUrl(element, frontFace));
+        return new MatchedScryfallCard(definition, ExtractImageUrl(element, frontFace), backImageUrl);
     }
 
-    private static JsonElement? TryGetFrontFace(JsonElement element)
+    private static CardFaceDefinition? MapBackFace(JsonElement? backFaceElement, string scryfallId, out string? backImageUrl)
+    {
+        backImageUrl = null;
+        if (!backFaceElement.HasValue) return null;
+        var f = backFaceElement.Value;
+        backImageUrl = TryReadNormalImage(f);
+        var backTypeLine = GetString(f, "type_line");
+        var (supertypes, types, subtypes) = ScryfallTypeLineParser.Parse(backTypeLine);
+        var backImagePath = !string.IsNullOrWhiteSpace(backImageUrl) && !string.IsNullOrWhiteSpace(scryfallId)
+            ? $"images/{scryfallId}_back.jpg"
+            : string.Empty;
+
+        return new CardFaceDefinition
+        {
+            Name = GetString(f, "name"),
+            ManaCost = GetString(f, "mana_cost"),
+            TypeLine = backTypeLine,
+            Types = types,
+            Supertypes = supertypes,
+            Subtypes = subtypes,
+            BasePower = GetOptionalString(f, "power"),
+            BaseToughness = GetOptionalString(f, "toughness"),
+            BaseLoyalty = GetOptionalString(f, "loyalty"),
+            OracleText = GetString(f, "oracle_text"),
+            Keywords = GetStringArray(f, "keywords"),
+            ImagePath = backImagePath
+        };
+    }
+
+    private static JsonElement? TryGetFace(JsonElement element, int index)
     {
         if (!element.TryGetProperty("card_faces", out var faces) ||
             faces.ValueKind != JsonValueKind.Array ||
-            faces.GetArrayLength() == 0)
+            faces.GetArrayLength() <= index)
         {
             return null;
         }
 
-        return faces[0];
+        return faces[index];
     }
 
     private static string GetCombinedOracleText(JsonElement element)

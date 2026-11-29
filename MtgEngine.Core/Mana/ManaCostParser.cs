@@ -49,6 +49,13 @@ public static partial class ManaCostParser
 
         if (token.Contains('/', StringComparison.Ordinal))
         {
+            var parts = token.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length == 2 && parts[1] == "P" && TryParseColor(parts[0], out var phyColor))
+            {
+                builder.Phyrexian.Add(phyColor);
+                return;
+            }
+
             builder.Hybrid.Add(ParseHybrid(token));
             return;
         }
@@ -99,6 +106,7 @@ public static partial class ManaCostParser
         public int Colorless;
         public int XCount;
         public readonly List<HybridManaRequirement> Hybrid = [];
+        public readonly List<ManaColor> Phyrexian = [];
 
         public void AddFixed(ManaColor color)
         {
@@ -123,7 +131,8 @@ public static partial class ManaCostParser
             Green = Green,
             Colorless = Colorless,
             XCount = XCount,
-            HybridRequirements = Hybrid.ToArray()
+            HybridRequirements = Hybrid.ToArray(),
+            PhyrexianRequirements = Phyrexian.ToArray()
         };
     }
 }

@@ -21,4 +21,6 @@ public sealed record CardDefinition
     public string OracleText { get; init; } = string.Empty;
     public IReadOnlyList<string> Keywords { get; init; } = [];
     public string ImagePath { get; init; } = string.Empty;
+    public string Layout { get; init; } = "normal";
+    public CardFaceDefinition? BackFace { get; init; }
 }

@@ -56,10 +56,26 @@ public static class SpellCostCalculator
 
     private static int GetControlledCostReduction(CardInstance perm, CardDefinition spellDef, bool isInstantOrSorcery)
     {
-        var name = perm.Definition.Name;
+        var name = CardFaceHelper.GetName(perm);
         if (isInstantOrSorcery && IsInstantSorceryDiscountOne(name))
         {
             return 1;
+        }
+
+        if (name.Equals("Foundry Inspector", StringComparison.OrdinalIgnoreCase) && CardTypeHelper.HasType(spellDef, "Artifact"))
+        {
+            return 1;
+        }
+
+        if (name.Equals("Herald of the Pantheon", StringComparison.OrdinalIgnoreCase) && CardTypeHelper.HasType(spellDef, "Enchantment"))
+        {
+            return 1;
+        }
+
+        if (name.Equals("Jet Medallion", StringComparison.OrdinalIgnoreCase))
+        {
+            var cost = ManaCostParser.Parse(spellDef.ManaCost);
+            return cost.Black > 0 || HasHybridColor(cost, ManaColor.Black) || cost.PhyrexianRequirements.Contains(ManaColor.Black) ? 1 : 0;
         }
 
         if (isInstantOrSorcery && name.Equals("Mindsplice Apparatus", StringComparison.OrdinalIgnoreCase))
@@ -78,7 +94,8 @@ public static class SpellCostCalculator
     private static bool IsInstantSorceryDiscountOne(string permanentName) =>
         permanentName.Equals("Baral, Chief of Compliance", StringComparison.OrdinalIgnoreCase)
         || permanentName.Equals("Case of the Ransacked Lab", StringComparison.OrdinalIgnoreCase)
-        || permanentName.Equals("Primal Amulet", StringComparison.OrdinalIgnoreCase);
+        || permanentName.Equals("Primal Amulet", StringComparison.OrdinalIgnoreCase)
+        || permanentName.Equals("Primal Amulet // Primal Wellspring", StringComparison.OrdinalIgnoreCase);
 
     private static int GetGrandArbiterDiscount(CardDefinition spellDef)
     {

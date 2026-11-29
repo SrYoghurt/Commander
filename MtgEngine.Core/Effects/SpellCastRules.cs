@@ -9,12 +9,12 @@ namespace MtgEngine.Core.Effects;
 public static class SpellCastRules
 {
     public static string? RequireControlledLands(GameState state, int casterId, int count) =>
-        state.Battlefield.Count(id => state.GetCard(id).ControllerId == casterId && CardTypeHelper.IsLand(state.GetCard(id).Definition)) >= count
+        state.Battlefield.Count(id => state.GetCard(id).ControllerId == casterId && CardFaceHelper.IsLand(state.GetCard(id))) >= count
             ? null
             : $"Debes controlar al menos {count} tierra(s) para sacrificar como coste adicional.";
 
     public static string? RequireControlledCreature(GameState state, int casterId) =>
-        state.Battlefield.Any(id => state.GetCard(id).ControllerId == casterId && CardTypeHelper.IsCreature(state.GetCard(id).Definition))
+        state.Battlefield.Any(id => state.GetCard(id).ControllerId == casterId && CardFaceHelper.IsCreature(state.GetCard(id)))
             ? null
             : "Debes controlar una criatura para sacrificar como coste adicional.";
 
@@ -56,7 +56,7 @@ public static class SpellCastRules
 
     private static bool IsControlledPermanentType(CardInstance costCard, int casterId, string typeName) =>
         costCard.ControllerId == casterId && costCard.CurrentZone == Zone.Battlefield
-        && CardTypeHelper.HasType(costCard.Definition, typeName);
+        && CardFaceHelper.HasType(costCard, typeName);
 
     public static string? RequireMaxManaValue(GameState state, int targetId, decimal maxMv) =>
         state.GetCard(targetId).Definition.ManaValue <= maxMv

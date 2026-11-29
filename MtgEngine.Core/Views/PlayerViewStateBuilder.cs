@@ -110,7 +110,7 @@ public static class PlayerViewStateBuilder
         var controller = state.GetPlayer(card.ControllerId);
         var owner = state.GetPlayer(card.OwnerId);
         var abilities = card.CurrentZone == Zone.Battlefield
-            ? ActivatedAbilityRegistry.GetAbilities(card.Definition)
+            ? ActivatedAbilityRegistry.GetAbilities(card)
                 .Select(a => new ActivatedAbilityView(
                     a.Index,
                     a.Label,
@@ -118,7 +118,9 @@ public static class PlayerViewStateBuilder
                     a.RequiresManaColorChoice,
                     AbilityValidator.CanActivateCosts(state, controller, card, a),
                     a.DiscardFromHandCount,
-                    a.DiscardLandOnly))
+                    a.DiscardLandOnly,
+                    a.SacrificeControlledType,
+                    a.SacrificeCannotBeSelf))
                 .ToArray()
             : [];
         var handAbilities = card.CurrentZone == Zone.Hand
@@ -135,11 +137,11 @@ public static class PlayerViewStateBuilder
         return new()
         {
             InstanceId = card.InstanceId,
-            Name = card.Definition.Name,
-            ManaCost = card.Definition.ManaCost,
+            Name = CardFaceHelper.GetName(card),
+            ManaCost = card.IsTransformed && card.Definition.BackFace is { } bfCost ? bfCost.ManaCost : card.Definition.ManaCost,
             TypeLine = CardCharacteristicEvaluator.GetEffectiveTypeLine(state, card),
-            OracleText = card.Definition.OracleText,
-            ImagePath = card.Definition.ImagePath,
+            OracleText = CardFaceHelper.GetOracleText(card),
+            ImagePath = CardFaceHelper.GetImagePath(card),
             OwnerId = card.OwnerId,
             ControllerId = card.ControllerId,
             CurrentZone = card.CurrentZone,
@@ -158,7 +160,20 @@ public static class PlayerViewStateBuilder
             AvailableHandAbilities = handAbilities,
             RequiredTargetKind = SpellEffectRegistry.GetTargetKind(card.Definition.Name),
             RequiredAdditionalCost = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost ?? SpellAdditionalCostKind.None,
-            HasOptionalPayLifeOnEnter = LandEntryRules.IsShockland(card.Definition)
+            HasOptionalPayLifeOnEnter = LandEntryRules.IsShockland(card.Definition),
+            IsTransformed = card.IsTransformed,
+            CanPlayBackFaceAsLand = CardFaceHelper.CanPlayBackFaceAsLand(card.Definition),
+            BackFace = BuildBackFaceView(card.Definition.BackFace)
         };
     }
+
+    private static CardFaceView? BuildBackFaceView(CardFaceDefinition? back) =>
+        back is null ? null : new CardFaceView(
+            back.Name,
+            back.ManaCost,
+            back.TypeLine,
+            back.OracleText,
+            int.TryParse(back.BasePower, out var p) ? p : 0,
+            int.TryParse(back.BaseToughness, out var t) ? t : 0,
+            back.ImagePath);
 }

@@ -22,12 +22,8 @@ internal static class CreatureAbilityRegistry
         map["Baloth Prime"] =
         [
             new ActivatedAbilityDefinition(0, "{4}, Sacrificar tierra: +2 vidas",
-                ManaCost: "{4}", TargetKind: TargetKind.ControlledLand,
-                Resolve: (s, i, _, e) =>
-                {
-                    if (i.TargetIds.Count > 0) PermanentLifecycleHelper.SacrificePermanent(s, i.TargetIds[0], e);
-                    ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 2, e);
-                })
+                ManaCost: "{4}", SacrificeControlledType: "Land",
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 2, e))
         ];
 
         map["Beledros Witherbloom"] =
@@ -69,12 +65,9 @@ internal static class CreatureAbilityRegistry
         map["Chatterfang, Squirrel General"] =
         [
             new ActivatedAbilityDefinition(0, "{B}, Sacrificar Squirrel: Criatura +1/-1",
-                ManaCost: "{B}", TargetKind: TargetKind.Creature,
-                ExtraValidator: (s, c) => FindControlledSquirrel(s, c.ControllerId) != 0 ? null : "Debes controlar un Squirrel para sacrificar.",
-                Resolve: (s, i, _, e) =>
+                ManaCost: "{B}", SacrificeControlledType: "Squirrel", TargetKind: TargetKind.Creature,
+                Resolve: (s, i, _, _) =>
                 {
-                    var sq = FindControlledSquirrel(s, i.ControllerId);
-                    if (sq != 0) PermanentLifecycleHelper.SacrificePermanent(s, sq, e);
                     if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
                     {
                         target.UntilEndOfTurnPowerBonus += 1;
@@ -139,16 +132,28 @@ internal static class CreatureAbilityRegistry
     {
         map["Sylvan Safekeeper"] =
         [
-            new ActivatedAbilityDefinition(0, "Sacrificar tierra: Criatura gana Shroud", TargetKind: TargetKind.ControlledCreature,
-                ExtraValidator: (s, c) => s.Battlefield.Any(id => s.GetCard(id).ControllerId == c.ControllerId && CardTypeHelper.IsLand(s.GetCard(id).Definition)) ? null : "Debes controlar una tierra para sacrificar.",
-                Resolve: (s, i, _, e) => { var landId = s.Battlefield.FirstOrDefault(id => s.GetCard(id).ControllerId == i.ControllerId && CardTypeHelper.IsLand(s.GetCard(id).Definition)); if (landId != 0) PermanentLifecycleHelper.SacrificePermanent(s, landId, e); if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target)) target.UntilEndOfTurnKeywords.Add("Shroud"); })
+            new ActivatedAbilityDefinition(0, "Sacrificar tierra: Criatura gana Shroud", SacrificeControlledType: "Land", TargetKind: TargetKind.ControlledCreature,
+                Resolve: (s, i, _, _) => { if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target)) target.UntilEndOfTurnKeywords.Add("Shroud"); })
         ];
 
         map["Warren Soultrader"] =
         [
-            new ActivatedAbilityDefinition(0, "Pagar 1 vida, Sacrificar otra criatura: Treasure", LifeCost: 1, CannotTargetSelf: true, TargetKind: TargetKind.ControlledCreature,
-                ExtraValidator: (s, c) => s.Battlefield.Any(id => id != c.InstanceId && s.GetCard(id).ControllerId == c.ControllerId && CardTypeHelper.IsCreature(s.GetCard(id).Definition)) ? null : "Debes controlar otra criatura para sacrificar.",
-                Resolve: (s, i, _, e) => { if (i.TargetIds.Count > 0 && i.TargetIds[0] != i.SourceInstanceId) PermanentLifecycleHelper.SacrificePermanent(s, i.TargetIds[0], e); ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"); })
+            new ActivatedAbilityDefinition(0, "Pagar 1 vida, Sacrificar otra criatura: Treasure", LifeCost: 1, SacrificeControlledType: "Creature", SacrificeCannotBeSelf: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"))
+        ];
+
+        map["Evendo Brushrazer"] =
+        [
+            new ActivatedAbilityDefinition(0, "{T}, Sacrificar tierra: +{R}{R}", RequiresTap: true, SacrificeControlledType: "Land", IsManaAbility: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 2, e))
+        ];
+
+        map["Orcish Lumberjack"] =
+        [
+            new ActivatedAbilityDefinition(0, "{T}, Sacrificar Forest: +{R}{R}{G}", RequiresTap: true, SacrificeControlledType: "Forest", IsManaAbility: true,
+                Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 2, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Green, 1, e); }),
+            new ActivatedAbilityDefinition(1, "{T}, Sacrificar Forest: +{R}{G}{G}", RequiresTap: true, SacrificeControlledType: "Forest", IsManaAbility: true,
+                Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Green, 2, e); })
         ];
 
         map["Mother of Runes"] =
@@ -173,12 +178,4 @@ internal static class CreatureAbilityRegistry
                 Resolve: (s, i, _, _) => { if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield) c.UntilEndOfTurnKeywords.Add("Indestructible"); })
         ];
     }
-
-    private static int FindControlledSquirrel(GameState state, int controllerId) =>
-        state.Battlefield.FirstOrDefault(id =>
-        {
-            var card = state.GetCard(id);
-            return card.ControllerId == controllerId
-                && card.Definition.Subtypes.Any(st => st.Equals("Squirrel", StringComparison.OrdinalIgnoreCase));
-        });
 }

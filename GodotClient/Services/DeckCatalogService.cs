@@ -104,8 +104,11 @@ public sealed class DeckCatalogService
         var fullPath = _paths.ResolveCacheImagePath(relativeImagePath);
         if (!File.Exists(fullPath))
         {
-            _textureCache[relativeImagePath] = null;
-            return null;
+            var fallback = relativeImagePath.StartsWith("images/tokens/", StringComparison.OrdinalIgnoreCase)
+                ? TokenTextureFallback.Create(relativeImagePath)
+                : null;
+            _textureCache[relativeImagePath] = fallback;
+            return fallback;
         }
 
         var image = Image.LoadFromFile(fullPath);

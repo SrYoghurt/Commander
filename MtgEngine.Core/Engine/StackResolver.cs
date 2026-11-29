@@ -25,7 +25,7 @@ public sealed class StackResolver
         var card = state.GetCard(action.CardInstanceId);
         var sourceZone = card.CurrentZone;
 
-        PaySpellCost(state, player, card, sourceZone, action.XValue);
+        PaySpellCost(state, player, card, sourceZone, action.XValue, events);
         var nonlandDiscard = PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         player.SpellsCastThisTurn++;
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition))
@@ -58,7 +58,7 @@ public sealed class StackResolver
     {
         var player = state.GetPlayer(action.PlayerId);
         var card = state.GetCard(action.PermanentId);
-        var ability = ActivatedAbilityRegistry.GetAbility(card.Definition, action.AbilityIndex)
+        var ability = ActivatedAbilityRegistry.GetAbility(card, action.AbilityIndex)
             ?? throw new InvalidOperationException("Habilidad activada no encontrada.");
 
         PayAbilityCosts(state, player, card, ability, action.CostCardIds, events);
@@ -71,7 +71,7 @@ public sealed class StackResolver
             ControllerId = player.PlayerId,
             IsSpell = false,
             AbilityIndex = ability.Index,
-            DisplayLabel = $"{card.Definition.Name}: {ability.Label}",
+            DisplayLabel = $"{CardFaceHelper.GetName(card)}: {ability.Label}",
             TargetIds = targets
         };
 
@@ -142,7 +142,7 @@ public sealed class StackResolver
         if (topItem.IsSpell) ResolveSpellCard(state, topItem, events);
         else if (topItem.TriggerKey is string triggerKey) TriggerRegistry.FindByKey(triggerKey)?.Resolve(state, topItem, events);
         else if (topItem.IsHandAbility) HandAbilityRegistry.TryResolve(state, topItem, state.GetCard(topItem.SourceInstanceId).Definition, events);
-        else if (topItem.AbilityIndex is not null) ActivatedAbilityRegistry.TryResolve(state, topItem, state.GetCard(topItem.SourceInstanceId).Definition, null, events);
+        else if (topItem.AbilityIndex is not null) ActivatedAbilityRegistry.TryResolve(state, topItem, state.GetCard(topItem.SourceInstanceId), null, events);
 
         events.Add(new StackItemResolvedEvent(topItem.StackItemId, topItem.SourceInstanceId));
         _priority.GrantPriorityToActivePlayer(state, events);
@@ -194,7 +194,7 @@ public sealed class StackResolver
         }
 
         if (ability.OncePerTurn) card.HasActivatedOncePerTurnAbility = true;
-        if (CardTypeHelper.HasType(card.Definition, "Planeswalker"))
+        if (CardFaceHelper.IsPlaneswalker(card))
         {
             card.HasActivatedLoyaltyAbilityThisTurn = true;
             var current = card.Counters.GetValueOrDefault(CounterType.Loyalty, 0);
@@ -203,15 +203,20 @@ public sealed class StackResolver
 
         if (ability.SacrificeSelf) PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
         if (costCardIds is null) return;
-        foreach (var costId in costCardIds) { state.MoveCardZone(costId, Zone.Graveyard); events.Add(new ZoneChangedEvent(costId, Zone.Hand, Zone.Graveyard)); }
+        foreach (var costId in costCardIds)
+        {
+            if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType)) PermanentLifecycleHelper.SacrificePermanent(state, costId, events);
+            else { state.MoveCardZone(costId, Zone.Graveyard); events.Add(new ZoneChangedEvent(costId, Zone.Hand, Zone.Graveyard)); }
+        }
     }
 
-    private static void PaySpellCost(GameState state, PlayerState player, CardInstance card, Zone sourceZone, int xValue)
+    private static void PaySpellCost(GameState state, PlayerState player, CardInstance card, Zone sourceZone, int xValue, List<GameEvent> events)
     {
         var cost = ManaCostParser.Parse(card.Definition.ManaCost);
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone);
-        if (!ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, xValue, genericReduction))
+        if (!ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, xValue, genericReduction, player.Life, out var lifePaid))
             throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
+        if (lifePaid > 0) ResourceEffectHandlers.AdjustLife(player, -lifePaid, events);
         if (sourceZone == Zone.Command) player.IncrementCommanderCastCount(card.InstanceId);
     }
 

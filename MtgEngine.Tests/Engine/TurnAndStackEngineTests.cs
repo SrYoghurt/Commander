@@ -23,8 +23,8 @@ public sealed class TurnAndStackEngineTests
         Assert.Equal(TurnStep.Draw, engine.State.CurrentStep);
         Assert.Equal(8, engine.State.Players[0].Hand.Count); // 7 iniciales + robo de turno 1
 
-        // Pasar los 9 pasos restantes del turno 1 (Draw -> Main1 -> Combat(5) -> Main2 -> EndStep)
-        for (var i = 0; i < 9; i++)
+        // Pasar los 7 pasos restantes del turno 1 (Draw -> Main1 -> BegCbt -> DeclareAtk [salta Blk/Dmg por CR 508.8] -> EndCbt -> Main2 -> EndStep)
+        for (var i = 0; i < 7; i++)
         {
             PassRound(engine);
         }

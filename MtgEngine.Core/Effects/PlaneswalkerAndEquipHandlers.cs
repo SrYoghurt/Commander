@@ -137,7 +137,8 @@ public static partial class PlaneswalkerAndEquipHandlers
                 Subtypes = ["Cat", "Warrior"],
                 Keywords = ["Forestwalk"],
                 BasePower = "2",
-                BaseToughness = "2"
+                BaseToughness = "2",
+                ImagePath = "images/tokens/cat_warrior.jpg"
             };
             var token = state.CreateCardInstance(tokenDef, item.ControllerId, Zone.Battlefield, isToken: true);
             token.HasSummoningSickness = true;
@@ -200,6 +201,45 @@ public static partial class PlaneswalkerAndEquipHandlers
         }
 
         PermanentLifecycleHelper.SacrificePermanent(state, depths.InstanceId, events);
-        ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Marit Lage", 20, 20, events);
+        ResourceEffectHandlers.CreateToken(
+            state,
+            item.ControllerId,
+            "Marit Lage",
+            20,
+            20,
+            events,
+            "Legendary Creature Token — Avatar",
+            ["Flying", "Indestructible"],
+            ["Legendary"]);
+    }
+
+    public static void ResolveNissaSagePlusOne(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
+    {
+        var player = state.GetPlayer(item.ControllerId);
+        if (player.Library.Count == 0) return;
+        var topId = player.Library[^1];
+        var top = state.GetCard(topId);
+        var isLand = CardTypeHelper.IsLand(top.Definition);
+        var dest = isLand ? Zone.Battlefield : Zone.Hand;
+        state.MoveCardZone(topId, dest);
+        if (isLand) top.ControllerId = player.PlayerId;
+        events.Add(new ZoneChangedEvent(topId, Zone.Library, dest));
+        if (isLand) events.Add(new PermanentEnteredBattlefieldEvent(topId, top.Definition.Name, player.PlayerId, false));
+    }
+
+    public static void ResolveNissaSageMinusSeven(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
+    {
+        var count = 0;
+        foreach (var id in state.Battlefield.ToArray())
+        {
+            if (count >= 6) break;
+            var c = state.GetCard(id);
+            if (c.ControllerId != item.ControllerId || !CardFaceHelper.IsLand(c)) continue;
+            c.IsTapped = false;
+            c.UntilEndOfTurnPowerBonus += 6;
+            c.UntilEndOfTurnToughnessBonus += 6;
+            events.Add(new PermanentTappedEvent(id, false));
+            count++;
+        }
     }
 }

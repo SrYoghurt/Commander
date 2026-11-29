@@ -126,16 +126,19 @@ public sealed class RefereeActionHandler
 
     private static void CreateToken(GameState state, RefereeCreateTokenAction action, List<GameEvent> events)
     {
+        var name = action.Name.Trim();
+        var slug = name.ToLowerInvariant().Replace(' ', '_');
         var def = new CardDefinition
         {
-            OracleId = $"token:{action.Name}",
-            ScryfallId = $"token:{action.Name}",
-            Name = action.Name.Trim(),
+            OracleId = $"token:{name}",
+            ScryfallId = $"token:{name}",
+            Name = name,
             TypeLine = "Token Creature",
             Types = ["Creature"],
             BasePower = action.Power.ToString(),
             BaseToughness = action.Toughness.ToString(),
-            Keywords = action.Keywords ?? []
+            Keywords = action.Keywords ?? [],
+            ImagePath = $"images/tokens/{slug}.jpg"
         };
 
         var token = state.CreateCardInstance(def, action.ControllerId, Zone.Battlefield, isToken: true);

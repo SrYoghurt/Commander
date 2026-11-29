@@ -50,7 +50,7 @@ public static partial class ManaProductionRules
     public static int GetTapManaAmount(CardDefinition definition, ManaColor choice)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return GetTapManaAmount(definition, definition.Subtypes, choice);
+        return GetTapManaAmount(definition.OracleText, definition.Types, definition.Subtypes, choice);
     }
 
     public static int GetTapManaAmount(GameState state, CardInstance card, ManaColor choice)
@@ -58,7 +58,7 @@ public static partial class ManaProductionRules
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(card);
         var effectiveSubtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
-        return GetTapManaAmount(card.Definition, effectiveSubtypes, choice);
+        return GetTapManaAmount(CardFaceHelper.GetOracleText(card), CardFaceHelper.GetTypes(card), effectiveSubtypes, choice);
     }
 
     public static IReadOnlyList<(ManaColor Color, int Amount)> GetTapManaBundle(
@@ -68,9 +68,10 @@ public static partial class ManaProductionRules
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(card);
-        if (!string.IsNullOrWhiteSpace(card.Definition.OracleText))
+        var oracle = CardFaceHelper.GetOracleText(card);
+        if (!string.IsNullOrWhiteSpace(oracle))
         {
-            foreach (Match match in TapAddRegex().Matches(card.Definition.OracleText))
+            foreach (Match match in TapAddRegex().Matches(oracle))
             {
                 var clause = match.Groups[1].Value;
                 if (clause.Contains(" or ", StringComparison.OrdinalIgnoreCase)
@@ -134,7 +135,8 @@ public static partial class ManaProductionRules
     };
 
     private static int GetTapManaAmount(
-        CardDefinition definition,
+        string oracleText,
+        IReadOnlyList<string> types,
         IReadOnlyList<string> effectiveSubtypes,
         ManaColor choice)
     {
@@ -143,14 +145,14 @@ public static partial class ManaProductionRules
             return 1;
         }
 
-        var oracleAmount = GetOracleTapAddAmount(definition.OracleText, choice);
+        var oracleAmount = GetOracleTapAddAmount(oracleText, choice);
         if (oracleAmount > 0)
         {
             return oracleAmount;
         }
 
-        var isGenericLand = definition.Types.Any(t => t.Equals("Land", StringComparison.OrdinalIgnoreCase))
-            && string.IsNullOrWhiteSpace(definition.OracleText)
+        var isGenericLand = types.Any(t => t.Equals("Land", StringComparison.OrdinalIgnoreCase))
+            && string.IsNullOrWhiteSpace(oracleText)
             && effectiveSubtypes.Count == 0;
         return isGenericLand && choice == ManaColor.Colorless ? 1 : 0;
     }

@@ -49,29 +49,44 @@ public static class LandEntryRules
         GameState state,
         PlayerState controller,
         CardDefinition definition,
-        bool payLifeToEnterUntapped)
+        bool payLifeToEnterUntapped) =>
+        ShouldEnterTapped(state, controller, definition.OracleText, payLifeToEnterUntapped, IsShockland(definition));
+
+    public static bool ShouldEnterTapped(
+        GameState state,
+        PlayerState controller,
+        CardInstance card,
+        bool payLifeToEnterUntapped) =>
+        ShouldEnterTapped(state, controller, CardFaceHelper.GetOracleText(card), payLifeToEnterUntapped, !card.IsTransformed && IsShockland(card.Definition));
+
+    private static bool ShouldEnterTapped(
+        GameState state,
+        PlayerState controller,
+        string oracleText,
+        bool payLifeToEnterUntapped,
+        bool isShockland)
     {
         if (HasUntapOverrideOnBattlefield(state, controller.PlayerId))
         {
             return false;
         }
 
-        if (IsShockland(definition))
+        if (isShockland)
         {
             return !payLifeToEnterUntapped;
         }
 
-        if (string.IsNullOrWhiteSpace(definition.OracleText))
+        if (string.IsNullOrWhiteSpace(oracleText))
         {
             return false;
         }
 
-        if (HasStandaloneTappedLine(definition.OracleText))
+        if (HasStandaloneTappedLine(oracleText))
         {
             return true;
         }
 
-        return EvaluateConditionalTapped(state, controller, definition.OracleText);
+        return EvaluateConditionalTapped(state, controller, oracleText);
     }
 
     private static bool HasUntapOverrideOnBattlefield(GameState state, int controllerId) =>
@@ -158,12 +173,12 @@ public static class LandEntryRules
         state.Battlefield.Count(id =>
         {
             var card = state.GetCard(id);
-            if (card.ControllerId != controllerId || !CardTypeHelper.IsLand(card.Definition))
+            if (card.ControllerId != controllerId || !CardFaceHelper.IsLand(card))
             {
                 return false;
             }
 
-            return !basicOnly || card.Definition.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
+            return !basicOnly || CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
         });
 
     private static int CountControlledLandSubtype(GameState state, int controllerId, string subtype) =>

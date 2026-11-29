@@ -24,7 +24,7 @@ public partial class ActionPromptBar : PanelContainer
     public event Action<bool>? ShocklandChoiceSelected;
     public event Action<int>? AbilitySelected;
     public event Action<int>? CostCardSelected;
-    public event Action? PlayHandCardSelected;
+    public event Action<bool>? PlayHandCardSelected;
     public event Action? Cancelled;
 
     public override void _Ready()
@@ -46,7 +46,7 @@ public partial class ActionPromptBar : PanelContainer
         if (ps.PendingShockland is CardView sh) { RenderShocklandChoices(sh); return; }
         if (ps.PendingManaSource is CardView mc) { RenderManaChoices($"Elige maná para {mc.Name}:", mc.AvailableTapManaColors); return; }
         if (ps.PendingAbilityMana is { } am) { RenderManaChoices($"Elige color para {am.Card.Name}:", Enum.GetValues<ManaColor>().Where(c => c != ManaColor.Colorless)); return; }
-        if (ps.PendingHandMenu is CardView hc) { RenderHandMenu(hc); return; }
+        if (ps.PendingHandMenu is CardView hc) { RenderHandMenu(state, hc); return; }
         if (ps.PendingPermanentMenu is CardView pc) { RenderPermanentMenu(pc); return; }
         if (ps.PendingSpellCost is CardView sc) { RenderSpellCostChoices(state, sc); return; }
         if (ps.PendingAbilityDiscard is { } ad) { RenderAbilityDiscardChoices(state, ad); return; }
@@ -61,10 +61,13 @@ public partial class ActionPromptBar : PanelContainer
         AddOptionButton("Entrar girada (Gratis)", () => ShocklandChoiceSelected?.Invoke(false));
     }
 
-    private void RenderHandMenu(CardView card)
+    private void RenderHandMenu(PlayerViewState state, CardView card)
     {
         _promptLabel.Text = $"Opciones para {card.Name}:";
-        AddOptionButton(card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase) ? "Jugar tierra" : "Lanzar hechizo", () => PlayHandCardSelected?.Invoke());
+        var frontLabel = card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase) ? "Jugar tierra" : $"Lanzar: {card.Name}";
+        AddOptionButton(frontLabel, () => PlayHandCardSelected?.Invoke(false));
+        if (card.CanPlayBackFaceAsLand && card.BackFace is { } back)
+            AddOptionButton($"Jugar tierra: {back.Name}", () => PlayHandCardSelected?.Invoke(true), !TablePromptHelpers.CanAttemptLandPlay(state));
         foreach (var ab in card.AvailableHandAbilities) { var i = ab.AbilityIndex; AddOptionButton(ab.Label, () => AbilitySelected?.Invoke(i), !ab.CanActivateNow); }
     }
 
@@ -87,13 +90,12 @@ public partial class ActionPromptBar : PanelContainer
 
     private void RenderAbilityDiscardChoices(PlayerViewState state, PendingAbilityDiscardPrompt prompt)
     {
-        var rem = prompt.Ability.DiscardFromHandCount - prompt.ChosenCardIds.Count;
-        _promptLabel.Text = $"{prompt.Card.Name}: elige {rem} {(prompt.Ability.DiscardLandOnly ? "tierra(s)" : "carta(s)")} para descartar:";
-        foreach (var c in state.ViewerHand.Where(h => !prompt.ChosenCardIds.Contains(h.InstanceId)))
-        {
-            if (prompt.Ability.DiscardLandOnly && !c.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase)) continue;
-            var id = c.InstanceId; AddOptionButton($"Descartar: {c.Name}", () => CostCardSelected?.Invoke(id));
-        }
+        _promptLabel.Text = TableTargetFilter.BuildAbilityCostPromptText(prompt);
+        var isSac = !string.IsNullOrWhiteSpace(prompt.Ability.SacrificeControlledType);
+        var pool = isSac ? state.Battlefield : state.ViewerHand.Where(h => !prompt.ChosenCardIds.Contains(h.InstanceId));
+        var prefix = isSac ? "Sacrificar" : "Descartar";
+        foreach (var c in pool.Where(x => TableTargetFilter.IsValidAbilityCostCard(x, prompt.Card, prompt.Ability, state.ViewerPlayerId)))
+        { var id = c.InstanceId; AddOptionButton($"{prefix}: {c.Name}", () => CostCardSelected?.Invoke(id)); }
     }
 
     private void RenderManaChoices(string title, IEnumerable<ManaColor> colors)

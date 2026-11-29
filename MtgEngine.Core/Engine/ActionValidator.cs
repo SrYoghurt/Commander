@@ -117,9 +117,18 @@ public sealed class ActionValidator
             return "La tierra debe estar en tu mano.";
         }
 
-        if (!CardTypeHelper.IsLand(card.Definition))
+        var isFrontLand = CardTypeHelper.IsLand(card.Definition);
+        var isBackLand = action.PlayBackFace && CardFaceHelper.CanPlayBackFaceAsLand(card.Definition);
+        if (!isFrontLand && !isBackLand)
         {
-            return "La carta seleccionada no es una tierra.";
+            return action.PlayBackFace
+                ? "La cara posterior de esta carta no es una tierra."
+                : "La carta seleccionada no es una tierra.";
+        }
+
+        if (action.PlayBackFace && isFrontLand)
+        {
+            return "Esta tierra ya se juega por su cara frontal.";
         }
 
         if (action.PayLifeToEnterUntapped)
@@ -151,7 +160,7 @@ public sealed class ActionValidator
             return "El permanente ya está girado.";
         }
 
-        if (CardTypeHelper.IsCreature(card.Definition) && card.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste"))
+        if (CardFaceHelper.IsCreature(card) && card.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste"))
         {
             return "La criatura tiene mareo de invocación.";
         }
@@ -209,7 +218,7 @@ public sealed class ActionValidator
         }
 
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
-        return ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, xValue, genericReduction)
+        return ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, xValue, genericReduction, player.Life)
             ? null
             : "Maná insuficiente para lanzar el hechizo.";
     }

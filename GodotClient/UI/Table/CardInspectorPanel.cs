@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -27,8 +28,11 @@ public partial class CardInspectorPanel : PanelContainer
     public void ShowCard(CardView card, DeckCatalogService catalog)
     {
         _zoomTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
-        var stats = card.TypeLine.Contains("Creature") ? $"\nF/R: {card.EffectivePower}/{card.EffectiveToughness} (Daño: {card.DamageMarked})" : string.Empty;
-        _detailsLabel.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}\n\n{card.OracleText}";
+        var stats = card.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase) ? $"\nF/R: {card.EffectivePower}/{card.EffectiveToughness} (Daño: {card.DamageMarked})" : string.Empty;
+        var backInfo = card.BackFace is { } b && !card.IsTransformed
+            ? $"\n\n--- Cara posterior ---\n{b.Name} {b.ManaCost}\n{b.TypeLine}\n{b.OracleText}"
+            : string.Empty;
+        _detailsLabel.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}\n\n{card.OracleText}{backInfo}";
         _detailsScroll.ScrollVertical = 0;
     }
 

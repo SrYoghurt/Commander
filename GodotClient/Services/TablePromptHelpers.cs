@@ -39,6 +39,12 @@ public static class TablePromptHelpers
             return prompt.SelectCostCard(state.ViewerPlayerId, card.InstanceId);
         }
 
+        if (prompt.PendingAbilityDiscard is { } ad
+            && TableTargetFilter.IsValidAbilityCostCard(card, ad.Card, ad.Ability, state.ViewerPlayerId))
+        {
+            return prompt.SelectCostCard(state.ViewerPlayerId, card.InstanceId);
+        }
+
         if (prompt.PendingSpellTarget is CardView spell
             && TableTargetFilter.IsCardValidTarget(card, spell.RequiredTargetKind, state.ViewerPlayerId))
         {
@@ -53,7 +59,7 @@ public static class TablePromptHelpers
             prompt.Clear();
             return at.IsHandAbility
                 ? new ActivateHandAbilityAction(state.ViewerPlayerId, at.Card.InstanceId, at.Ability.AbilityIndex, [card.InstanceId])
-                : new ActivateAbilityAction(state.ViewerPlayerId, at.Card.InstanceId, at.Ability.AbilityIndex, [card.InstanceId]);
+                : new ActivateAbilityAction(state.ViewerPlayerId, at.Card.InstanceId, at.Ability.AbilityIndex, [card.InstanceId], CostCardIds: at.CostCardIds);
         }
 
         return null;

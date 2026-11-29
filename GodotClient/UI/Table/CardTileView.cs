@@ -15,6 +15,7 @@ public partial class CardTileView : PanelContainer
     private Label _nameLabel = null!;
     private Label _badgeLabel = null!;
     private CardView? _card;
+    private Tween? _tapTween;
     private bool _nodesBound;
 
     public event Action<CardView>? Hovered;
@@ -29,6 +30,7 @@ public partial class CardTileView : PanelContainer
 
     public override void _ExitTree()
     {
+        _tapTween?.Kill();
         MouseEntered -= OnMouseEntered;
         GuiInput -= OnGuiInput;
     }
@@ -38,13 +40,37 @@ public partial class CardTileView : PanelContainer
         EnsureBound();
         _card = card;
         CustomMinimumSize = isCompact ? new Vector2(74, 102) : new Vector2(98, 136);
+        PivotOffset = CustomMinimumSize / 2f;
         _artTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
         _nameLabel.Text = card.Name;
         _badgeLabel.Text = BuildBadgeText(card);
 
         var tint = card.IsTapped ? new Color(0.68f, 0.70f, 0.76f) : Colors.White;
-        SelfModulate = isSelected ? new Color(1.0f, 0.85f, 0.35f) : tint;
+        var targetModulate = isSelected ? new Color(1.0f, 0.85f, 0.35f) : tint;
+        ApplyTapVisual(card.InstanceId, card.IsTapped, targetModulate);
         TooltipText = $"{card.Name} {card.ManaCost}\n{card.TypeLine}\n{card.OracleText}";
+    }
+
+    private void ApplyTapVisual(int instanceId, bool isTapped, Color targetModulate)
+    {
+        _tapTween?.Kill();
+        var targetRot = isTapped ? 90f : 0f;
+        var targetScale = isTapped ? new Vector2(0.84f, 0.84f) : Vector2.One;
+
+        if (!CardTapAnimationTracker.ConsumeTransition(instanceId, isTapped))
+        {
+            RotationDegrees = targetRot;
+            Scale = targetScale;
+            SelfModulate = targetModulate;
+            return;
+        }
+
+        RotationDegrees = isTapped ? 0f : 90f;
+        Scale = isTapped ? Vector2.One : new Vector2(0.84f, 0.84f);
+        _tapTween = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        _tapTween.TweenProperty(this, "rotation_degrees", targetRot, 0.22f);
+        _tapTween.TweenProperty(this, "scale", targetScale, 0.22f);
+        _tapTween.TweenProperty(this, "self_modulate", targetModulate, 0.22f);
     }
 
     private void EnsureBound()

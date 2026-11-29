@@ -34,11 +34,12 @@ public static class ManaPaymentSolver
         ManaCost cost,
         int additionalGenericTax = 0,
         int xValue = 0,
-        int genericReduction = 0)
+        int genericReduction = 0,
+        int availableLife = 0)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(cost);
-        return TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction) is not null;
+        return TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction, availableLife, out _) is not null;
     }
 
     /// <summary>
@@ -50,12 +51,22 @@ public static class ManaPaymentSolver
         ManaCost cost,
         int additionalGenericTax = 0,
         int xValue = 0,
-        int genericReduction = 0)
+        int genericReduction = 0) =>
+        TryPay(pool, cost, additionalGenericTax, xValue, genericReduction, availableLife: 0, out _);
+
+    public static bool TryPay(
+        ManaPool pool,
+        ManaCost cost,
+        int additionalGenericTax,
+        int xValue,
+        int genericReduction,
+        int availableLife,
+        out int lifePaid)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(cost);
 
-        var remaining = TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction);
+        var remaining = TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction, availableLife, out lifePaid);
         if (remaining is null)
         {
             return false;
@@ -70,26 +81,26 @@ public static class ManaPaymentSolver
         ManaCost cost,
         int additionalGenericTax,
         int xValue,
-        int genericReduction)
+        int genericReduction,
+        int availableLife,
+        out int lifePaid)
     {
+        lifePaid = 0;
         if (additionalGenericTax < 0 || xValue < 0 || genericReduction < 0)
         {
             return null;
         }
 
         var working = pool.Clone();
-        if (!TrySpendFixedColors(working, cost))
-        {
-            return null;
-        }
-
-        if (!TrySpendHybrids(working, cost.HybridRequirements, 0))
+        if (!TrySpendFixedColors(working, cost) || !TrySpendHybrids(working, cost.HybridRequirements, 0))
         {
             return null;
         }
 
         var totalGeneric = Math.Max(0, cost.Generic + additionalGenericTax + (cost.XCount * xValue) - genericReduction);
-        return TrySpendGeneric(working, totalGeneric) ? working : null;
+        return TrySpendPhyrexianAndGeneric(working, cost.PhyrexianRequirements, 0, totalGeneric, availableLife, 0, out lifePaid)
+            ? working
+            : null;
     }
 
     private static bool TrySpendFixedColors(ManaPool working, ManaCost cost)
@@ -155,5 +166,40 @@ public static class ManaPaymentSolver
         }
 
         return remaining == 0;
+    }
+
+    private static bool TrySpendPhyrexianAndGeneric(
+        ManaPool working,
+        IReadOnlyList<ManaColor> phyrexian,
+        int index,
+        int genericRequired,
+        int availableLife,
+        int accumulatedLife,
+        out int totalLifePaid)
+    {
+        totalLifePaid = accumulatedLife;
+        if (index >= phyrexian.Count)
+        {
+            var copy = working.Clone();
+            if (!TrySpendGeneric(copy, genericRequired)) return false;
+            working.CopyFrom(copy);
+            return true;
+        }
+
+        var color = phyrexian[index];
+        if (working.TrySpend(color, 1))
+        {
+            if (TrySpendPhyrexianAndGeneric(working, phyrexian, index + 1, genericRequired, availableLife, accumulatedLife, out totalLifePaid))
+                return true;
+            working.Add(color, 1);
+        }
+
+        if (accumulatedLife + 2 <= availableLife
+            && TrySpendPhyrexianAndGeneric(working, phyrexian, index + 1, genericRequired, availableLife, accumulatedLife + 2, out totalLifePaid))
+        {
+            return true;
+        }
+
+        return false;
     }
 }

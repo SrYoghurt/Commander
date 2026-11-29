@@ -17,7 +17,7 @@ public sealed class TriggerManager
             return;
         }
 
-        var pending = new List<(TriggerDefinition Def, CardInstance Source, int TriggerValue)>();
+        var pending = new List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, IReadOnlyList<int> TargetIds)>();
         for (var i = startIndex; i < events.Count; i++)
         {
             CollectTriggersForEvent(state, events[i], pending);
@@ -34,7 +34,7 @@ public sealed class TriggerManager
     private static void CollectTriggersForEvent(
         GameState state,
         GameEvent ev,
-        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue)> pending)
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, IReadOnlyList<int> TargetIds)> pending)
     {
         var kinds = GetKindsForEvent(state, ev);
         if (kinds.Count == 0)
@@ -42,9 +42,13 @@ public sealed class TriggerManager
             return;
         }
 
-        var triggerValue = ev is SpellPutOnStackEvent sp
-            ? (int)state.GetCard(sp.CardInstanceId).Definition.ManaValue
-            : 0;
+        var triggerValue = ev switch
+        {
+            SpellPutOnStackEvent sp => (int)state.GetCard(sp.CardInstanceId).Definition.ManaValue,
+            DamageDealtEvent dd => dd.Amount,
+            _ => 0
+        };
+        IReadOnlyList<int> targetIds = ev is DamageDealtEvent dmg ? [dmg.TargetId] : [];
 
         foreach (var source in EnumerateCandidateSources(state, ev))
         {
@@ -63,7 +67,7 @@ public sealed class TriggerManager
                 var copies = GetTriggerMultiplier(state, source, def.Kind);
                 for (var c = 0; c < copies; c++)
                 {
-                    pending.Add((def, source, triggerValue));
+                    pending.Add((def, source, triggerValue, targetIds));
                 }
             }
         }
@@ -76,7 +80,7 @@ public sealed class TriggerManager
 
     private static IReadOnlyList<TriggerKind> GetKindsForEvent(GameState state, GameEvent ev) => ev switch
     {
-        PermanentEnteredBattlefieldEvent pe => CardTypeHelper.IsLand(state.GetCard(pe.PermanentId).Definition)
+        PermanentEnteredBattlefieldEvent pe => CardFaceHelper.IsLand(state.GetCard(pe.PermanentId))
             ? [TriggerKind.EntersBattlefield, TriggerKind.Landfall]
             : [TriggerKind.EntersBattlefield],
         ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc =>
@@ -91,6 +95,7 @@ public sealed class TriggerManager
         PhaseChangedEvent { Step: TurnStep.Upkeep } => [TriggerKind.Upkeep],
         PhaseChangedEvent { Step: TurnStep.EndStep } => [TriggerKind.EndStep],
         LifeChangedEvent lc when lc.NewLife < lc.OldLife => [TriggerKind.OpponentLostLife],
+        DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } dd when state.Players.Any(p => p.PlayerId == dd.TargetId) => [TriggerKind.CombatDamageToPlayer],
         _ => []
     };
 
@@ -105,6 +110,13 @@ public sealed class TriggerManager
             && !state.Battlefield.Contains(zc.CardInstanceId))
         {
             yield return state.GetCard(zc.CardInstanceId);
+        }
+
+        if (ev is DamageDealtEvent { IsCombatDamage: true } dd
+            && !state.Battlefield.Contains(dd.SourceId)
+            && state.Cards.TryGetValue(dd.SourceId, out var deadDealer))
+        {
+            yield return deadDealer;
         }
     }
 
@@ -137,14 +149,14 @@ public sealed class TriggerManager
 
     private static void PushInApnapOrder(
         GameState state,
-        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue)> pending,
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, IReadOnlyList<int> TargetIds)> pending,
         List<GameEvent> events)
     {
         for (var offset = 0; offset < state.Players.Count; offset++)
         {
             var playerIdx = (state.ActivePlayerIndex + offset) % state.Players.Count;
             var playerId = state.Players[playerIdx].PlayerId;
-            foreach (var (def, source, triggerValue) in pending.Where(p => p.Source.ControllerId == playerId))
+            foreach (var (def, source, triggerValue, targetIds) in pending.Where(p => p.Source.ControllerId == playerId))
             {
                 var stackItem = new StackItem
                 {
@@ -154,6 +166,7 @@ public sealed class TriggerManager
                     IsSpell = false,
                     TriggerKey = def.TriggerKey,
                     TriggerValue = triggerValue,
+                    TargetIds = [.. targetIds],
                     DisplayLabel = $"{source.Definition.Name}: {def.Label}"
                 };
                 state.Stack.Add(stackItem);

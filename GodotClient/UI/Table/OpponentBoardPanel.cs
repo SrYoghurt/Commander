@@ -65,7 +65,9 @@ public partial class OpponentBoardPanel : PanelContainer
             : Colors.White;
 
         var visibleCards = player.CommandZone
-            .Concat(state.Battlefield.Where(c => c.ControllerId == player.PlayerId));
+            .Concat(state.Battlefield.Where(c => c.ControllerId == player.PlayerId)
+                .OrderBy(c => c.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase) ? 0 : c.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase) ? 2 : 1)
+                .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase));
         RebuildTiles(visibleCards, catalog, highlightedIds);
     }
 

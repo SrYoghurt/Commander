@@ -160,12 +160,13 @@ public sealed class GameEngine
 
         _state.MoveCardZone(card.InstanceId, Zone.Battlefield);
         card.ControllerId = player.PlayerId;
-        card.IsTapped = LandEntryRules.ShouldEnterTapped(_state, player, card.Definition, action.PayLifeToEnterUntapped);
+        card.IsTransformed = action.PlayBackFace && CardFaceHelper.CanPlayBackFaceAsLand(card.Definition);
+        card.IsTapped = LandEntryRules.ShouldEnterTapped(_state, player, card, action.PayLifeToEnterUntapped);
         PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card);
         _state.ConsecutivePasses = 0;
 
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Hand, Zone.Battlefield));
-        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
+        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped));
     }
 
     private void ExecuteTapForMana(TapPermanentForManaAction action, List<GameEvent> events)

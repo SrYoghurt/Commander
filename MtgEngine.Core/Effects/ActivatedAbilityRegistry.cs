@@ -12,6 +12,14 @@ public static class ActivatedAbilityRegistry
 {
     private static readonly Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> Registry = BuildRegistry();
 
+    public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(CardInstance card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var activeName = CardFaceHelper.GetName(card);
+        if (Registry.TryGetValue(activeName, out var list)) return list;
+        return card.Definition.BackFace is null ? GetAbilities(card.Definition) : [];
+    }
+
     public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -25,6 +33,9 @@ public static class ActivatedAbilityRegistry
             : [];
     }
 
+    public static ActivatedAbilityDefinition? GetAbility(CardInstance card, int abilityIndex) =>
+        GetAbilities(card).FirstOrDefault(a => a.Index == abilityIndex);
+
     public static ActivatedAbilityDefinition? GetAbility(CardDefinition definition, int abilityIndex)
     {
         var abilities = GetAbilities(definition);
@@ -34,21 +45,30 @@ public static class ActivatedAbilityRegistry
     public static bool TryResolve(
         GameState state,
         StackItem item,
+        CardInstance card,
+        ManaColor? manaChoice,
+        List<GameEvent> events)
+    {
+        if (item.AbilityIndex is not int index) return false;
+        var ability = GetAbility(card, index) ?? GetAbility(card.Definition, index);
+        return TryInvokeAbility(state, item, ability, manaChoice, events);
+    }
+
+    public static bool TryResolve(
+        GameState state,
+        StackItem item,
         CardDefinition definition,
         ManaColor? manaChoice,
         List<GameEvent> events)
     {
-        if (item.AbilityIndex is not int index)
-        {
-            return false;
-        }
+        if (item.AbilityIndex is not int index) return false;
+        return TryInvokeAbility(state, item, GetAbility(definition, index), manaChoice, events);
+    }
 
-        var ability = GetAbility(definition, index);
-        if (ability?.Resolve is null)
-        {
-            return false;
-        }
-
+    private static bool TryInvokeAbility(
+        GameState state, StackItem item, ActivatedAbilityDefinition? ability, ManaColor? manaChoice, List<GameEvent> events)
+    {
+        if (ability?.Resolve is null) return false;
         if (ability.TargetKind != TargetKind.None
             && (item.TargetIds.Count == 0
                 || !SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, ability.TargetKind, item.TargetIds[0])))
@@ -65,7 +85,7 @@ public static class ActivatedAbilityRegistry
         var map = new Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>>(StringComparer.OrdinalIgnoreCase);
 
         RegisterFetchlands(map);
-        RegisterPlaneswalkers(map);
+        PlaneswalkerAbilityRegistry.Register(map);
         RegisterArtifactsAndTokens(map);
         RegisterUtilityLands(map);
         CreatureAbilityRegistry.Register(map);
@@ -118,49 +138,6 @@ public static class ActivatedAbilityRegistry
         ];
     }
 
-    private static void RegisterPlaneswalkers(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)
-    {
-        map["Lord Windgrace"] =
-        [
-            new ActivatedAbilityDefinition(0, "+2: Descartar 1, robar 1 (2 si tierra)", LoyaltyDelta: 2, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWindgracePlusTwo),
-            new ActivatedAbilityDefinition(1, "-3: Devolver hasta 2 tierras del cementerio", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWindgraceMinusThree),
-            new ActivatedAbilityDefinition(2, "-11: Destruir 6 no-tierras + 6 Cat 2/2", LoyaltyDelta: -11, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWindgraceUltimate)
-        ];
-
-        map["Nissa, Vital Force"] =
-        [
-            new ActivatedAbilityDefinition(0, "+1: Enderezar tierra (5/5 Elemental)", LoyaltyDelta: 1, SorcerySpeedOnly: true, TargetKind: TargetKind.ControlledLand, Resolve: (s, i, _, e) =>
-            {
-                if (i.TargetIds.Count == 0) return;
-                var land = s.GetCard(i.TargetIds[0]);
-                land.IsTapped = false;
-                land.UntilEndOfTurnPowerBonus += 5;
-                land.UntilEndOfTurnToughnessBonus += 5;
-                land.UntilEndOfTurnKeywords.Add("Haste");
-                e.Add(new PermanentTappedEvent(land.InstanceId, false));
-            }),
-            new ActivatedAbilityDefinition(1, "-3: Devolver carta del cementerio a mano", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: (s, i, _, e) =>
-            {
-                var gy = s.GetPlayer(i.ControllerId).Graveyard;
-                if (gy.Count == 0) return;
-                var cardId = gy[^1];
-                s.MoveCardZone(cardId, Zone.Hand);
-                e.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Hand));
-            })
-        ];
-
-        map["Wrenn and Seven"] =
-        [
-            new ActivatedAbilityDefinition(0, "+1: Revelar 4, tierras a mano", LoyaltyDelta: 1, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWrennPlusOne),
-            new ActivatedAbilityDefinition(1, "0: Tierras de mano al campo giradas", LoyaltyDelta: 0, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWrennZero),
-            new ActivatedAbilityDefinition(2, "-3: Crear Treefolk X/X Reach", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: (s, i, _, e) =>
-            {
-                var lands = s.Battlefield.Count(id => s.GetCard(id).ControllerId == i.ControllerId && CardTypeHelper.IsLand(s.GetCard(id).Definition));
-                ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treefolk", lands, lands, e);
-            })
-        ];
-    }
-
     private static void RegisterArtifactsAndTokens(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)
     {
         map["Treasure"] =
@@ -199,7 +176,9 @@ public static class ActivatedAbilityRegistry
         map["Rakdos Locket"] = [new ActivatedAbilityDefinition(0, "{4}, {T}, Sacrificar: Robar 2 cartas", ManaCost: "{4}", RequiresTap: true, SacrificeSelf: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e))];
         map["Seer's Lantern"] = [new ActivatedAbilityDefinition(0, "{2}, {T}: Scry 1", ManaCost: "{2}", RequiresTap: true, Resolve: (_, _, _, _) => { })];
         map["Rakdos Signet"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +1 {B}{R}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); })];
-        map["Zuran Orb"] = [new ActivatedAbilityDefinition(0, "Sacrificar tierra: +2 vidas", TargetKind: TargetKind.ControlledLand, Resolve: (s, i, _, e) => { PermanentLifecycleHelper.SacrificePermanent(s, i.TargetIds[0], e); ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 2, e); })];
+        map["Lotus Petal"] = [new ActivatedAbilityDefinition(0, "{T}, Sacrificar: +1 maná", RequiresTap: true, SacrificeSelf: true, IsManaAbility: true, RequiresManaColorChoice: true, Resolve: (s, i, c, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, c ?? ManaColor.Black, 1, e))];
+        map["Zuran Orb"] = [new ActivatedAbilityDefinition(0, "Sacrificar tierra: +2 vidas", SacrificeControlledType: "Land", Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 2, e))];
+        map["Need for Speed"] = [new ActivatedAbilityDefinition(0, "Sacrificar tierra: Criatura gana Haste", SacrificeControlledType: "Land", TargetKind: TargetKind.ControlledCreature, Resolve: (s, i, _, _) => { if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target)) target.UntilEndOfTurnKeywords.Add("Haste"); })];
     }
 
     private static void RegisterUtilityLands(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)

@@ -32,6 +32,7 @@ public sealed class GameState
         _stack = [];
         Combat = new CombatState();
         PendingCommanderReplacements = [];
+        PendingDieReturnIds = [];
         TurnNumber = 1;
         CurrentPhase = TurnPhase.Beginning;
         CurrentStep = TurnStep.Untap;
@@ -45,6 +46,7 @@ public sealed class GameState
         _stack = [.. source._stack];
         Combat = source.Combat.Clone();
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
+        PendingDieReturnIds = [.. source.PendingDieReturnIds];
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
         ActivePlayerIndex = source.ActivePlayerIndex;
@@ -52,6 +54,7 @@ public sealed class GameState
         CurrentPhase = source.CurrentPhase;
         CurrentStep = source.CurrentStep;
         ConsecutivePasses = source.ConsecutivePasses;
+        CreaturesDiedThisTurnCount = source.CreaturesDiedThisTurnCount;
         _nextInstanceId = source._nextInstanceId;
         _nextStackItemId = source._nextStackItemId;
     }
@@ -63,12 +66,14 @@ public sealed class GameState
     public TurnPhase CurrentPhase { get; set; }
     public TurnStep CurrentStep { get; set; }
     public int ConsecutivePasses { get; set; }
+    public int CreaturesDiedThisTurnCount { get; set; }
     public IReadOnlyList<PlayerState> Players => _players;
     public IReadOnlyDictionary<int, CardInstance> Cards => _cards;
     public List<int> Battlefield => _battlefield;
     public List<StackItem> Stack => _stack;
     public CombatState Combat { get; }
     public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
+    public List<int> PendingDieReturnIds { get; }
 
     public PlayerState GetPlayer(int playerId) =>
         _players.FirstOrDefault(p => p.PlayerId == playerId)
@@ -102,6 +107,12 @@ public sealed class GameState
         RemoveFromZoneCollection(card);
         if (previousZone == Zone.Battlefield)
         {
+            if (destination == Zone.Graveyard && CardFaceHelper.IsCreature(card))
+            {
+                CreaturesDiedThisTurnCount++;
+                if (card.ReturnToBattlefieldTappedOnDie && !card.IsToken && !PendingDieReturnIds.Contains(card.InstanceId))
+                    PendingDieReturnIds.Add(card.InstanceId);
+            }
             GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
             ResetOnLeavingBattlefield(card);
         }
@@ -142,6 +153,7 @@ public sealed class GameState
         card.HasActivatedOncePerTurnAbility = false;
         card.IsTransformed = false;
         card.ExileIfDiesThisTurn = false;
+        card.ReturnToBattlefieldTappedOnDie = false;
         card.UntilEndOfTurnPowerBonus = 0;
         card.UntilEndOfTurnToughnessBonus = 0;
         card.UntilEndOfTurnKeywords.Clear();

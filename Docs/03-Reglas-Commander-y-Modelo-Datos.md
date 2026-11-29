@@ -16,7 +16,7 @@ Representa la carta impresa (inmutable y compartida):
 - `BasePower`, `BaseToughness`, `BaseLoyalty`
 - `ColorIdentity` (para validación de mazos Commander)
 - `OracleText`, `Keywords` (`Flying`, `Trample`, etc.)
-- `ImagePath` (ruta local en `Data/cache/`)
+- `ImagePath` (ruta local en `Data/cache/`), `Layout` y `BackFace` (`CardFaceDefinition?` para cartas de doble cara)
 
 ### 1.2 `CardInstance` (Carta viva dentro de una partida)
 Cada una de las 400 cartas en la mesa (4 mazos × 100):

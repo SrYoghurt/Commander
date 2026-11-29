@@ -43,6 +43,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
   - Mano interactiva abajo con hover para ampliar la carta.
   - Campo propio amplio + 3 paneles compactos para oponentes con **botón de inspección/zoom rápido**.
   - Ventana de la Pila, barra de fases clickable (para paradas), panel de *Commander Damage / Tax* y Log lateral.
+  - Campo propio ordenado por tipo (`PlayerBattlefieldPanel`: atacantes arriba, criaturas en medio, tierras abajo a la izquierda y encantamientos/artefactos abajo a la derecha), animación de giro (`Tween`), imágenes/fallback de tokens y cartas de doble cara (`DFC`/`MDFC`).
   - Botones de **Pasar Prioridad**, **Terminar Turno**, **Pasar Turno Completo (F6)**, barra de **Mulligan Commander** y selector interactivo de **color de maná / objetivos**.
 - [x] Conectar `PlayerAction` (Cliente → Host por RPC) y `GameEvent` + `PlayerViewState` (Host → Clientes).
 - [x] Implementar panel de **Modo Árbitro** (ajustar vidas, tokens y mover zonas manualmente) + botón **Undo**.

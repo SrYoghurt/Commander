@@ -58,9 +58,12 @@ public static class ResourceEffectHandlers
         int power,
         int toughness,
         List<GameEvent> events,
-        string typeLine = "Creature Token")
+        string typeLine = "Creature Token",
+        string[]? keywords = null,
+        string[]? supertypes = null)
     {
         var isCreature = typeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase);
+        var slug = name.Trim().ToLowerInvariant().Replace(' ', '_');
         var tokenDef = new CardDefinition
         {
             OracleId = $"token:{name.ToLowerInvariant()}",
@@ -69,8 +72,11 @@ public static class ResourceEffectHandlers
             TypeLine = typeLine,
             Types = isCreature ? ["Creature"] : ["Artifact"],
             Subtypes = [name],
+            Supertypes = supertypes ?? [],
+            Keywords = keywords ?? [],
             BasePower = isCreature ? power.ToString() : null,
-            BaseToughness = isCreature ? toughness.ToString() : null
+            BaseToughness = isCreature ? toughness.ToString() : null,
+            ImagePath = $"images/tokens/{slug}.jpg"
         };
 
         var token = state.CreateCardInstance(tokenDef, controllerId, Zone.Battlefield, isToken: true);

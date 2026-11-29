@@ -11,7 +11,7 @@ Lista de trabajo pendiente para completar la **Fase 3** y la **Fase 4** antes de
   - Mesa 2D con Modo Árbitro, Undo, F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan) y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
   - Selector interactivo de **color de maná**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
   - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, tierras que entran giradas y evaluación continua de subtipos de tierra (*Urborg*, *Yavimaya*, *Dryad*, *Prismatic Omen*).
-- **Tests:** `75/75` pruebas aprobadas en `MtgEngine.Tests`.
+- **Tests:** `83/83` pruebas aprobadas en `MtgEngine.Tests`.
 
 ---
 

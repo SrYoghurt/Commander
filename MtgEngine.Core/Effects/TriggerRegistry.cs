@@ -36,6 +36,8 @@ public static class TriggerRegistry
         var map = new Dictionary<string, IReadOnlyList<TriggerDefinition>>(StringComparer.OrdinalIgnoreCase);
         RegisterCommanders(map);
         RegisterSpellTriggers(map);
+        CombatDamageTriggerRegistry.Register(map);
+        DfcTriggerRegistry.Register(map);
         LandfallAndUpkeepTriggerRegistry.Register(map);
         return map;
     }
@@ -115,7 +117,7 @@ public static class TriggerRegistry
         [
             new TriggerDefinition("talrand_cast", TriggerKind.SpellCast, "Crear Drake 2/2 Flying",
                 IsOwnInstantOrSorcery,
-                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Drake", 2, 2, e))
+                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Drake", 2, 2, e, keywords: ["Flying"]))
         ];
 
         map["Leonin Lightscribe"] =
@@ -148,11 +150,12 @@ public static class TriggerRegistry
                         OracleId = "token:fractal",
                         ScryfallId = string.Empty,
                         Name = "Fractal",
-                        TypeLine = "Artifact Creature Token — Fractal",
-                        Types = ["Artifact", "Creature"],
+                        TypeLine = "Creature Token — Fractal",
+                        Types = ["Creature"],
                         Subtypes = ["Fractal"],
                         BasePower = "0",
-                        BaseToughness = "0"
+                        BaseToughness = "0",
+                        ImagePath = "images/tokens/fractal.jpg"
                     }, i.ControllerId, Zone.Battlefield, isToken: true);
                     token.HasSummoningSickness = true;
                     if (mv > 0) token.Counters[CounterType.PlusOnePlusOne] = mv;

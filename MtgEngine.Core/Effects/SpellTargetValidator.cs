@@ -119,36 +119,37 @@ public static class SpellTargetValidator
             return "El permanente objetivo debe estar en el campo de batalla.";
         }
 
+        var activeName = CardFaceHelper.GetName(card);
         if (CardCharacteristicEvaluator.HasKeyword(state, card, "Shroud"))
         {
-            return $"{card.Definition.Name} tiene Shroud y no puede ser objetivo.";
+            return $"{activeName} tiene Shroud y no puede ser objetivo.";
         }
 
         if (card.ControllerId != casterPlayerId && CardCharacteristicEvaluator.HasKeyword(state, card, "Hexproof"))
         {
-            return $"{card.Definition.Name} tiene Hexproof y no puede ser objetivo de oponentes.";
+            return $"{activeName} tiene Hexproof y no puede ser objetivo de oponentes.";
         }
 
         if (kind is TargetKind.ControlledCreature or TargetKind.ControlledLand && card.ControllerId != casterPlayerId)
         {
-            return $"Debes controlar a {card.Definition.Name} en el campo de batalla.";
+            return $"Debes controlar a {activeName} en el campo de batalla.";
         }
 
-        return MatchesPermanentKind(card.Definition, kind)
+        return MatchesPermanentKind(card, kind)
             ? null
-            : $"El objetivo {card.Definition.Name} no coincide con el tipo requerido ({kind}).";
+            : $"El objetivo {activeName} no coincide con el tipo requerido ({kind}).";
     }
 
-    private static bool MatchesPermanentKind(CardDefinition def, TargetKind kind) => kind switch
+    private static bool MatchesPermanentKind(CardInstance card, TargetKind kind) => kind switch
     {
-        TargetKind.Creature or TargetKind.ControlledCreature => CardTypeHelper.IsCreature(def),
+        TargetKind.Creature or TargetKind.ControlledCreature => CardFaceHelper.IsCreature(card),
         TargetKind.Permanent => true,
-        TargetKind.NonlandPermanent => !CardTypeHelper.IsLand(def),
-        TargetKind.ArtifactOrEnchantment => CardTypeHelper.HasType(def, "Artifact") || CardTypeHelper.HasType(def, "Enchantment"),
-        TargetKind.CreatureOrEnchantment => CardTypeHelper.IsCreature(def) || CardTypeHelper.HasType(def, "Enchantment"),
-        TargetKind.Land or TargetKind.ControlledLand => CardTypeHelper.IsLand(def),
-        TargetKind.NonbasicLand => CardTypeHelper.IsLand(def)
-            && !def.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
+        TargetKind.NonlandPermanent => !CardFaceHelper.IsLand(card),
+        TargetKind.ArtifactOrEnchantment => CardFaceHelper.HasType(card, "Artifact") || CardFaceHelper.HasType(card, "Enchantment"),
+        TargetKind.CreatureOrEnchantment => CardFaceHelper.IsCreature(card) || CardFaceHelper.HasType(card, "Enchantment"),
+        TargetKind.Land or TargetKind.ControlledLand => CardFaceHelper.IsLand(card),
+        TargetKind.NonbasicLand => CardFaceHelper.IsLand(card)
+            && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
         _ => false
     };
 }

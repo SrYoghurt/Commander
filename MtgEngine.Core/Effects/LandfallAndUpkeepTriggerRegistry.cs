@@ -149,6 +149,71 @@ internal static class LandfallAndUpkeepTriggerRegistry
         map["Golgari Rot Farm"] = [BounceLandTrigger("rotfarm_etb")];
         map["Gruul Turf"] = [BounceLandTrigger("gruulturf_etb")];
         map["Rakdos Carnarium"] = [BounceLandTrigger("carnarium_etb")];
+        map["Cabaretti Courtyard"] = [SncFetchTrigger("cabaretti_etb", ["Mountain", "Forest", "Plains"])];
+        map["Maestros Theater"] = [SncFetchTrigger("maestros_etb", ["Island", "Swamp", "Mountain"])];
+        map["Riveteers Overlook"] = [SncFetchTrigger("riveteers_etb", ["Swamp", "Mountain", "Forest"])];
+        RegisterPermanentExtras(map);
+    }
+
+    private static void RegisterPermanentExtras(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        map["Titania, Protector of Argoth"] =
+        [
+            new TriggerDefinition("titania_etb", TriggerKind.EntersBattlefield, "ETB: Devolver tierra del cementerio",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+                ResolveOwnGraveyardLandToBattlefield),
+            new TriggerDefinition("titania_land_gy", TriggerKind.LandToGraveyard, "Tierra al cementerio: Elemental 5/3",
+                (s, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
+                    && s.GetCard(zc.CardInstanceId).OwnerId == self.ControllerId
+                    && CardTypeHelper.IsLand(s.GetCard(zc.CardInstanceId).Definition),
+                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Elemental", 5, 3, e))
+        ];
+
+        map["World Shaper"] =
+        [
+            new TriggerDefinition("world_shaper_atk", TriggerKind.Attacks, "Ataque: Mill 3",
+                (_, self, ev) => ev is AttackersDeclaredEvent ad && ad.AttackerToDefenderMap.ContainsKey(self.InstanceId),
+                (s, i, e) => PermanentLifecycleHelper.MillCards(s, i.ControllerId, 3, e)),
+            new TriggerDefinition("world_shaper_dies", TriggerKind.Dies, "Muere: Devolver todas las tierras",
+                (_, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc && zc.CardInstanceId == self.InstanceId,
+                (s, i, e) => DeckSpellHandlers.ReturnAllLandsFromGraveyard(s, i.ControllerId, e))
+        ];
+
+        map["Massacre Wurm"] =
+        [
+            new TriggerDefinition("massacre_wurm_etb", TriggerKind.EntersBattlefield, "ETB: Criaturas rivales -2/-2",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+                (s, i, _) => { foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (c.ControllerId != i.ControllerId && CardTypeHelper.IsCreature(c.Definition)) { c.UntilEndOfTurnPowerBonus -= 2; c.UntilEndOfTurnToughnessBonus -= 2; } } }),
+            new TriggerDefinition("massacre_wurm_dies", TriggerKind.Dies, "Criatura rival muere: pierde 2 vidas",
+                (s, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
+                    && s.GetCard(zc.CardInstanceId).ControllerId != self.ControllerId && CardTypeHelper.IsCreature(s.GetCard(zc.CardInstanceId).Definition),
+                (s, i, e) => { var opp = s.Players.FirstOrDefault(p => p.PlayerId != i.ControllerId && !p.HasLost); if (opp is not null) ResourceEffectHandlers.AdjustLife(opp, -2, e); })
+        ];
+
+        map["Herald of the Pantheon"] = [new TriggerDefinition("herald_ench", TriggerKind.SpellCast, "Hechizo Encantamiento: +1 vida",
+            (s, self, ev) => ev is SpellPutOnStackEvent sp && sp.ControllerId == self.ControllerId && CardTypeHelper.HasType(s.GetCard(sp.CardInstanceId).Definition, "Enchantment"),
+            (s, i, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 1, e))];
+
+        map["Mahadi, Emporium Master"] = [new TriggerDefinition("mahadi_end", TriggerKind.EndStep, "End Step: Treasure por criatura muerta",
+            (s, self, ev) => ev is PhaseChangedEvent { Step: TurnStep.EndStep } && s.Players[s.ActivePlayerIndex].PlayerId == self.ControllerId && s.CreaturesDiedThisTurnCount > 0,
+            (s, i, e) => { for (var k = 0; k < s.CreaturesDiedThisTurnCount; k++) ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"); })];
+    }
+
+    private static TriggerDefinition SncFetchTrigger(string key, string[] subtypes) =>
+        new(key, TriggerKind.EntersBattlefield, "ETB: Sacrificar, buscar básica girada y +1 vida",
+            (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+            (s, i, e) =>
+            {
+                if (!s.Cards.TryGetValue(i.SourceInstanceId, out var c) || c.CurrentZone != Zone.Battlefield) return;
+                PermanentLifecycleHelper.SacrificePermanent(s, c.InstanceId, e);
+                ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, subtypes, e);
+                ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 1, e);
+            });
+
+    private static void ResolveOwnGraveyardLandToBattlefield(GameState state, StackItem item, List<GameEvent> events)
+    {
+        var landId = state.GetPlayer(item.ControllerId).Graveyard.FirstOrDefault(id => CardTypeHelper.IsLand(state.GetCard(id).Definition));
+        if (landId != 0) PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, landId, item.ControllerId, entersTapped: false, events);
     }
 
     private static void ResolveSoulOfWindgraceLand(GameState state, StackItem item, List<GameEvent> events)
@@ -179,5 +244,5 @@ internal static class LandfallAndUpkeepTriggerRegistry
     private static bool IsOwnLandEntered(GameState state, CardInstance self, GameEvent ev) =>
         ev is PermanentEnteredBattlefieldEvent pe
         && pe.ControllerId == self.ControllerId
-        && CardTypeHelper.IsLand(state.GetCard(pe.PermanentId).Definition);
+        && CardFaceHelper.IsLand(state.GetCard(pe.PermanentId));
 }

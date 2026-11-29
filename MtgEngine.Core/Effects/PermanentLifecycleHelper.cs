@@ -17,8 +17,8 @@ public static class PermanentLifecycleHelper
         }
 
         var controllerId = card.ControllerId;
-        var cardName = card.Definition.Name;
-        var wasLand = CardTypeHelper.IsLand(card.Definition);
+        var cardName = CardFaceHelper.GetName(card);
+        var wasLand = CardFaceHelper.IsLand(card);
 
         state.MoveCardZone(permanentId, Zone.Graveyard);
         events.Add(new ZoneChangedEvent(permanentId, Zone.Battlefield, Zone.Graveyard));
@@ -51,8 +51,8 @@ public static class PermanentLifecycleHelper
 
     public static void InitializeEntersBattlefieldCounters(CardInstance card)
     {
-        if (CardTypeHelper.HasType(card.Definition, "Planeswalker")
-            && int.TryParse(card.Definition.BaseLoyalty, out var loyalty)
+        if (CardFaceHelper.IsPlaneswalker(card)
+            && int.TryParse(CardFaceHelper.GetBaseLoyalty(card), out var loyalty)
             && loyalty > 0)
         {
             card.Counters[CounterType.Loyalty] = loyalty;
@@ -85,13 +85,29 @@ public static class PermanentLifecycleHelper
         state.MoveCardZone(cardId, Zone.Battlefield);
         card.ControllerId = controllerId;
         card.IsTapped = entersTapped;
-        card.HasSummoningSickness = CardTypeHelper.IsCreature(card.Definition)
+        card.HasSummoningSickness = CardFaceHelper.IsCreature(card)
             && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
         InitializeEntersBattlefieldCounters(card);
 
         events.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Battlefield));
-        events.Add(new PermanentEnteredBattlefieldEvent(cardId, card.Definition.Name, controllerId, card.IsTapped));
+        events.Add(new PermanentEnteredBattlefieldEvent(cardId, CardFaceHelper.GetName(card), controllerId, card.IsTapped));
         return true;
+    }
+
+    public static void ExileAndReturnTransformed(GameState state, CardInstance card, List<GameEvent> events)
+    {
+        if (card.CurrentZone != Zone.Battlefield || card.Definition.BackFace is null) return;
+        var controllerId = card.ControllerId;
+        state.MoveCardZone(card.InstanceId, Zone.Exile);
+        events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Battlefield, Zone.Exile));
+        state.MoveCardZone(card.InstanceId, Zone.Battlefield);
+        card.ControllerId = controllerId;
+        card.IsTransformed = true;
+        card.HasSummoningSickness = CardFaceHelper.IsCreature(card) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
+        InitializeEntersBattlefieldCounters(card);
+        events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Exile, Zone.Battlefield));
+        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), controllerId, false));
+        events.Add(new PermanentTransformedEvent(card.InstanceId, CardFaceHelper.GetName(card)));
     }
 
     public static int MillCards(GameState state, int playerId, int count, List<GameEvent> events)

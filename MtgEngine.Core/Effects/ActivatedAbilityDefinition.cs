@@ -21,6 +21,8 @@ public sealed record ActivatedAbilityDefinition(
     bool CannotTargetSelf = false,
     int DiscardFromHandCount = 0,
     bool DiscardLandOnly = false,
+    string? SacrificeControlledType = null,
+    bool SacrificeCannotBeSelf = false,
     bool OncePerTurn = false,
     bool ExileSelf = false,
     TargetKind TargetKind = TargetKind.None,

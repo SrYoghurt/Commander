@@ -41,6 +41,11 @@ public sealed class CombatValidator
             return "Solo se pueden declarar bloqueadores en DeclareBlockers.";
         }
 
+        if (state.Players[state.ActivePlayerIndex].PlayerId == action.PlayerId)
+        {
+            return "El jugador atacante no puede declarar bloqueadores.";
+        }
+
         foreach (var (blockerId, attackerId) in action.BlockerToAttackerMap)
         {
             var error = ValidateSingleBlocker(state, action.PlayerId, blockerId, attackerId);
@@ -62,7 +67,7 @@ public sealed class CombatValidator
             return $"El atacante {attackerId} no está bajo tu control en el campo.";
         }
 
-        if (!CardTypeHelper.IsCreature(attacker.Definition) || attacker.IsTapped)
+        if (!CardFaceHelper.IsCreature(attacker) || attacker.IsTapped)
         {
             return $"La carta {attacker.Definition.Name} no puede atacar.";
         }
@@ -96,18 +101,43 @@ public sealed class CombatValidator
             return $"El bloqueador {blockerId} no está bajo tu control en el campo.";
         }
 
-        if (!CardTypeHelper.IsCreature(blocker.Definition) || blocker.IsTapped)
+        if (!CardFaceHelper.IsCreature(blocker) || blocker.IsTapped)
         {
             return $"{blocker.Definition.Name} no puede bloquear.";
         }
 
         var attacker = state.GetCard(attackerId);
+        return CanCreatureBlockAttacker(state, blocker, attacker)
+            ? null
+            : $"{blocker.Definition.Name} no puede bloquear a {attacker.Definition.Name} (Flying).";
+    }
+
+    public static bool AnyDefenderHasLegalBlocker(GameState state)
+    {
+        foreach (var (attackerId, defenderId) in state.Combat.AttackerToDefender)
+        {
+            var attacker = state.GetCard(attackerId);
+            if (attacker.CurrentZone != Zone.Battlefield) continue;
+
+            var legalCount = state.Battlefield.Count(id =>
+            {
+                var c = state.GetCard(id);
+                return c.ControllerId == defenderId && CardFaceHelper.IsCreature(c) && !c.IsTapped
+                    && CanCreatureBlockAttacker(state, c, attacker);
+            });
+            var minNeeded = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Menace") ? 2 : 1;
+            if (legalCount >= minNeeded) return true;
+        }
+
+        return false;
+    }
+
+    private static bool CanCreatureBlockAttacker(GameState state, CardInstance blocker, CardInstance attacker)
+    {
         var needsFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Flying");
-        var hasFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(state, blocker, "Flying")
+        return !needsFlyingOrReach
+            || CardCharacteristicEvaluator.HasKeyword(state, blocker, "Flying")
             || CardCharacteristicEvaluator.HasKeyword(state, blocker, "Reach");
-        return needsFlyingOrReach && !hasFlyingOrReach
-            ? $"{blocker.Definition.Name} no puede bloquear a {attacker.Definition.Name} (Flying)."
-            : null;
     }
 
     private static string? ValidateMenace(GameState state, IReadOnlyDictionary<int, int> blockerToAttacker)

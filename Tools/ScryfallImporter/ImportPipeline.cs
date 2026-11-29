@@ -123,22 +123,29 @@ public sealed class ImportPipeline
 
         foreach (var card in cards)
         {
-            var targetPath = Path.Combine(options.CacheDirectory, card.Definition.ImagePath);
-            if (File.Exists(targetPath) || string.IsNullOrWhiteSpace(card.ImageUrl))
-            {
-                skipped++;
-                continue;
-            }
+            var (dl, sk) = await TryDownloadSingleImageAsync(card.Definition.ImagePath, card.ImageUrl, options, cancellationToken);
+            downloaded += dl;
+            skipped += sk;
 
-            await _apiClient.DownloadImageAsync(card.ImageUrl, targetPath, cancellationToken);
-            downloaded++;
-
-            if (options.DownloadDelayMs > 0)
+            if (card.Definition.BackFace is { ImagePath.Length: > 0 } back && !string.IsNullOrWhiteSpace(card.BackImageUrl))
             {
-                await Task.Delay(options.DownloadDelayMs, cancellationToken);
+                var (bdl, bsk) = await TryDownloadSingleImageAsync(back.ImagePath, card.BackImageUrl, options, cancellationToken);
+                downloaded += bdl;
+                skipped += bsk;
             }
         }
 
         return (downloaded, skipped);
+    }
+
+    private async Task<(int Downloaded, int Skipped)> TryDownloadSingleImageAsync(
+        string relativePath, string? imageUrl, ImporterOptions options, CancellationToken cancellationToken)
+    {
+        var targetPath = Path.Combine(options.CacheDirectory, relativePath);
+        if (File.Exists(targetPath) || string.IsNullOrWhiteSpace(imageUrl)) return (0, 1);
+
+        await _apiClient.DownloadImageAsync(imageUrl, targetPath, cancellationToken);
+        if (options.DownloadDelayMs > 0) await Task.Delay(options.DownloadDelayMs, cancellationToken);
+        return (1, 0);
     }
 }

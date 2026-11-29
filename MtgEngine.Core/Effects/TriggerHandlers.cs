@@ -47,7 +47,8 @@ public static class TriggerHandlers
             Types = ["Creature"],
             Subtypes = ["Wizard"],
             BasePower = "0",
-            BaseToughness = "1"
+            BaseToughness = "1",
+            ImagePath = "images/tokens/wizard.jpg"
         };
 
         var token = state.CreateCardInstance(tokenDef, item.ControllerId, Zone.Battlefield, isToken: true);

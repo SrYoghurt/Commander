@@ -40,7 +40,8 @@ public sealed record ToggleAutoPassTurnAction(int PlayerId, bool Enabled) : Play
 public sealed record PlayLandAction(
     int PlayerId,
     int CardInstanceId,
-    bool PayLifeToEnterUntapped = false) : PlayerAction(PlayerId);
+    bool PayLifeToEnterUntapped = false,
+    bool PlayBackFace = false) : PlayerAction(PlayerId);
 
 public sealed record TapPermanentForManaAction(
     int PlayerId,

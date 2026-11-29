@@ -86,6 +86,7 @@ public sealed class CombatDamageResolver
     {
         var remaining = totalPower;
         var hasDeathtouch = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Deathtouch");
+        CardInstance? lastLivingBlocker = null;
 
         foreach (var blockerId in blockerIds)
         {
@@ -100,10 +101,9 @@ public sealed class CombatDamageResolver
                 continue;
             }
 
-            var lethal = hasDeathtouch
-                ? 1
-                : Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(blocker) - blocker.DamageMarked);
-            var assigned = Math.Min(remaining, Math.Max(0, lethal));
+            lastLivingBlocker = blocker;
+            var lethal = ComputeLethalDamageRequired(blocker, hasDeathtouch);
+            var assigned = Math.Min(remaining, lethal);
             if (assigned > 0)
             {
                 ApplyCreatureDamage(state, attacker, blocker, assigned, hasDeathtouch, events);
@@ -111,7 +111,20 @@ public sealed class CombatDamageResolver
             }
         }
 
+        if (remaining > 0 && lastLivingBlocker is not null && !CardCharacteristicEvaluator.HasKeyword(state, attacker, "Trample"))
+        {
+            ApplyCreatureDamage(state, attacker, lastLivingBlocker, remaining, hasDeathtouch, events);
+            return 0;
+        }
+
         return remaining;
+    }
+
+    private static int ComputeLethalDamageRequired(CardInstance blocker, bool attackerHasDeathtouch)
+    {
+        var remainingToughness = Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(blocker) - blocker.DamageMarked);
+        if (blocker.HasDeathtouchDamage || remainingToughness == 0) return 0;
+        return attackerHasDeathtouch ? 1 : remainingToughness;
     }
 
     private static void DealBlockersDamage(

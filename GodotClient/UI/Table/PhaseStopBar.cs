@@ -87,8 +87,9 @@ public partial class PhaseStopBar : PanelContainer
         _autoPassButton.Disabled = state.IsInMulliganPhase;
         _autoPassButton.SetPressedNoSignal(viewerAutoPass);
 
-        var inDeclare = state.CurrentStep is TurnStep.DeclareAttackers or TurnStep.DeclareBlockers;
-        _confirmCombatButton.Visible = isMyPriority && inDeclare;
+        var canAttack = state.CurrentStep == TurnStep.DeclareAttackers && state.ActivePlayerId == state.ViewerPlayerId && !state.AttackersDeclared;
+        var canBlock = state.CurrentStep == TurnStep.DeclareBlockers && state.ActivePlayerId != state.ViewerPlayerId;
+        _confirmCombatButton.Visible = isMyPriority && (canAttack || canBlock);
         _confirmCombatButton.Text = state.CurrentStep == TurnStep.DeclareAttackers
             ? $"Atacar ({pendingCombatCount})"
             : $"Bloquear ({pendingCombatCount})";

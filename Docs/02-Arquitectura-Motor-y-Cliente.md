@@ -35,7 +35,7 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `TakeMulliganAction(playerId)` y `KeepOpeningHandAction(playerId, bottomCardInstanceIds)`
 - `PassPriorityAction(playerId)` y `EndTurnAction(playerId)`
 - `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
-- `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped)`
+- `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped, playBackFace)`
 - `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
 - `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue, additionalCostCardId)`
 - `ActivateAbilityAction(playerId, permanentId, abilityIndex, targets, manaChoice, costCardIds)` y `ActivateHandAbilityAction(playerId, cardInstanceId, abilityIndex, targets)`

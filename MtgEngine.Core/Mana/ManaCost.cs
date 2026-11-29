@@ -21,12 +21,13 @@ public sealed record ManaCost
     public int Colorless { get; init; }
     public int XCount { get; init; }
     public IReadOnlyList<HybridManaRequirement> HybridRequirements { get; init; } = [];
+    public IReadOnlyList<ManaColor> PhyrexianRequirements { get; init; } = [];
 
     /// <summary>
     /// Valor de maná base (CMC) ignorando {X}, según la regla 202.3e.
     /// </summary>
     public int ManaValue =>
-        Generic + White + Blue + Black + Red + Green + Colorless + HybridRequirements.Count;
+        Generic + White + Blue + Black + Red + Green + Colorless + HybridRequirements.Count + PhyrexianRequirements.Count;
 
     public int GetRequiredFixed(ManaColor color) => color switch
     {

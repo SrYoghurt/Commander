@@ -37,6 +37,7 @@ public sealed class CardInstance
         HasActivatedOncePerTurnAbility = source.HasActivatedOncePerTurnAbility;
         IsTransformed = source.IsTransformed;
         ExileIfDiesThisTurn = source.ExileIfDiesThisTurn;
+        ReturnToBattlefieldTappedOnDie = source.ReturnToBattlefieldTappedOnDie;
         AttachedToId = source.AttachedToId;
         Counters = new Dictionary<CounterType, int>(source.Counters);
         Attachments = [.. source.Attachments];
@@ -61,6 +62,7 @@ public sealed class CardInstance
     public bool HasActivatedOncePerTurnAbility { get; set; }
     public bool IsTransformed { get; set; }
     public bool ExileIfDiesThisTurn { get; set; }
+    public bool ReturnToBattlefieldTappedOnDie { get; set; }
     public int? AttachedToId { get; set; }
     public Dictionary<CounterType, int> Counters { get; } = [];
     public List<int> Attachments { get; } = [];

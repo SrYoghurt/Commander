@@ -52,18 +52,15 @@ public sealed class TableActionPromptState
     public bool TryResolveCardClick(PlayerViewState state, CardView card, out PlayerAction? immediateAction)
     {
         immediateAction = TablePromptHelpers.ResolveTargetClick(this, state, card);
-        if (immediateAction is not null || PendingSpellTarget is not null || PendingAbilityTarget is not null) return true;
+        if (immediateAction is not null || PendingSpellTarget is not null || PendingAbilityTarget is not null || PendingAbilityDiscard?.ChosenCardIds.Count > 0) return true;
         if (card.CurrentZone == Zone.Hand && card.OwnerId == state.ViewerPlayerId)
-            return card.AvailableHandAbilities.Count > 0 ? OpenHandMenu(card) : TryStartHandCardPlay(state, card);
+        { if (card.AvailableHandAbilities.Count > 0 || card.CanPlayBackFaceAsLand) { Clear(); PendingHandMenu = card; return true; } return TryStartHandCardPlay(state, card); }
         if (card.CurrentZone == Zone.Battlefield && card.ControllerId == state.ViewerPlayerId)
-            return card.AvailableAbilities.Count > 0 ? OpenPermMenu(card) : (!card.IsTapped && TryHandleManaClick(state.ViewerPlayerId, card, out immediateAction));
+        { if (card.AvailableAbilities.Count > 0) { Clear(); PendingPermanentMenu = card; return true; } return !card.IsTapped && TryHandleManaClick(state.ViewerPlayerId, card, out immediateAction); }
         if (TableTargetFilter.IsSpellCastSource(state.ViewerPlayerId, card) && card.RequiredTargetKind != TargetKind.None)
         { Clear(); PendingSpellTarget = card; return true; }
         return false;
     }
-
-    private bool OpenHandMenu(CardView card) { Clear(); PendingHandMenu = card; return true; }
-    private bool OpenPermMenu(CardView card) { Clear(); PendingPermanentMenu = card; return true; }
 
     public PlayerAction? SelectManaColor(int viewerId, ManaColor color)
     {
@@ -96,15 +93,16 @@ public sealed class TableActionPromptState
         if (ab is null || !ab.CanActivateNow) return null;
         Clear();
         if (ab.RequiresManaColorChoice) { PendingAbilityMana = (card, ab); return null; }
-        if (ab.DiscardFromHandCount > 0) { PendingAbilityDiscard = new(card, ab, []); return null; }
+        if (ab.DiscardFromHandCount > 0 || !string.IsNullOrWhiteSpace(ab.SacrificeControlledType)) { PendingAbilityDiscard = new(card, ab, []); return null; }
         if (ab.RequiredTargetKind != TargetKind.None) { PendingAbilityTarget = new(card, ab, false); return null; }
         return new ActivateAbilityAction(viewerId, card.InstanceId, ab.AbilityIndex);
     }
 
-    public PlayerAction? SelectPlayHandCard(PlayerViewState state)
+    public PlayerAction? SelectPlayHandCard(PlayerViewState state, bool playBackFace = false)
     {
         if (PendingHandMenu is not CardView card) return null;
         Clear();
+        if (playBackFace && card.CanPlayBackFaceAsLand) return new PlayLandAction(state.ViewerPlayerId, card.InstanceId, PlayBackFace: true);
         return TryStartHandCardPlay(state, card) ? null : TableCardActionResolver.ResolveCardClick(state, card);
     }
 
@@ -118,9 +116,11 @@ public sealed class TableActionPromptState
         }
         if (PendingAbilityDiscard is not { } ad || ad.ChosenCardIds.Contains(costCardId)) return null;
         ad.ChosenCardIds.Add(costCardId);
-        if (ad.ChosenCardIds.Count < ad.Ability.DiscardFromHandCount) return null;
+        var required = string.IsNullOrWhiteSpace(ad.Ability.SacrificeControlledType) ? ad.Ability.DiscardFromHandCount : 1;
+        if (ad.ChosenCardIds.Count < required) return null;
         var chosen = ad.ChosenCardIds.ToArray(); Clear();
-        return new ActivateAbilityAction(viewerId, ad.Card.InstanceId, ad.Ability.AbilityIndex, CostCardIds: chosen);
+        if (ad.Ability.RequiredTargetKind == TargetKind.None) return new ActivateAbilityAction(viewerId, ad.Card.InstanceId, ad.Ability.AbilityIndex, CostCardIds: chosen);
+        PendingAbilityTarget = new(ad.Card, ad.Ability, false, chosen); return null;
     }
 
     public PlayerAction? SelectExplicitTarget(int viewerId, int targetId)
@@ -129,7 +129,7 @@ public sealed class TableActionPromptState
         if (PendingAbilityTarget is not { } at) return null;
         Clear();
         return at.IsHandAbility ? new ActivateHandAbilityAction(viewerId, at.Card.InstanceId, at.Ability.AbilityIndex, [targetId])
-            : new ActivateAbilityAction(viewerId, at.Card.InstanceId, at.Ability.AbilityIndex, [targetId]);
+            : new ActivateAbilityAction(viewerId, at.Card.InstanceId, at.Ability.AbilityIndex, [targetId], CostCardIds: at.CostCardIds);
     }
 
     private bool TryStartHandCardPlay(PlayerViewState state, CardView card)

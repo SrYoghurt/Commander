@@ -44,6 +44,7 @@ public static class SpellEffectRegistry
         RegisterRampAndMana(map);
         RegisterDrawAndGraveyard(map);
         RegisterInteractionAndWipes(map);
+        DeckInteractionSpellRegistry.Register(map);
         return map;
     }
 
@@ -109,7 +110,17 @@ public static class SpellEffectRegistry
         map["Faithful Mending"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 2, 0, e));
         map["Frantic Search"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 0, 3, e));
         map["Windfall"] = NoTarget((s, i, e) => DeckSpellHandlers.WindfallEffect(s, i.ControllerId, e));
-        map["Circle of Power"] = NoTarget((s, i, e) => { ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 2, e); ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Wizard", 0, 1, e, "Creature Token — Wizard"); });
+        map["Circle of Power"] = NoTarget((s, i, e) =>
+        {
+            ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 2, e);
+            ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Wizard", 0, 1, e, "Creature Token — Wizard");
+            foreach (var id in s.Battlefield)
+            {
+                var c = s.GetCard(id);
+                if (c.ControllerId == i.ControllerId && c.Definition.Subtypes.Any(st => st.Equals("Wizard", StringComparison.OrdinalIgnoreCase)))
+                { c.UntilEndOfTurnPowerBonus += 1; c.UntilEndOfTurnKeywords.Add("Lifelink"); }
+            }
+        });
         map["Peer into the Abyss"] = Target(TargetKind.Player, "Elige jugador objetivo", (s, i, e) =>
         {
             var p = s.GetPlayer(i.TargetIds[0]);
@@ -161,7 +172,7 @@ public static class SpellEffectRegistry
         map["Condemn"] = Target(TargetKind.Creature, "Elige criatura atacante", DeckSpellHandlers.CondemnTarget, (s, _, t) => SpellCastRules.RequireAttackingCreature(s, t));
         map["Cornered by Black Mages"] = Target(TargetKind.Player, "Elige oponente objetivo", (s, i, e) =>
         {
-            var creatureId = s.Battlefield.FirstOrDefault(id => s.GetCard(id).ControllerId == i.TargetIds[0] && CardTypeHelper.IsCreature(s.GetCard(id).Definition));
+            var creatureId = s.Battlefield.FirstOrDefault(id => s.GetCard(id).ControllerId == i.TargetIds[0] && CardFaceHelper.IsCreature(s.GetCard(id)));
             if (creatureId != 0) PermanentLifecycleHelper.SacrificePermanent(s, creatureId, e);
             ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Wizard", 0, 1, e, "Creature Token — Wizard");
         });
@@ -174,11 +185,11 @@ public static class SpellEffectRegistry
         map["Chandra's Ignition"] = Target(TargetKind.ControlledCreature, "Elige criatura controlada", DeckSpellHandlers.ChandrasIgnitionEffect);
         map["Exsanguinate"] = NoTarget(DeckSpellHandlers.ExsanguinateEffect);
         map["Torment of Hailfire"] = NoTarget((s, i, e) => { if (i.XValue > 0) TriggerHandlers.DamageEachOpponent(s, i.SourceInstanceId, i.ControllerId, i.XValue * 3, e); });
-        map["Gaze of Granite"] = NoTarget((s, i, e) => InteractionEffectHandlers.DestroyAllMatching(s, d => !CardTypeHelper.IsLand(d) && d.ManaValue <= i.XValue, e));
+        map["Gaze of Granite"] = NoTarget((s, i, e) => InteractionEffectHandlers.DestroyAllMatching(s, c => !CardFaceHelper.IsLand(c) && c.Definition.ManaValue <= i.XValue, e));
         map["Worldsoul's Rage"] = Target(TargetKind.CreatureOrPlayer, "Elige criatura o jugador objetivo", DeckSpellHandlers.WorldsoulsRageEffect);
         map["Blasphemous Act"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 13, e));
         map["Anger of the Gods"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 3, e, exileIfDiesThisTurn: true));
-        map["Supreme Verdict"] = NoTarget((s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, CardTypeHelper.IsCreature, e));
+        map["Supreme Verdict"] = NoTarget((s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, CardFaceHelper.IsCreature, e));
         map["Time Wipe"] = NoTarget(DeckSpellHandlers.TimeWipeEffect);
         map["Culling Ritual"] = NoTarget(DeckSpellHandlers.CullingRitualEffect);
         map["Planetary Annihilation"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 6, e));

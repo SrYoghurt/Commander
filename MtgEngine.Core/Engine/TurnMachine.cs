@@ -73,6 +73,14 @@ public sealed class TurnMachine
         {
             nextIndex++;
         }
+        else if (state.CurrentStep == TurnStep.DeclareAttackers && state.Combat.AttackerToDefender.Count == 0)
+        {
+            nextIndex = FindStepIndex(TurnStep.EndOfCombat);
+        }
+        else if (state.CurrentStep == TurnStep.DeclareAttackers && !CombatValidator.AnyDefenderHasLegalBlocker(state))
+        {
+            nextIndex = FindStepIndex(TurnStep.CombatDamage);
+        }
 
         var (nextPhase, nextStep) = StepOrder[nextIndex];
         AdvanceToStep(state, nextPhase, nextStep, events);
@@ -131,6 +139,7 @@ public sealed class TurnMachine
             var perm = state.GetCard(permanentId);
             perm.DamageMarked = 0;
             perm.ExileIfDiesThisTurn = false;
+            perm.ReturnToBattlefieldTappedOnDie = false;
             perm.UntilEndOfTurnPowerBonus = 0;
             perm.UntilEndOfTurnToughnessBonus = 0;
             perm.UntilEndOfTurnKeywords.Clear();
@@ -159,6 +168,7 @@ public sealed class TurnMachine
     private static void ResetTurnFlags(GameState state, PlayerState activePlayer)
     {
         activePlayer.LandsPlayedThisTurn = 0;
+        state.CreaturesDiedThisTurnCount = 0;
         foreach (var player in state.Players)
         {
             player.BonusLandsThisTurn = 0;

@@ -26,8 +26,8 @@ public sealed class CombatAndSbaTests
         Assert.False(engine.State.GetCard(p0CmdrId).IsTapped); // Vigilance
         Assert.True(engine.State.GetCard(p0BearId).IsTapped);
 
-        PassAliveRound(engine); // DeclareAttackers -> DeclareBlockers
-        PassAliveRound(engine); // DeclareBlockers -> CombatDamage
+        PassAliveRound(engine); // DeclareAttackers -> CombatDamage (sin bloqueadores legales salta DeclareBlockers)
+        Assert.Equal(TurnStep.CombatDamage, engine.State.CurrentStep);
 
         Assert.Equal(36, engine.State.Players[1].Life);
         Assert.Equal(33, engine.State.Players[2].Life);

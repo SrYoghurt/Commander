@@ -27,7 +27,7 @@ public partial class TableView : Control
     private CommanderPromptBar _commanderBar = null!;
     private TableSidebarPanel _sidebar = null!;
     private CardRowContainer _commandRow = null!;
-    private CardRowContainer _battlefieldRow = null!;
+    private PlayerBattlefieldPanel _battlefieldPanel = null!;
     private CardRowContainer _handRow = null!;
     private Label _localStatsLabel = null!;
     private Button _myGraveyardButton = null!;
@@ -74,7 +74,7 @@ public partial class TableView : Control
         _phaseBar = GetNode<PhaseStopBar>($"{center}/PhaseStopBar"); _mulliganBar = GetNode<MulliganPromptBar>($"{center}/MulliganPromptBar");
         _actionPromptBar = GetNode<ActionPromptBar>($"{center}/ActionPromptBar"); _commanderBar = GetNode<CommanderPromptBar>($"{center}/CommanderPromptBar");
         _localStatsLabel = GetNode<Label>($"{center}/LocalStatsRow/LocalStatsLabel"); _myGraveyardButton = GetNode<Button>($"{center}/LocalStatsRow/MyGraveyardButton");
-        _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZoneRow"); _battlefieldRow = GetNode<CardRowContainer>($"{center}/BoardSplit/BattlefieldRow");
+        _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZoneRow"); _battlefieldPanel = GetNode<PlayerBattlefieldPanel>($"{center}/BoardSplit/PlayerBattlefieldPanel");
         _handRow = GetNode<CardRowContainer>($"{center}/HandRow"); _sidebar = GetNode<TableSidebarPanel>("MainHBox/TableSidebarPanel");
         _inspectDialog = GetNode<AcceptDialog>("InspectDialog"); _zoneBrowser = GetNode<ZoneBrowserDialog>("ZoneBrowserDialog");
     }
@@ -116,9 +116,11 @@ public partial class TableView : Control
 
     private void SubscribeCardRows(bool subscribe)
     {
-        foreach (var row in new[] { _commandRow, _battlefieldRow, _handRow })
+        foreach (var row in new[] { _commandRow, _handRow })
             if (subscribe) { row.CardHovered += OnCardHovered; row.CardClicked += OnLocalCardClicked; }
             else { row.CardHovered -= OnCardHovered; row.CardClicked -= OnLocalCardClicked; }
+        if (subscribe) { _battlefieldPanel.CardHovered += OnCardHovered; _battlefieldPanel.CardClicked += OnLocalCardClicked; }
+        else { _battlefieldPanel.CardHovered -= OnCardHovered; _battlefieldPanel.CardClicked -= OnLocalCardClicked; }
         foreach (var opp in _opponents)
             if (subscribe) { opp.CardHovered += OnCardHovered; opp.CardClicked += OnOpponentCardClicked; opp.InspectRequested += OnInspectOpponent; opp.GraveyardRequested += OnInspectOpponentGraveyard; }
             else { opp.CardHovered -= OnCardHovered; opp.CardClicked -= OnOpponentCardClicked; opp.InspectRequested -= OnInspectOpponent; opp.GraveyardRequested -= OnInspectOpponentGraveyard; }
@@ -143,7 +145,7 @@ public partial class TableView : Control
         _myGraveyardButton.Text = $"Cementerio ({viewer.Graveyard.Count})";
 
         _commandRow.RenderCards(viewer.CommandZone, _catalog);
-        _battlefieldRow.RenderCards(state.Battlefield.Where(c => c.ControllerId == state.ViewerPlayerId), _catalog, selectedIds: _interaction.GetBattlefieldSelectedIds());
+        _battlefieldPanel.Render(state, _catalog, _interaction.GetBattlefieldSelectedIds());
         _handRow.RenderCards(state.ViewerHand, _catalog, selectedIds: _interaction.GetHandSelectedIds());
     }
 
@@ -174,7 +176,7 @@ public partial class TableView : Control
     private void OnPromptShocklandSelected(bool payLife) { if (_state is not null && _interaction.Prompts.SelectShocklandPayment(_state.ViewerPlayerId, payLife) is PlayerAction a) { _actionPromptBar.UpdateState(_state, _interaction.Prompts); SendAction(a); } }
     private void OnPromptAbilitySelected(int index) { if (_state is null) return; var a = _interaction.Prompts.SelectAbility(_state.ViewerPlayerId, index); _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (a is not null) SendAction(a); }
     private void OnPromptCostCardSelected(int id) { if (_state is null) return; var a = _interaction.Prompts.SelectCostCard(_state.ViewerPlayerId, id); _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (a is not null) SendAction(a); }
-    private void OnPromptPlayHandCardSelected() { if (_state is null) return; var a = _interaction.Prompts.SelectPlayHandCard(_state); _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (a is not null) SendAction(a); }
+    private void OnPromptPlayHandCardSelected(bool playBackFace) { if (_state is null) return; var a = _interaction.Prompts.SelectPlayHandCard(_state, playBackFace); _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (a is not null) SendAction(a); }
     private void OnPromptCancelled() { _interaction.Prompts.Clear(); if (_state is not null) _actionPromptBar.UpdateState(_state, _interaction.Prompts); }
     private void OnOpenMyGraveyard() { if (_state is not null) _zoneBrowser.OpenForPlayer(_state.ViewerPlayerId, _state, _catalog); }
     private void OnInspectOpponentGraveyard(PlayerPublicView opp) { if (_state is not null) _zoneBrowser.OpenForPlayer(opp.PlayerId, _state, _catalog); }
@@ -191,7 +193,7 @@ public partial class TableView : Control
     private void OnCommanderChoice(int playerId, int cardId, bool move) => SendAction(new ChooseCommanderZoneReplacementAction(playerId, cardId, move));
     private void OnUndo() => _channel?.RequestUndo();
     private void OnConcede() { if (_state is not null) SendAction(new ConcedeAction(_state.ViewerPlayerId)); }
-    private void OnRestart() => _channel?.RequestRestartMatch();
-    private void OnExit() { _zoneBrowser.Visible = false; ExitMatchRequested?.Invoke(); }
+    private void OnRestart() { CardTapAnimationTracker.Reset(); _channel?.RequestRestartMatch(); }
+    private void OnExit() { _zoneBrowser.Visible = false; CardTapAnimationTracker.Reset(); ExitMatchRequested?.Invoke(); }
     private void SendAction(PlayerAction action) => _channel?.SendPlayerAction(action);
 }

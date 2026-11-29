@@ -14,7 +14,18 @@ public sealed record ActivatedAbilityView(
     bool RequiresManaColorChoice,
     bool CanActivateNow,
     int DiscardFromHandCount = 0,
-    bool DiscardLandOnly = false);
+    bool DiscardLandOnly = false,
+    string? SacrificeControlledType = null,
+    bool SacrificeCannotBeSelf = false);
+
+public sealed record CardFaceView(
+    string Name,
+    string ManaCost,
+    string TypeLine,
+    string OracleText,
+    int EffectivePower,
+    int EffectiveToughness,
+    string ImagePath);
 
 /// <summary>
 /// Proyección visual segura de una carta visible para un jugador.
@@ -46,6 +57,9 @@ public sealed record CardView
     public TargetKind RequiredTargetKind { get; init; }
     public SpellAdditionalCostKind RequiredAdditionalCost { get; init; }
     public bool HasOptionalPayLifeOnEnter { get; init; }
+    public bool IsTransformed { get; init; }
+    public bool CanPlayBackFaceAsLand { get; init; }
+    public CardFaceView? BackFace { get; init; }
 }
 
 /// <summary>

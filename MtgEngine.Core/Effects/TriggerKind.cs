@@ -14,5 +14,6 @@ public enum TriggerKind
     EndStep = 6,
     Landfall = 7,
     OpponentLostLife = 8,
-    LandToGraveyard = 9
+    LandToGraveyard = 9,
+    CombatDamageToPlayer = 10
 }

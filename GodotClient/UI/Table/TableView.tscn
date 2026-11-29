@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://UI/Table/CommanderPromptBar.cs" id="8_cmdr"]
 [ext_resource type="PackedScene" path="res://UI/Table/ActionPromptBar.tscn" id="9_action"]
 [ext_resource type="PackedScene" path="res://UI/Table/ZoneBrowserDialog.tscn" id="10_zone"]
+[ext_resource type="PackedScene" path="res://UI/Table/PlayerBattlefieldPanel.tscn" id="11_bfpanel"]
 
 [node name="TableView" type="Control"]
 layout_mode = 3
@@ -111,7 +112,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(125, 0)
 layout_mode = 2
 
-[node name="BattlefieldRow" parent="MainHBox/CenterVBox/BoardSplit" instance=ExtResource("6_row")]
+[node name="PlayerBattlefieldPanel" parent="MainHBox/CenterVBox/BoardSplit" instance=ExtResource("11_bfpanel")]
 layout_mode = 2
 size_flags_horizontal = 3
 

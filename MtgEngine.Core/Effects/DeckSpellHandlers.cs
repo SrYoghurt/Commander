@@ -124,20 +124,20 @@ public static class DeckSpellHandlers
 
     public static void CullingRitualEffect(GameState state, StackItem item, List<GameEvent> events)
     {
-        var destroyed = InteractionEffectHandlers.DestroyAllMatching(state, d => !CardTypeHelper.IsLand(d) && d.ManaValue <= 2, events);
+        var destroyed = InteractionEffectHandlers.DestroyAllMatching(state, c => !CardFaceHelper.IsLand(c) && c.Definition.ManaValue <= 2, events);
         if (destroyed > 0) ResourceEffectHandlers.AddMana(state, item.ControllerId, ManaColor.Black, destroyed, events);
     }
 
     public static void TimeWipeEffect(GameState state, StackItem item, List<GameEvent> events)
     {
-        var ownCreatureId = state.Battlefield.FirstOrDefault(id => state.GetCard(id).ControllerId == item.ControllerId && CardTypeHelper.IsCreature(state.GetCard(id).Definition));
+        var ownCreatureId = state.Battlefield.FirstOrDefault(id => state.GetCard(id).ControllerId == item.ControllerId && CardFaceHelper.IsCreature(state.GetCard(id)));
         if (ownCreatureId != 0)
         {
             state.MoveCardZone(ownCreatureId, Zone.Hand);
             events.Add(new ZoneChangedEvent(ownCreatureId, Zone.Battlefield, Zone.Hand));
         }
 
-        InteractionEffectHandlers.DestroyAllMatching(state, CardTypeHelper.IsCreature, events);
+        InteractionEffectHandlers.DestroyAllMatching(state, CardFaceHelper.IsCreature, events);
     }
 
     public static void WorldsoulsRageEffect(GameState state, StackItem item, List<GameEvent> events)
@@ -191,7 +191,7 @@ public static class DeckSpellHandlers
         if (power == 0) return;
         foreach (var id in state.Battlefield.ToArray())
         {
-            if (id == source.InstanceId || !CardTypeHelper.IsCreature(state.GetCard(id).Definition)) continue;
+            if (id == source.InstanceId || !CardFaceHelper.IsCreature(state.GetCard(id))) continue;
             state.GetCard(id).DamageMarked += power;
             events.Add(new DamageDealtEvent(source.InstanceId, id, power, false, false));
         }
@@ -214,7 +214,7 @@ public static class DeckSpellHandlers
         {
             if (untapped >= maxCount) break;
             var card = state.GetCard(id);
-            if (card.ControllerId == controllerId && card.IsTapped && CardTypeHelper.IsLand(card.Definition))
+            if (card.ControllerId == controllerId && card.IsTapped && CardFaceHelper.IsLand(card))
             {
                 card.IsTapped = false;
                 untapped++;

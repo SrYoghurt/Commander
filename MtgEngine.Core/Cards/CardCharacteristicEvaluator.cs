@@ -17,7 +17,7 @@ public static class CardCharacteristicEvaluator
 
     public static int GetEffectivePower(CardInstance card)
     {
-        var basePower = ParseStat(card.Definition.BasePower);
+        var basePower = ParseStat(CardFaceHelper.GetBasePower(card));
         var plus = card.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0);
         var minus = card.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0);
         return basePower + plus - minus + card.UntilEndOfTurnPowerBonus;
@@ -25,14 +25,14 @@ public static class CardCharacteristicEvaluator
 
     public static int GetEffectiveToughness(CardInstance card)
     {
-        var baseToughness = ParseStat(card.Definition.BaseToughness);
+        var baseToughness = ParseStat(CardFaceHelper.GetBaseToughness(card));
         var plus = card.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0);
         var minus = card.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0);
         return baseToughness + plus - minus + card.UntilEndOfTurnToughnessBonus;
     }
 
     public static bool HasKeyword(CardInstance card, string keyword) =>
-        CardTypeHelper.HasKeyword(card.Definition, keyword)
+        CardFaceHelper.GetKeywords(card).Any(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase))
         || card.UntilEndOfTurnKeywords.Any(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase));
 
     public static bool HasKeyword(GameState state, CardInstance card, string keyword)
@@ -42,18 +42,34 @@ public static class CardCharacteristicEvaluator
             return true;
         }
 
-        return GetAttachmentKeywords(state, card).Any(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+        return GetAttachmentKeywords(state, card)
+            .Concat(GetControlledAuraGrantKeywords(state, card))
+            .Any(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase));
     }
 
     public static IReadOnlyList<string> GetEffectiveKeywords(GameState state, CardInstance card)
     {
-        var list = new List<string>(card.Definition.Keywords);
-        foreach (var kw in card.UntilEndOfTurnKeywords.Concat(GetAttachmentKeywords(state, card)))
+        var list = new List<string>(CardFaceHelper.GetKeywords(card));
+        foreach (var kw in card.UntilEndOfTurnKeywords.Concat(GetAttachmentKeywords(state, card)).Concat(GetControlledAuraGrantKeywords(state, card)))
         {
             AddUnique(list, kw);
         }
 
         return list;
+    }
+
+    private static IEnumerable<string> GetControlledAuraGrantKeywords(GameState state, CardInstance card)
+    {
+        if (card.CurrentZone != Zone.Battlefield || !CardFaceHelper.IsCreature(card)) yield break;
+        foreach (var permId in state.Battlefield)
+        {
+            var perm = state.GetCard(permId);
+            if (perm.ControllerId != card.ControllerId) continue;
+            if (perm.Definition.Name.Equals("Asceticism", StringComparison.OrdinalIgnoreCase)) yield return "Hexproof";
+            if (perm.Definition.Name.Equals("Berserkers' Onslaught", StringComparison.OrdinalIgnoreCase)
+                && state.Combat.AttackerToDefender.ContainsKey(card.InstanceId))
+                yield return "Double Strike";
+        }
     }
 
     private static IEnumerable<string> GetAttachmentKeywords(GameState state, CardInstance card)
@@ -75,6 +91,11 @@ public static class CardCharacteristicEvaluator
                 yield return "Shroud";
                 yield return "Haste";
             }
+            else if (attachment.Definition.Name.Equals("Basilisk Collar", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return "Deathtouch";
+                yield return "Lifelink";
+            }
         }
     }
 
@@ -83,12 +104,13 @@ public static class CardCharacteristicEvaluator
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(card);
 
-        if (card.CurrentZone != Zone.Battlefield || !CardTypeHelper.IsLand(card.Definition))
+        var baseSubtypes = CardFaceHelper.GetSubtypes(card);
+        if (card.CurrentZone != Zone.Battlefield || !CardFaceHelper.IsLand(card))
         {
-            return card.Definition.Subtypes;
+            return baseSubtypes;
         }
 
-        var subtypes = new List<string>(card.Definition.Subtypes);
+        var subtypes = new List<string>(baseSubtypes);
         foreach (var permanentId in state.Battlefield)
         {
             var grantor = state.GetCard(permanentId);
@@ -100,22 +122,24 @@ public static class CardCharacteristicEvaluator
 
     public static string GetEffectiveTypeLine(GameState state, CardInstance card)
     {
+        var baseTypeLine = CardFaceHelper.GetTypeLine(card);
+        var baseSubtypes = CardFaceHelper.GetSubtypes(card);
         var effectiveSubtypes = GetEffectiveSubtypes(state, card);
-        if (effectiveSubtypes.Count == card.Definition.Subtypes.Count)
+        if (effectiveSubtypes.Count == baseSubtypes.Count)
         {
-            return card.Definition.TypeLine;
+            return baseTypeLine;
         }
 
         var addedSubtypes = effectiveSubtypes
-            .Where(st => !card.Definition.Subtypes.Any(orig => orig.Equals(st, StringComparison.OrdinalIgnoreCase)))
+            .Where(st => !baseSubtypes.Any(orig => orig.Equals(st, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
         if (addedSubtypes.Length == 0)
         {
-            return card.Definition.TypeLine;
+            return baseTypeLine;
         }
 
-        var separator = card.Definition.TypeLine.Contains("—", StringComparison.Ordinal) ? " " : " — ";
-        return $"{card.Definition.TypeLine}{separator}{string.Join(" ", addedSubtypes)}";
+        var separator = baseTypeLine.Contains("—", StringComparison.Ordinal) ? " " : " — ";
+        return $"{baseTypeLine}{separator}{string.Join(" ", addedSubtypes)}";
     }
 
     private static void ApplyLandTypeGrantor(CardInstance grantor, int targetControllerId, List<string> subtypes)
