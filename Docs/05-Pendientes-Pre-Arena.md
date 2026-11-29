@@ -8,10 +8,10 @@ Lista de trabajo pendiente para completar la **Fase 3** y la **Fase 4** antes de
 - **Mazos cargados en `Data/decks/` (6):** `Korvold.txt`, `Kuja.txt`, `chunli.txt`, `lord_windgrace.txt`, `Bello The bard.txt`, `polilla.txt`.
 - **Motor y cliente 2D operativos:**
   - Lobby multijugador ENet (soporte para **2, 3 o 4 jugadores** y selector `2P`/`3P`/`4P` en Solo Test) + validación de mazos y caché Scryfall.
-  - Mesa 2D con Modo Árbitro, Undo, F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan) y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
+  - Mesa 2D con Modo Árbitro, Undo global del Host, **Undo de maná por jugador** (`UndoManaAction` / tecla `Z`), F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan) y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
   - Selector interactivo de **color de maná**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
   - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, tierras que entran giradas y evaluación continua de subtipos de tierra (*Urborg*, *Yavimaya*, *Dryad*, *Prismatic Omen*).
-- **Tests:** `83/83` pruebas aprobadas en `MtgEngine.Tests`.
+- **Tests:** `88/88` pruebas aprobadas en `MtgEngine.Tests`.
 
 ---
 

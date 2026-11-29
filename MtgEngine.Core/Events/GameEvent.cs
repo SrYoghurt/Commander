@@ -34,6 +34,7 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(PermanentSacrificedEvent), "permanent_sacrificed")]
 [JsonDerivedType(typeof(EquipmentAttachedEvent), "equipment_attached")]
 [JsonDerivedType(typeof(PermanentTransformedEvent), "permanent_transformed")]
+[JsonDerivedType(typeof(ManaUndoneEvent), "mana_undone")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -124,3 +125,5 @@ public sealed record EquipmentAttachedEvent(
 public sealed record PermanentTransformedEvent(
     int PermanentId,
     string NewName) : GameEvent;
+
+public sealed record ManaUndoneEvent(int PlayerId) : GameEvent;

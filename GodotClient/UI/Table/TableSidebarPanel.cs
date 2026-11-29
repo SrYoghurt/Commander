@@ -113,6 +113,7 @@ public partial class TableSidebarPanel : PanelContainer
         PermanentSacrificedEvent ps => $"Sacrificado: {ps.CardName} (J{ps.ControllerId + 1})",
         EquipmentAttachedEvent ea => $"Equipo #{ea.EquipmentId} anexado a #{ea.TargetCreatureId}",
         PermanentTransformedEvent pt => $"Transformado: {pt.NewName}",
+        ManaUndoneEvent mu => $"J{mu.PlayerId + 1} deshizo agregar maná",
         _ => ev.GetType().Name
     };
 

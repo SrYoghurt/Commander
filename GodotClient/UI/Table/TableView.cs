@@ -36,20 +36,19 @@ public partial class TableView : Control
 
     public event System.Action? ExitMatchRequested;
 
-    public override void _Ready()
-    {
-        _catalog = new DeckCatalogService(new LocalDataPaths());
-        BindNodes();
-        BindEvents(true);
-    }
+    public override void _Ready() { _catalog = new DeckCatalogService(new LocalDataPaths()); BindNodes(); BindEvents(true); }
 
     public override void _ExitTree() => BindEvents(false);
 
-    public void BindChannel(MatchRpcChannel channel, DeckCatalogService? catalog = null)
+    public override void _UnhandledKeyInput(InputEvent @event)
     {
-        _channel = channel;
-        if (catalog is not null) _catalog = catalog;
+        if (TableShortcutHandler.TryBuildAction(@event, IsVisibleInTree(), _state, GetViewport().GuiGetFocusOwner()) is not { } action) return;
+        _interaction.Prompts.Clear();
+        GetViewport().SetInputAsHandled();
+        SendAction(action);
     }
+
+    public void BindChannel(MatchRpcChannel channel, DeckCatalogService? catalog = null) { _channel = channel; if (catalog is not null) _catalog = catalog; }
 
     public void ApplyState(PlayerViewState state, IReadOnlyList<GameEvent> events)
     {

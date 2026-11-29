@@ -23,7 +23,7 @@ public sealed class GameEngine
     private readonly StackResolver _stackResolver;
     private readonly MulliganManager _mulliganManager;
     private readonly ActionValidator _validator = new();
-    private readonly List<GameState> _undoHistory = [];
+    private readonly UndoHistoryManager _undo = new();
     private GameState _state;
     private bool _matchStarted;
 
@@ -36,7 +36,7 @@ public sealed class GameEngine
     }
 
     public GameState State => _state;
-    public int UndoCount => _undoHistory.Count;
+    public int UndoCount => _undo.Count;
 
     public IReadOnlyList<GameEvent> StartMatch(
         bool enableMulligan = false,
@@ -56,14 +56,17 @@ public sealed class GameEngine
         return events;
     }
 
-    public bool CanExecuteAction(PlayerAction action) => _validator.Validate(_state, action) is null;
+    public bool CanExecuteAction(PlayerAction action) =>
+        _validator.Validate(_state, action) is null
+        && (action is not UndoManaAction undo || _undo.CanUndoMana(undo.PlayerId));
 
     public ActionExecutionResult ExecuteAction(PlayerAction action)
     {
         var validationError = _validator.Validate(_state, action);
         if (validationError is not null) return ActionExecutionResult.Fail(validationError);
+        if (action is UndoManaAction undoMana) return ExecuteUndoMana(undoMana.PlayerId);
 
-        PushUndoSnapshot();
+        _undo.Push(_state, action, MaxUndoSnapshots);
         var events = new List<GameEvent>();
         var scannedCount = 0;
         ApplyAction(action, events, ref scannedCount);
@@ -74,13 +77,8 @@ public sealed class GameEngine
 
     public bool UndoLastAction()
     {
-        if (_undoHistory.Count == 0)
-        {
-            return false;
-        }
-
-        _state = _undoHistory[^1];
-        _undoHistory.RemoveAt(_undoHistory.Count - 1);
+        if (!_undo.TryUndoAny(out var restored)) return false;
+        _state = restored;
         return true;
     }
 
@@ -238,12 +236,14 @@ public sealed class GameEngine
         }
     }
 
-    private void PushUndoSnapshot()
+    private ActionExecutionResult ExecuteUndoMana(int playerId)
     {
-        _undoHistory.Add(_state.Clone());
-        if (_undoHistory.Count > MaxUndoSnapshots)
+        if (!_undo.TryUndoMana(playerId, out var restored))
         {
-            _undoHistory.RemoveAt(0);
+            return ActionExecutionResult.Fail("No hay una acción de agregar maná reciente para deshacer.");
         }
+
+        _state = restored;
+        return ActionExecutionResult.Ok([new ManaUndoneEvent(playerId)]);
     }
 }

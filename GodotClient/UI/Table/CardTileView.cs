@@ -9,8 +9,9 @@ namespace GodotClient.UI.Table;
 /// <summary>
 /// Representación visual 2D compacta de una carta en mano, campo, pila o Command Zone.
 /// </summary>
-public partial class CardTileView : PanelContainer
+public partial class CardTileView : Control
 {
+    private PanelContainer _visualRoot = null!;
     private TextureRect _artTexture = null!;
     private Label _nameLabel = null!;
     private Label _badgeLabel = null!;
@@ -40,7 +41,7 @@ public partial class CardTileView : PanelContainer
         EnsureBound();
         _card = card;
         CustomMinimumSize = isCompact ? new Vector2(74, 102) : new Vector2(98, 136);
-        PivotOffset = CustomMinimumSize / 2f;
+        _visualRoot.PivotOffset = CustomMinimumSize / 2f;
         _artTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
         _nameLabel.Text = card.Name;
         _badgeLabel.Text = BuildBadgeText(card);
@@ -59,18 +60,18 @@ public partial class CardTileView : PanelContainer
 
         if (!CardTapAnimationTracker.ConsumeTransition(instanceId, isTapped))
         {
-            RotationDegrees = targetRot;
-            Scale = targetScale;
-            SelfModulate = targetModulate;
+            _visualRoot.RotationDegrees = targetRot;
+            _visualRoot.Scale = targetScale;
+            _visualRoot.SelfModulate = targetModulate;
             return;
         }
 
-        RotationDegrees = isTapped ? 0f : 90f;
-        Scale = isTapped ? Vector2.One : new Vector2(0.84f, 0.84f);
+        _visualRoot.RotationDegrees = isTapped ? 0f : 90f;
+        _visualRoot.Scale = isTapped ? Vector2.One : new Vector2(0.84f, 0.84f);
         _tapTween = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        _tapTween.TweenProperty(this, "rotation_degrees", targetRot, 0.22f);
-        _tapTween.TweenProperty(this, "scale", targetScale, 0.22f);
-        _tapTween.TweenProperty(this, "self_modulate", targetModulate, 0.22f);
+        _tapTween.TweenProperty(_visualRoot, "rotation_degrees", targetRot, 0.22f);
+        _tapTween.TweenProperty(_visualRoot, "scale", targetScale, 0.22f);
+        _tapTween.TweenProperty(_visualRoot, "self_modulate", targetModulate, 0.22f);
     }
 
     private void EnsureBound()
@@ -80,9 +81,10 @@ public partial class CardTileView : PanelContainer
             return;
         }
 
-        _artTexture = GetNode<TextureRect>("VBox/ArtTexture");
-        _nameLabel = GetNode<Label>("VBox/NameLabel");
-        _badgeLabel = GetNode<Label>("VBox/BadgeLabel");
+        _visualRoot = GetNode<PanelContainer>("CardPanel");
+        _artTexture = GetNode<TextureRect>("CardPanel/VBox/ArtTexture");
+        _nameLabel = GetNode<Label>("CardPanel/VBox/NameLabel");
+        _badgeLabel = GetNode<Label>("CardPanel/VBox/BadgeLabel");
         _nodesBound = true;
     }
 

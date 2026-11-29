@@ -2,30 +2,43 @@
 
 [ext_resource type="Script" path="res://UI/Table/CardTileView.cs" id="1_tile"]
 
-[node name="CardTileView" type="PanelContainer"]
+[node name="CardTileView" type="Control"]
 custom_minimum_size = Vector2(96, 134)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 script = ExtResource("1_tile")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="CardPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="CardPanel"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="ArtTexture" type="TextureRect" parent="VBox"]
+[node name="ArtTexture" type="TextureRect" parent="CardPanel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="VBox"]
+[node name="NameLabel" type="Label" parent="CardPanel/VBox"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_font_sizes/font_size = 11
 text = "Carta"
 clip_text = true
 
-[node name="BadgeLabel" type="Label" parent="VBox"]
+[node name="BadgeLabel" type="Label" parent="CardPanel/VBox"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_font_sizes/font_size = 10
 text = ""
 clip_text = true

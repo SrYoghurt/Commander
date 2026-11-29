@@ -27,11 +27,14 @@ namespace MtgEngine.Core.Actions;
 [JsonDerivedType(typeof(RefereeMoveCardZoneAction), "ref_move_zone")]
 [JsonDerivedType(typeof(TakeMulliganAction), "take_mulligan")]
 [JsonDerivedType(typeof(KeepOpeningHandAction), "keep_opening_hand")]
+[JsonDerivedType(typeof(UndoManaAction), "undo_mana")]
 public abstract record PlayerAction(int PlayerId);
 
 public sealed record PassPriorityAction(int PlayerId) : PlayerAction(PlayerId);
 
 public sealed record EndTurnAction(int PlayerId) : PlayerAction(PlayerId);
+
+public sealed record UndoManaAction(int PlayerId) : PlayerAction(PlayerId);
 
 public sealed record ConcedeAction(int PlayerId) : PlayerAction(PlayerId);
 

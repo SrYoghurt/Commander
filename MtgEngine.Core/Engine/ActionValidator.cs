@@ -69,6 +69,7 @@ public sealed class ActionValidator
         {
             PassPriorityAction => null,
             EndTurnAction => ValidateEndTurn(state, player),
+            UndoManaAction => null,
             PlayLandAction playLand => ValidatePlayLand(state, player, playLand),
             TapPermanentForManaAction tapMana => ValidateTapForMana(player, state, tapMana),
             CastSpellAction castSpell => ValidateCastSpell(state, player, castSpell),

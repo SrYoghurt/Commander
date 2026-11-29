@@ -34,6 +34,7 @@ La regla de diseño más importante de este proyecto es **desacoplar completamen
 Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado al motor:
 - `TakeMulliganAction(playerId)` y `KeepOpeningHandAction(playerId, bottomCardInstanceIds)`
 - `PassPriorityAction(playerId)` y `EndTurnAction(playerId)`
+- `UndoManaAction(playerId)` *(revierte la última acción consecutiva de agregar maná del jugador con prioridad)*
 - `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
 - `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped, playBackFace)`
 - `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
@@ -59,6 +60,7 @@ Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejempl
 - `DamageDealtEvent(sourceId, targetId, amount, isCombatDamage, isCommanderDamage)`
 - `LifeChangedEvent(playerId, oldLife, newLife)`
 - `ZoneChangedEvent(cardInstanceId, fromZone, toZone)`
+- `ManaUndoneEvent(playerId)`
 - `PlayerConcededEvent(playerId)`
 - `RefereeOverrideAppliedEvent(description)`
 
@@ -90,6 +92,7 @@ En partidas reales de Commander siempre ocurren errores de clic o interacciones 
 ### 4.1 Sistema de Snapshots (Undo / Deshacer)
 - Antes de ejecutar cada `PlayerAction` (o al inicio de cada cambio de prioridad relevante), el Host guarda un snapshot ligero en un historial (ej. los últimos 20 estados).
 - Si alguien gira mal una tierra o ataca por error, el Host puede presionar **"Deshacer última acción"** (con acuerdo por voz en Discord) y restaurar el estado para todos.
+- Adicionalmente, cualquier jugador con prioridad puede deshacer acciones consecutivas recientes de agregar maná mediante `UndoManaAction` (atajo `Z` en mesa) siempre que no haya ejecutado otra acción posterior.
 
 ### 4.2 Modo Árbitro (Overrides del Host)
 Un panel oculto bajo un botón de "Mesa / Árbitro" para que el Host pueda corregir manualmente en caso de emergencia:
