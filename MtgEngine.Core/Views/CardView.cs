@@ -5,6 +5,18 @@ using MtgEngine.Core.State;
 namespace MtgEngine.Core.Views;
 
 /// <summary>
+/// Proyección de una habilidad activada disponible sobre un permanente en mesa.
+/// </summary>
+public sealed record ActivatedAbilityView(
+    int AbilityIndex,
+    string Label,
+    TargetKind RequiredTargetKind,
+    bool RequiresManaColorChoice,
+    bool CanActivateNow,
+    int DiscardFromHandCount = 0,
+    bool DiscardLandOnly = false);
+
+/// <summary>
 /// Proyección visual segura de una carta visible para un jugador.
 /// </summary>
 public sealed record CardView
@@ -29,7 +41,11 @@ public sealed record CardView
     public IReadOnlyList<string> Keywords { get; init; } = [];
     public int? AttachedToId { get; init; }
     public IReadOnlyList<ManaColor> AvailableTapManaColors { get; init; } = [];
+    public IReadOnlyList<ActivatedAbilityView> AvailableAbilities { get; init; } = [];
+    public IReadOnlyList<ActivatedAbilityView> AvailableHandAbilities { get; init; } = [];
     public TargetKind RequiredTargetKind { get; init; }
+    public SpellAdditionalCostKind RequiredAdditionalCost { get; init; }
+    public bool HasOptionalPayLifeOnEnter { get; init; }
 }
 
 /// <summary>

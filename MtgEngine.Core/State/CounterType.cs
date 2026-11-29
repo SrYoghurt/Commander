@@ -12,5 +12,10 @@ public enum CounterType
     Charge,
     Experience,
     Shield,
-    Stun
+    Stun,
+    Oil,
+    Ice,
+    Fire,
+    Kick,
+    Finality
 }

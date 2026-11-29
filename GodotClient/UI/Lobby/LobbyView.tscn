@@ -172,7 +172,18 @@ theme_override_constants/separation = 8
 layout_mode = 2
 size_flags_horizontal = 3
 disabled = true
-text = "Iniciar Partida (4P)"
+text = "Iniciar Partida (2-4P)"
+
+[node name="SoloCountOption" type="OptionButton" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/StartMatchRow"]
+layout_mode = 2
+item_count = 3
+selected = 2
+popup/item_0/text = "2P"
+popup/item_0/id = 2
+popup/item_1/text = "3P"
+popup/item_1/id = 3
+popup/item_2/text = "4P"
+popup/item_2/id = 4
 
 [node name="SoloTestButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/StartMatchRow"]
 layout_mode = 2

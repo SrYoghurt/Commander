@@ -45,17 +45,17 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
 ### 1.4 `GameState`
 - `TurnNumber`, `ActivePlayerIndex`, `PriorityPlayerIndex`
 - `CurrentPhase`, `CurrentStep`
-- `Players[4]`
+- `Players[2..4]` (`MinPlayerCount = 2`, `MaxPlayerCount = 4`)
 - `Battlefield` (lista de permanentes activos)
 - `Stack` (pila LIFO de `StackItem`: hechizos o habilidades en espera de resolverse)
-- `ConsecutivePasses` (cuando llega a `4` en orden de prioridad, se resuelve el tope de la pila o se avanza al siguiente paso/fase)
+- `ConsecutivePasses` (cuando todos los jugadores vivos en orden de prioridad pasan sin agregar nada a la pila, se resuelve el tope o avanza al siguiente paso/fase)
 
 ---
 
 ## 2. Máquina de Turnos y Prioridad (APNAP)
 
 ### 2.1 Secuencia estándar de un turno
-1. **Beginning Phase:** `Untap` (sin prioridad) → `Upkeep` → `Draw` (en Commander 4P, el primer jugador **sí roba** en su turno 1).
+1. **Beginning Phase:** `Untap` (sin prioridad) → `Upkeep` → `Draw` (en mesas de **3–4 jugadores** según `CR 103.8c`, el jugador inicial **sí roba** en el Turno 1; en partidas de **2 jugadores** según `CR 103.8a`, el jugador inicial **salta el primer robo** en el Turno 1 pasando de `Upkeep` a `Main1`).
 2. **Precombat Main Phase (`Main1`)**
 3. **Combat Phase:**
    - `BeginningOfCombat`
@@ -65,6 +65,8 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
    - `EndOfCombat`
 4. **Postcombat Main Phase (`Main2`)**
 5. **Ending Phase:** `EndStep` → `Cleanup` (descartar a mano máxima de 7, limpiar daño marcado y efectos *"until end of turn"*).
+
+> **Ruling de tierras (Regla 305):** El jugador activo puede jugar **1 tierra por turno** (salvo efectos que otorguen drops adicionales) durante su **Main Phase 1 (`PrecombatMain`)** o su **Main Phase 2 (`PostcombatMain`)** con la pila vacía. El contador `LandsPlayedThisTurn` es compartido entre ambas Main Phases y se reinicia al comenzar el siguiente turno.
 
 ### 2.2 Prioridad y Orden APNAP
 - Cuando un efecto o jugador pasa prioridad, el turno de respuesta avanza en sentido horario: `ActivePlayer → Jugador+1 → Jugador+2 → Jugador+3`.

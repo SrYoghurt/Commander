@@ -53,6 +53,7 @@ public static class PlayerViewStateBuilder
             Stack = state.Stack.Select(item => BuildStackItemView(state, item)).ToArray(),
             AttackerToDefender = new Dictionary<int, int>(state.Combat.AttackerToDefender),
             BlockerToAttacker = new Dictionary<int, int>(state.Combat.BlockerToAttacker),
+            AttackersDeclared = state.Combat.AttackersDeclared,
             PendingCommanderReplacements = state.PendingCommanderReplacements
                 .Where(p => p.PlayerId == viewerPlayerId)
                 .ToArray(),
@@ -70,7 +71,7 @@ public static class PlayerViewStateBuilder
         LibraryCount = player.Library.Count,
         PoisonCounters = player.PoisonCounters,
         LandsPlayedThisTurn = player.LandsPlayedThisTurn,
-        MaxLandsPerTurn = player.MaxLandsPerTurn,
+        MaxLandsPerTurn = LandEntryRules.GetEffectiveMaxLandsPerTurn(state, player),
         AutoPassTurn = player.AutoPassTurn,
         MulligansTaken = player.MulligansTaken,
         HasKeptOpeningHand = player.HasKeptOpeningHand,
@@ -97,35 +98,67 @@ public static class PlayerViewStateBuilder
         return new StackItemView(
             item.StackItemId,
             item.SourceInstanceId,
-            card.Definition.Name,
+            item.DisplayLabel ?? card.Definition.Name,
             card.Definition.ImagePath,
             item.ControllerId,
             item.IsSpell,
             [.. item.TargetIds]);
     }
 
-    private static CardView BuildCardView(GameState state, CardInstance card) => new()
+    private static CardView BuildCardView(GameState state, CardInstance card)
     {
-        InstanceId = card.InstanceId,
-        Name = card.Definition.Name,
-        ManaCost = card.Definition.ManaCost,
-        TypeLine = CardCharacteristicEvaluator.GetEffectiveTypeLine(state, card),
-        OracleText = card.Definition.OracleText,
-        ImagePath = card.Definition.ImagePath,
-        OwnerId = card.OwnerId,
-        ControllerId = card.ControllerId,
-        CurrentZone = card.CurrentZone,
-        IsCommander = card.IsCommander,
-        IsToken = card.IsToken,
-        IsTapped = card.IsTapped,
-        HasSummoningSickness = card.HasSummoningSickness,
-        DamageMarked = card.DamageMarked,
-        EffectivePower = CardCharacteristicEvaluator.GetEffectivePower(card),
-        EffectiveToughness = CardCharacteristicEvaluator.GetEffectiveToughness(card),
-        Counters = new Dictionary<CounterType, int>(card.Counters),
-        Keywords = [.. card.Definition.Keywords],
-        AttachedToId = card.AttachedToId,
-        AvailableTapManaColors = ManaProductionRules.GetAvailableTapColors(state, card),
-        RequiredTargetKind = SpellEffectRegistry.GetTargetKind(card.Definition.Name)
-    };
+        var controller = state.GetPlayer(card.ControllerId);
+        var owner = state.GetPlayer(card.OwnerId);
+        var abilities = card.CurrentZone == Zone.Battlefield
+            ? ActivatedAbilityRegistry.GetAbilities(card.Definition)
+                .Select(a => new ActivatedAbilityView(
+                    a.Index,
+                    a.Label,
+                    a.TargetKind,
+                    a.RequiresManaColorChoice,
+                    AbilityValidator.CanActivateCosts(state, controller, card, a),
+                    a.DiscardFromHandCount,
+                    a.DiscardLandOnly))
+                .ToArray()
+            : [];
+        var handAbilities = card.CurrentZone == Zone.Hand
+            ? HandAbilityRegistry.GetAbilities(card.Definition)
+                .Select(a => new ActivatedAbilityView(
+                    a.Index,
+                    a.Label,
+                    a.TargetKind,
+                    a.RequiresManaColorChoice,
+                    AbilityValidator.CanActivateHandCosts(state, owner, card, a)))
+                .ToArray()
+            : [];
+
+        return new()
+        {
+            InstanceId = card.InstanceId,
+            Name = card.Definition.Name,
+            ManaCost = card.Definition.ManaCost,
+            TypeLine = CardCharacteristicEvaluator.GetEffectiveTypeLine(state, card),
+            OracleText = card.Definition.OracleText,
+            ImagePath = card.Definition.ImagePath,
+            OwnerId = card.OwnerId,
+            ControllerId = card.ControllerId,
+            CurrentZone = card.CurrentZone,
+            IsCommander = card.IsCommander,
+            IsToken = card.IsToken,
+            IsTapped = card.IsTapped,
+            HasSummoningSickness = card.HasSummoningSickness,
+            DamageMarked = card.DamageMarked,
+            EffectivePower = CardCharacteristicEvaluator.GetEffectivePower(card),
+            EffectiveToughness = CardCharacteristicEvaluator.GetEffectiveToughness(card),
+            Counters = new Dictionary<CounterType, int>(card.Counters),
+            Keywords = CardCharacteristicEvaluator.GetEffectiveKeywords(state, card),
+            AttachedToId = card.AttachedToId,
+            AvailableTapManaColors = ManaProductionRules.GetAvailableTapColors(state, card),
+            AvailableAbilities = abilities,
+            AvailableHandAbilities = handAbilities,
+            RequiredTargetKind = SpellEffectRegistry.GetTargetKind(card.Definition.Name),
+            RequiredAdditionalCost = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost ?? SpellAdditionalCostKind.None,
+            HasOptionalPayLifeOnEnter = LandEntryRules.IsShockland(card.Definition)
+        };
+    }
 }

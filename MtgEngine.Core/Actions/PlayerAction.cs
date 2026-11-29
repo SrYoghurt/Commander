@@ -10,10 +10,13 @@ namespace MtgEngine.Core.Actions;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 [JsonDerivedType(typeof(PassPriorityAction), "pass_priority")]
 [JsonDerivedType(typeof(EndTurnAction), "end_turn")]
+[JsonDerivedType(typeof(ConcedeAction), "concede")]
 [JsonDerivedType(typeof(ToggleAutoPassTurnAction), "toggle_autopass")]
 [JsonDerivedType(typeof(PlayLandAction), "play_land")]
 [JsonDerivedType(typeof(TapPermanentForManaAction), "tap_mana")]
 [JsonDerivedType(typeof(CastSpellAction), "cast_spell")]
+[JsonDerivedType(typeof(ActivateAbilityAction), "activate_ability")]
+[JsonDerivedType(typeof(ActivateHandAbilityAction), "activate_hand_ability")]
 [JsonDerivedType(typeof(DeclareAttackersAction), "declare_attackers")]
 [JsonDerivedType(typeof(DeclareBlockersAction), "declare_blockers")]
 [JsonDerivedType(typeof(ChooseCommanderZoneReplacementAction), "choose_commander_zone")]
@@ -30,9 +33,14 @@ public sealed record PassPriorityAction(int PlayerId) : PlayerAction(PlayerId);
 
 public sealed record EndTurnAction(int PlayerId) : PlayerAction(PlayerId);
 
+public sealed record ConcedeAction(int PlayerId) : PlayerAction(PlayerId);
+
 public sealed record ToggleAutoPassTurnAction(int PlayerId, bool Enabled) : PlayerAction(PlayerId);
 
-public sealed record PlayLandAction(int PlayerId, int CardInstanceId) : PlayerAction(PlayerId);
+public sealed record PlayLandAction(
+    int PlayerId,
+    int CardInstanceId,
+    bool PayLifeToEnterUntapped = false) : PlayerAction(PlayerId);
 
 public sealed record TapPermanentForManaAction(
     int PlayerId,
@@ -44,7 +52,22 @@ public sealed record CastSpellAction(
     int CardInstanceId,
     IReadOnlyList<int>? TargetIds = null,
     IReadOnlyList<int>? SelectedModes = null,
-    int XValue = 0) : PlayerAction(PlayerId);
+    int XValue = 0,
+    int? AdditionalCostCardId = null) : PlayerAction(PlayerId);
+
+public sealed record ActivateAbilityAction(
+    int PlayerId,
+    int PermanentId,
+    int AbilityIndex,
+    IReadOnlyList<int>? TargetIds = null,
+    ManaColor? ManaChoice = null,
+    IReadOnlyList<int>? CostCardIds = null) : PlayerAction(PlayerId);
+
+public sealed record ActivateHandAbilityAction(
+    int PlayerId,
+    int CardInstanceId,
+    int AbilityIndex,
+    IReadOnlyList<int>? TargetIds = null) : PlayerAction(PlayerId);
 
 public sealed record DeclareAttackersAction(
     int PlayerId,

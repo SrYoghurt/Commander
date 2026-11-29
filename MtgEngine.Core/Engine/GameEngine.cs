@@ -1,4 +1,6 @@
 using MtgEngine.Core.Actions;
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -15,6 +17,7 @@ public sealed class GameEngine
     private readonly PriorityManager _priority = new();
     private readonly CombatManager _combat = new();
     private readonly StateBasedActionProcessor _sba = new();
+    private readonly TriggerManager _triggers = new();
     private readonly RefereeActionHandler _referee = new();
     private readonly TurnMachine _turnMachine;
     private readonly StackResolver _stackResolver;
@@ -39,11 +42,7 @@ public sealed class GameEngine
         bool enableMulligan = false,
         IReadOnlyCollection<int>? autoKeepPlayerIds = null)
     {
-        if (_matchStarted)
-        {
-            return [];
-        }
-
+        if (_matchStarted) return [];
         _matchStarted = true;
         var events = new List<GameEvent>();
         if (enableMulligan)
@@ -53,25 +52,23 @@ public sealed class GameEngine
         }
 
         _turnMachine.StartTurn(_state, events);
+        _triggers.QueueTriggers(_state, events, 0);
         return events;
     }
 
-    public bool CanExecuteAction(PlayerAction action) =>
-        _validator.Validate(_state, action) is null;
+    public bool CanExecuteAction(PlayerAction action) => _validator.Validate(_state, action) is null;
 
     public ActionExecutionResult ExecuteAction(PlayerAction action)
     {
         var validationError = _validator.Validate(_state, action);
-        if (validationError is not null)
-        {
-            return ActionExecutionResult.Fail(validationError);
-        }
+        if (validationError is not null) return ActionExecutionResult.Fail(validationError);
 
         PushUndoSnapshot();
         var events = new List<GameEvent>();
-        ApplyAction(action, events);
-        _sba.Process(_state, events);
-        DrainAutoPassPriority(events);
+        var scannedCount = 0;
+        ApplyAction(action, events, ref scannedCount);
+        FlushSbaAndTriggers(events, ref scannedCount);
+        DrainAutoPassPriority(events, ref scannedCount);
         return ActionExecutionResult.Ok(events);
     }
 
@@ -87,7 +84,7 @@ public sealed class GameEngine
         return true;
     }
 
-    private void ApplyAction(PlayerAction action, List<GameEvent> events)
+    private void ApplyAction(PlayerAction action, List<GameEvent> events, ref int scannedCount)
     {
         if (_referee.IsRefereeAction(action))
         {
@@ -98,10 +95,13 @@ public sealed class GameEngine
         switch (action)
         {
             case PassPriorityAction:
-                AdvanceAfterPriorityPass(events);
+                AdvanceAfterPriorityPass(events, ref scannedCount);
                 break;
             case EndTurnAction endTurn:
-                ExecuteEndTurn(endTurn, events);
+                ExecuteEndTurn(endTurn, events, ref scannedCount);
+                break;
+            case ConcedeAction concede:
+                ConcedeActionHandler.Execute(_state, _priority, concede, events);
                 break;
             case ToggleAutoPassTurnAction toggle:
                 _state.GetPlayer(toggle.PlayerId).AutoPassTurn = toggle.Enabled;
@@ -115,6 +115,12 @@ public sealed class GameEngine
                 break;
             case CastSpellAction castSpell:
                 _stackResolver.PutSpellOnStack(_state, castSpell, events);
+                break;
+            case ActivateAbilityAction activateAbility:
+                _stackResolver.PutAbilityOnStack(_state, activateAbility, events);
+                break;
+            case ActivateHandAbilityAction handAbility:
+                _stackResolver.PutHandAbilityOnStack(_state, handAbility, events);
                 break;
             case DeclareAttackersAction attackers:
                 _combat.DeclareAttackers(_state, attackers, events);
@@ -134,12 +140,12 @@ public sealed class GameEngine
         }
     }
 
-    private void ExecuteEndTurn(EndTurnAction action, List<GameEvent> events)
+    private void ExecuteEndTurn(EndTurnAction action, List<GameEvent> events, ref int scannedCount)
     {
         var player = _state.GetPlayer(action.PlayerId);
         player.AutoPassTurn = true;
         events.Add(new AutoPassToggledEvent(player.PlayerId, true));
-        AdvanceAfterPriorityPass(events);
+        AdvanceAfterPriorityPass(events, ref scannedCount);
     }
 
     private void ExecutePlayLand(PlayLandAction action, List<GameEvent> events)
@@ -147,42 +153,44 @@ public sealed class GameEngine
         var player = _state.GetPlayer(action.PlayerId);
         var card = _state.GetCard(action.CardInstanceId);
         player.LandsPlayedThisTurn++;
+        if (action.PayLifeToEnterUntapped)
+        {
+            ResourceEffectHandlers.AdjustLife(player, -LandEntryRules.ShocklandLifeCost, events);
+        }
+
         _state.MoveCardZone(card.InstanceId, Zone.Battlefield);
         card.ControllerId = player.PlayerId;
-        card.IsTapped = EntersTappedUnconditionally(card.Definition.OracleText);
+        card.IsTapped = LandEntryRules.ShouldEnterTapped(_state, player, card.Definition, action.PayLifeToEnterUntapped);
+        PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card);
         _state.ConsecutivePasses = 0;
 
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Hand, Zone.Battlefield));
         events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
     }
 
-    private static bool EntersTappedUnconditionally(string oracleText)
-    {
-        if (string.IsNullOrWhiteSpace(oracleText))
-        {
-            return false;
-        }
-
-        return oracleText
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Any(line => line.Trim().Equals("This land enters tapped.", StringComparison.OrdinalIgnoreCase));
-    }
-
     private void ExecuteTapForMana(TapPermanentForManaAction action, List<GameEvent> events)
     {
         var card = _state.GetCard(action.PermanentId);
         var player = _state.GetPlayer(action.PlayerId);
-        var amount = ManaProductionRules.GetTapManaAmount(_state, card, action.ManaChoice);
+        var bundle = ManaProductionRules.GetTapManaBundle(_state, card, action.ManaChoice);
+        var selfDamage = ManaProductionRules.GetTapSelfDamage(card.Definition, action.ManaChoice);
 
         card.IsTapped = true;
-        player.ManaPool.Add(action.ManaChoice, amount);
         _state.ConsecutivePasses = 0;
-
         events.Add(new PermanentTappedEvent(card.InstanceId, true));
-        events.Add(new ManaAddedEvent(player.PlayerId, action.ManaChoice, amount));
+
+        foreach (var (color, amount) in bundle)
+        {
+            player.ManaPool.Add(color, amount);
+            events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
+        }
+
+        if (selfDamage <= 0) return;
+        ResourceEffectHandlers.AdjustLife(player, -selfDamage, events);
+        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, selfDamage, false, false));
     }
 
-    private void AdvanceAfterPriorityPass(List<GameEvent> events)
+    private void AdvanceAfterPriorityPass(List<GameEvent> events, ref int scannedCount)
     {
         _priority.PassPriorityClockwise(_state, events);
         if (!_priority.AllAlivePlayersPassed(_state))
@@ -193,13 +201,23 @@ public sealed class GameEngine
         if (_state.Stack.Count > 0)
         {
             _stackResolver.ResolveTopOfStack(_state, events);
-            return;
+        }
+        else
+        {
+            _turnMachine.AdvanceStep(_state, events);
         }
 
-        _turnMachine.AdvanceStep(_state, events);
+        FlushSbaAndTriggers(events, ref scannedCount);
     }
 
-    private void DrainAutoPassPriority(List<GameEvent> events)
+    private void FlushSbaAndTriggers(List<GameEvent> events, ref int scannedCount)
+    {
+        _sba.Process(_state, events);
+        _triggers.QueueTriggers(_state, events, scannedCount);
+        scannedCount = events.Count;
+    }
+
+    private void DrainAutoPassPriority(List<GameEvent> events, ref int scannedCount)
     {
         const int maxIterations = 64;
         for (var step = 0; step < maxIterations; step++)
@@ -215,7 +233,7 @@ public sealed class GameEngine
                 return;
             }
 
-            AdvanceAfterPriorityPass(events);
+            AdvanceAfterPriorityPass(events, ref scannedCount);
         }
     }
 

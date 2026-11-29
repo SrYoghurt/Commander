@@ -29,23 +29,33 @@ public static class ManaPaymentSolver
     /// <summary>
     /// Consulta pura (sin efectos secundarios) si el pool alcanza para pagar el coste.
     /// </summary>
-    public static bool CanPay(ManaPool pool, ManaCost cost, int additionalGenericTax = 0, int xValue = 0)
+    public static bool CanPay(
+        ManaPool pool,
+        ManaCost cost,
+        int additionalGenericTax = 0,
+        int xValue = 0,
+        int genericReduction = 0)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(cost);
-        return TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue) is not null;
+        return TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction) is not null;
     }
 
     /// <summary>
     /// Intenta descontar de forma atómica el coste desde el pool.
     /// Si no alcanza, deja el pool intacto.
     /// </summary>
-    public static bool TryPay(ManaPool pool, ManaCost cost, int additionalGenericTax = 0, int xValue = 0)
+    public static bool TryPay(
+        ManaPool pool,
+        ManaCost cost,
+        int additionalGenericTax = 0,
+        int xValue = 0,
+        int genericReduction = 0)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(cost);
 
-        var remaining = TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue);
+        var remaining = TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction);
         if (remaining is null)
         {
             return false;
@@ -55,9 +65,14 @@ public static class ManaPaymentSolver
         return true;
     }
 
-    private static ManaPool? TryBuildRemainingPool(ManaPool pool, ManaCost cost, int additionalGenericTax, int xValue)
+    private static ManaPool? TryBuildRemainingPool(
+        ManaPool pool,
+        ManaCost cost,
+        int additionalGenericTax,
+        int xValue,
+        int genericReduction)
     {
-        if (additionalGenericTax < 0 || xValue < 0)
+        if (additionalGenericTax < 0 || xValue < 0 || genericReduction < 0)
         {
             return null;
         }
@@ -73,7 +88,7 @@ public static class ManaPaymentSolver
             return null;
         }
 
-        var totalGeneric = cost.Generic + additionalGenericTax + (cost.XCount * xValue);
+        var totalGeneric = Math.Max(0, cost.Generic + additionalGenericTax + (cost.XCount * xValue) - genericReduction);
         return TrySpendGeneric(working, totalGeneric) ? working : null;
     }
 

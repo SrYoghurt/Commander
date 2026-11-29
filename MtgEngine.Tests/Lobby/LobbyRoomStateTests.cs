@@ -85,6 +85,36 @@ public sealed class LobbyRoomStateTests
     }
 
     [Fact]
+    public void CanStartMatch_ShouldAllowTwoThreeOrFourReadyPlayersAndRejectOne()
+    {
+        var room = new LobbyRoomState();
+        AddReadyPlayer(room, 1, isHost: true);
+        Assert.False(room.CanStartMatch());
+
+        AddReadyPlayer(room, 2, isHost: false);
+        Assert.True(room.CanStartMatch());
+
+        AddReadyPlayer(room, 3, isHost: false);
+        Assert.True(room.CanStartMatch());
+
+        AddReadyPlayer(room, 4, isHost: false);
+        Assert.True(room.CanStartMatch());
+    }
+
+    private static void AddReadyPlayer(LobbyRoomState room, int peerId, bool isHost)
+    {
+        room.TryAddPlayer(peerId, $"P{peerId}", isHost);
+        room.TryUpdateSelection(peerId, new LobbyDeckSelection(
+            $"Jugador {peerId}",
+            $"Deck{peerId}.txt",
+            [$"Cmdr {peerId}"],
+            [$"images/cmdr{peerId}.jpg"],
+            100,
+            CardsReady: true));
+        room.TrySetReady(peerId, true);
+    }
+
+    [Fact]
     public void LobbyJsonSerializer_ShouldRoundTripPlayersAndSelection()
     {
         var selection = new LobbyDeckSelection(

@@ -5,6 +5,7 @@ namespace MtgEngine.Core.Lobby;
 /// </summary>
 public sealed class LobbyRoomState
 {
+    public const int MinPlayers = 2;
     public const int MaxPlayers = 4;
 
     private readonly Dictionary<long, LobbyPlayerInfo> _playersByPeer = new();
@@ -20,17 +21,17 @@ public sealed class LobbyRoomState
     }
 
     /// <summary>
+    /// Indica si la sala tiene entre 2 y 4 jugadores y todos tienen mazo válido y estado listo.
+    /// </summary>
+    public bool CanStartMatch() =>
+        _playersByPeer.Count is >= MinPlayers and <= MaxPlayers
+        && _playersByPeer.Values.All(player => player.CardsReady && player.IsReadyToPlay);
+
+    /// <summary>
     /// Indica si la sala alcanzó los 4 jugadores y todos tienen mazo válido y estado listo.
     /// </summary>
-    public bool CanStartFourPlayerMatch()
-    {
-        if (_playersByPeer.Count != MaxPlayers)
-        {
-            return false;
-        }
-
-        return _playersByPeer.Values.All(player => player.CardsReady && player.IsReadyToPlay);
-    }
+    public bool CanStartFourPlayerMatch() =>
+        _playersByPeer.Count == MaxPlayers && CanStartMatch();
 
     /// <summary>
     /// Agrega o actualiza un jugador en el primer asiento libre (0..3). Retorna false si la sala está llena.

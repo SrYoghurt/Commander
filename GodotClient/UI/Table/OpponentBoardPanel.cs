@@ -18,11 +18,13 @@ public partial class OpponentBoardPanel : PanelContainer
     private Label _nameLabel = null!;
     private Label _lifeLabel = null!;
     private Label _statsLabel = null!;
+    private Button _graveyardButton = null!;
     private Button _inspectButton = null!;
     private HBoxContainer _cardsRow = null!;
     private PlayerPublicView? _player;
 
     public event Action<PlayerPublicView>? InspectRequested;
+    public event Action<PlayerPublicView>? GraveyardRequested;
     public event Action<CardView>? CardHovered;
     public event Action<CardView>? CardClicked;
 
@@ -31,13 +33,16 @@ public partial class OpponentBoardPanel : PanelContainer
         _nameLabel = GetNode<Label>("Margin/VBox/HeaderRow/NameLabel");
         _lifeLabel = GetNode<Label>("Margin/VBox/HeaderRow/LifeLabel");
         _statsLabel = GetNode<Label>("Margin/VBox/StatsLabel");
+        _graveyardButton = GetNode<Button>("Margin/VBox/HeaderRow/GraveyardButton");
         _inspectButton = GetNode<Button>("Margin/VBox/HeaderRow/InspectButton");
         _cardsRow = GetNode<HBoxContainer>("Margin/VBox/BoardScroll/CardsRow");
+        _graveyardButton.Pressed += OnGraveyardPressed;
         _inspectButton.Pressed += OnInspectPressed;
     }
 
     public override void _ExitTree()
     {
+        _graveyardButton.Pressed -= OnGraveyardPressed;
         _inspectButton.Pressed -= OnInspectPressed;
         ClearTiles();
     }
@@ -52,6 +57,7 @@ public partial class OpponentBoardPanel : PanelContainer
         var tags = BuildPlayerTags(player, state);
         _nameLabel.Text = $"{player.Name}{tags}";
         _lifeLabel.Text = player.HasLost ? "DERROTADO" : $"{player.Life} HP";
+        _graveyardButton.Text = $"Cem ({player.Graveyard.Count})";
         _statsLabel.Text = $"Mano: {player.HandCount} | Bib: {player.LibraryCount} | Cem: {player.Graveyard.Count} | Ven: {player.PoisonCounters}";
 
         SelfModulate = state.PriorityPlayerId == player.PlayerId
@@ -105,6 +111,11 @@ public partial class OpponentBoardPanel : PanelContainer
         var active = state.ActivePlayerId == player.PlayerId ? " [ACT]" : string.Empty;
         var prio = state.PriorityPlayerId == player.PlayerId ? " [PRIO]" : string.Empty;
         return $"{active}{prio}";
+    }
+
+    private void OnGraveyardPressed()
+    {
+        if (_player is not null) GraveyardRequested?.Invoke(_player);
     }
 
     private void OnInspectPressed()

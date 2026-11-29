@@ -105,6 +105,39 @@ public sealed class MatchHostCoordinatorTests
         Assert.False(view.Players[0].AutoPassTurn);
     }
 
+    [Fact]
+    public void ConcedeRestartAndEndSession_ShouldWorkAcrossFourPlayerMatch()
+    {
+        var (setups, catalog) = CreateFourPeerSetups();
+        var coordinator = new MatchHostCoordinator();
+        coordinator.StartMatch(setups, catalog, new Random(3), enableMulligan: true);
+
+        // Peer 20 (Jugador 1) puede conceder incluso durante fase de Mulligan
+        var concedeJson = MatchJsonSerializer.SerializeAction(new ConcedeAction(1));
+        var concedeResult = coordinator.ProcessPeerAction(20, concedeJson);
+        Assert.True(concedeResult.IsSuccess, concedeResult.ErrorReason);
+
+        var hostView = MatchJsonSerializer.DeserializeViewState(concedeResult.PeerPayloads[1].ViewJson)!;
+        Assert.True(hostView.Players[1].HasLost);
+        Assert.Contains(
+            MatchJsonSerializer.DeserializeEvents(concedeResult.PeerPayloads[1].EventsJson),
+            e => e is PlayerLostEvent { PlayerId: 1 });
+
+        // Solo el Host (Peer 1) puede reiniciar la partida
+        Assert.False(coordinator.RestartMatch(20).IsSuccess);
+        var restartResult = coordinator.RestartMatch(1, new Random(4));
+        Assert.True(restartResult.IsSuccess, restartResult.ErrorReason);
+
+        var restartedView = MatchJsonSerializer.DeserializeViewState(restartResult.PeerPayloads[1].ViewJson)!;
+        Assert.False(restartedView.Players[1].HasLost);
+        Assert.True(restartedView.IsInMulliganPhase);
+        Assert.Equal(1, restartedView.TurnNumber);
+
+        // EndSession cierra la partida activa
+        coordinator.EndSession();
+        Assert.False(coordinator.IsActive);
+    }
+
     private static (IReadOnlyList<(long PeerId, string Name, DeckList Deck)> Setups, CardCatalog Catalog) CreateFourPeerSetups()
     {
         var cmdr = Def("cmdr", "Korvold", "Creature", ["Legendary"]);

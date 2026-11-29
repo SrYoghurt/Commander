@@ -61,6 +61,78 @@ public static partial class ManaProductionRules
         return GetTapManaAmount(card.Definition, effectiveSubtypes, choice);
     }
 
+    public static IReadOnlyList<(ManaColor Color, int Amount)> GetTapManaBundle(
+        GameState state,
+        CardInstance card,
+        ManaColor choice)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(card);
+        if (!string.IsNullOrWhiteSpace(card.Definition.OracleText))
+        {
+            foreach (Match match in TapAddRegex().Matches(card.Definition.OracleText))
+            {
+                var clause = match.Groups[1].Value;
+                if (clause.Contains(" or ", StringComparison.OrdinalIgnoreCase)
+                    || clause.Contains("any color", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var symbols = ManaSymbolRegex().Matches(clause);
+                if (symbols.Count > 1 && symbols.Any(m => MapSymbol(m.Groups[1].Value) == choice))
+                {
+                    return symbols
+                        .Select(m => MapSymbol(m.Groups[1].Value))
+                        .Where(c => c.HasValue)
+                        .GroupBy(c => c!.Value)
+                        .Select(g => (g.Key, g.Count()))
+                        .ToArray();
+                }
+            }
+        }
+
+        var single = GetTapManaAmount(state, card, choice);
+        return single > 0 ? [(choice, single)] : [];
+    }
+
+    public static int GetTapSelfDamage(CardDefinition definition, ManaColor choice)
+    {
+        if (string.IsNullOrWhiteSpace(definition.OracleText))
+        {
+            return 0;
+        }
+
+        if (definition.OracleText.Contains("This land deals 2 damage to you.", StringComparison.OrdinalIgnoreCase))
+        {
+            return 2;
+        }
+
+        if (definition.Name.Equals("City of Brass", StringComparison.OrdinalIgnoreCase))
+        {
+            return 1;
+        }
+
+        if (choice != ManaColor.Colorless
+            && definition.OracleText.Contains("This land deals 1 damage to you.", StringComparison.OrdinalIgnoreCase))
+        {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    private static ManaColor? MapSymbol(string symbol) => symbol.ToUpperInvariant() switch
+    {
+        "W" => ManaColor.White,
+        "U" => ManaColor.Blue,
+        "B" => ManaColor.Black,
+        "R" => ManaColor.Red,
+        "G" => ManaColor.Green,
+        "C" => ManaColor.Colorless,
+        _ => null
+    };
+
     private static int GetTapManaAmount(
         CardDefinition definition,
         IReadOnlyList<string> effectiveSubtypes,

@@ -97,3 +97,22 @@ text = "+3/3"
 [node name="UndoButton" type="Button" parent="Margin/VBox/RefereeBox"]
 layout_mode = 2
 text = "Deshacer última acción (Undo)"
+
+[node name="MatchControlsRow" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ConcedeButton" type="Button" parent="Margin/VBox/MatchControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Conceder"
+
+[node name="RestartButton" type="Button" parent="Margin/VBox/MatchControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reiniciar"
+
+[node name="ExitButton" type="Button" parent="Margin/VBox/MatchControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Salir"

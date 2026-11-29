@@ -27,6 +27,9 @@ public sealed class MatchHostCoordinator
     private readonly Dictionary<long, int> _peerToPlayerId = [];
     private readonly HashSet<int> _botSeats = [];
     private GameEngine? _engine;
+    private IReadOnlyList<(long PeerId, string PlayerName, DeckList Deck)>? _lastSeatSetups;
+    private CardCatalog? _lastCatalog;
+    private bool _lastEnableMulligan;
 
     public bool IsActive => _engine is not null;
     public bool HasBotSeats => _botSeats.Count > 0;
@@ -40,6 +43,9 @@ public sealed class MatchHostCoordinator
         ArgumentNullException.ThrowIfNull(seatSetups);
         ArgumentNullException.ThrowIfNull(catalog);
 
+        _lastSeatSetups = seatSetups.ToArray();
+        _lastCatalog = catalog;
+        _lastEnableMulligan = enableMulligan;
         _peerToPlayerId.Clear();
         _botSeats.Clear();
         var setups = new List<PlayerDeckSetup>(seatSetups.Count);
@@ -115,6 +121,27 @@ public sealed class MatchHostCoordinator
 
         var events = new GameEvent[] { new RefereeOverrideAppliedEvent("Host deshizo la última acción (Undo).") };
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
+    }
+
+    public HostDispatchResult RestartMatch(long senderPeerId, Random? rng = null)
+    {
+        if (senderPeerId != 1 || _lastSeatSetups is null || _lastCatalog is null)
+        {
+            return HostDispatchResult.Fail("Solo el Host puede reiniciar una partida iniciada.");
+        }
+
+        var result = StartMatch(_lastSeatSetups, _lastCatalog, rng, _lastEnableMulligan);
+        if (!result.IsSuccess) return result;
+
+        var notice = new GameEvent[] { new RefereeOverrideAppliedEvent("La partida fue reiniciada por el Host.") };
+        return new HostDispatchResult(true, null, BuildPeerPayloads(notice));
+    }
+
+    public void EndSession()
+    {
+        _engine = null;
+        _peerToPlayerId.Clear();
+        _botSeats.Clear();
     }
 
     public HostDispatchResult AdvanceBotPriority(long senderPeerId)

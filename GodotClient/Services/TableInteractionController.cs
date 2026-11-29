@@ -27,21 +27,11 @@ public sealed class TableInteractionController
     public bool TryHandleLocalCardClick(PlayerViewState state, CardView card, out PlayerAction? action)
     {
         action = null;
-        if (Mulligan.TryHandleLocalClick(state, card))
-        {
-            return true;
-        }
-
-        if (Combat.TryHandleLocalClick(state, card))
-        {
-            return true;
-        }
-
-        if (Prompts.TryResolveCardClick(state, card, out action))
-        {
-            return true;
-        }
-
+        if (Mulligan.TryHandleLocalClick(state, card)) return true;
+        if ((Prompts.PendingSpellTarget is not null || Prompts.PendingAbilityTarget is not null)
+            && Prompts.TryResolveCardClick(state, card, out action)) return true;
+        if (Combat.TryHandleLocalClick(state, card)) return true;
+        if (Prompts.TryResolveCardClick(state, card, out action)) return true;
         action = TableCardActionResolver.ResolveCardClick(state, card);
         return false;
     }
@@ -54,6 +44,7 @@ public sealed class TableInteractionController
             return true;
         }
 
-        return Prompts.PendingSpellTarget is not null && Prompts.TryResolveCardClick(state, card, out action);
+        return (Prompts.PendingSpellTarget is not null || Prompts.PendingAbilityTarget is not null)
+            && Prompts.TryResolveCardClick(state, card, out action);
     }
 }

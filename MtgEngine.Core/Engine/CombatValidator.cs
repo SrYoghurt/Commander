@@ -67,7 +67,7 @@ public sealed class CombatValidator
             return $"La carta {attacker.Definition.Name} no puede atacar.";
         }
 
-        if (attacker.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(attacker, "Haste"))
+        if (attacker.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, attacker, "Haste"))
         {
             return $"{attacker.Definition.Name} tiene mareo de invocación.";
         }
@@ -102,9 +102,9 @@ public sealed class CombatValidator
         }
 
         var attacker = state.GetCard(attackerId);
-        var needsFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(attacker, "Flying");
-        var hasFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(blocker, "Flying")
-            || CardCharacteristicEvaluator.HasKeyword(blocker, "Reach");
+        var needsFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Flying");
+        var hasFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(state, blocker, "Flying")
+            || CardCharacteristicEvaluator.HasKeyword(state, blocker, "Reach");
         return needsFlyingOrReach && !hasFlyingOrReach
             ? $"{blocker.Definition.Name} no puede bloquear a {attacker.Definition.Name} (Flying)."
             : null;
@@ -115,7 +115,7 @@ public sealed class CombatValidator
         foreach (var group in blockerToAttacker.GroupBy(kvp => kvp.Value))
         {
             var attacker = state.GetCard(group.Key);
-            if (CardCharacteristicEvaluator.HasKeyword(attacker, "Menace") && group.Count() == 1)
+            if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Menace") && group.Count() == 1)
             {
                 return $"{attacker.Definition.Name} tiene Menace y requiere al menos 2 bloqueadores.";
             }

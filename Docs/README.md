@@ -37,3 +37,7 @@ Documentación de arquitectura, configuración de entorno y hoja de ruta para de
    Estructuras de estado (`GameState`, `PlayerState`, `CardInstance`), máquina de turnos/fases, prioridad APNAP, atajos de velocidad (F6) e implementación incremental de cartas con Scryfall.
 4. **[04 — Roadmap y Milestones](./04-Roadmap-y-Milestones.md)**  
    Plan de desarrollo en 5 fases con checklists, criterios de finalización por hito y guía de transición visual de 2D (MTGO) a 3D (MTG Arena).
+5. **[05 — Pendientes Pre-Arena](./05-Pendientes-Pre-Arena.md)**  
+   Checklist detallado de las funcionalidades pendientes de Fase 3 y Fase 4 antes de iniciar la migración visual 3D (Fase 5).
+6. **[06 — Guía de Reglas Oficiales de MTG para Implementar Cartas](./06-Guia-Reglas-MTG-y-Cartas.md)**  
+   Mapa práctico entre las *Comprehensive Rules* oficiales ([`MagicCompRules.txt`](./reference/MagicCompRules.txt)) y los módulos de `MtgEngine.Core`.

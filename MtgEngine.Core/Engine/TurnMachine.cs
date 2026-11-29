@@ -68,7 +68,13 @@ public sealed class TurnMachine
             return;
         }
 
-        var (nextPhase, nextStep) = StepOrder[currentIndex + 1];
+        var nextIndex = currentIndex + 1;
+        if (state.TurnNumber == 1 && state.Players.Count == 2 && StepOrder[nextIndex].Step == TurnStep.Draw)
+        {
+            nextIndex++;
+        }
+
+        var (nextPhase, nextStep) = StepOrder[nextIndex];
         AdvanceToStep(state, nextPhase, nextStep, events);
     }
 
@@ -102,6 +108,8 @@ public sealed class TurnMachine
             }
 
             card.HasSummoningSickness = false;
+            card.HasActivatedLoyaltyAbilityThisTurn = false;
+            card.HasActivatedOncePerTurnAbility = false;
             if (!card.IsTapped)
             {
                 continue;
@@ -120,7 +128,12 @@ public sealed class TurnMachine
 
         foreach (var permanentId in state.Battlefield)
         {
-            state.GetCard(permanentId).DamageMarked = 0;
+            var perm = state.GetCard(permanentId);
+            perm.DamageMarked = 0;
+            perm.ExileIfDiesThisTurn = false;
+            perm.UntilEndOfTurnPowerBonus = 0;
+            perm.UntilEndOfTurnToughnessBonus = 0;
+            perm.UntilEndOfTurnKeywords.Clear();
         }
 
         EmptyAllManaPools(state);
@@ -148,7 +161,12 @@ public sealed class TurnMachine
         activePlayer.LandsPlayedThisTurn = 0;
         foreach (var player in state.Players)
         {
+            player.BonusLandsThisTurn = 0;
             player.AutoPassTurn = false;
+            player.LostLifeThisTurn = false;
+            player.PermanentLeftBattlefieldThisTurn = false;
+            player.SpellsCastThisTurn = 0;
+            player.InstantSorceryCastThisTurn = 0;
         }
     }
 

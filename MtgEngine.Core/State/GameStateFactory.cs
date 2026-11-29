@@ -8,7 +8,7 @@ namespace MtgEngine.Core.State;
 public sealed record PlayerDeckSetup(string PlayerName, DeckList Deck);
 
 /// <summary>
-/// Construye un <see cref="GameState"/> inicial de 4 jugadores a partir de sus mazos y el catálogo.
+/// Construye un <see cref="GameState"/> inicial de 2 a 4 jugadores a partir de sus mazos y el catálogo.
 /// </summary>
 public static class GameStateFactory
 {
@@ -22,9 +22,9 @@ public static class GameStateFactory
     {
         ArgumentNullException.ThrowIfNull(setups);
         ArgumentNullException.ThrowIfNull(catalog);
-        if (setups.Count != GameState.StandardPlayerCount)
+        if (setups.Count is < GameState.MinPlayerCount or > GameState.MaxPlayerCount)
         {
-            throw new ArgumentException($"Se requieren exactamente {GameState.StandardPlayerCount} mazos.", nameof(setups));
+            throw new ArgumentException($"Se requieren entre {GameState.MinPlayerCount} y {GameState.MaxPlayerCount} mazos.", nameof(setups));
         }
 
         var players = setups.Select((s, index) => new PlayerState(index, s.PlayerName)).ToList();

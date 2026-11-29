@@ -9,7 +9,11 @@ public sealed record StackItem
     public required int SourceInstanceId { get; init; }
     public required int ControllerId { get; init; }
     public bool IsSpell { get; init; } = true;
+    public bool IsHandAbility { get; init; }
     public int? AbilityIndex { get; init; }
+    public string? TriggerKey { get; init; }
+    public string? DisplayLabel { get; init; }
+    public int TriggerValue { get; init; }
     public IReadOnlyList<int> TargetIds { get; init; } = [];
     public IReadOnlyList<int> SelectedModes { get; init; } = [];
     public int XValue { get; init; }

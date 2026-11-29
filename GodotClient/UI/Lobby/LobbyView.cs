@@ -28,14 +28,28 @@ public partial class LobbyView : Control
     private Label _localValidationLabel = null!;
     private Button _readyButton = null!;
     private Button _startMatchButton = null!;
+    private OptionButton _soloCountOption = null!;
     private Button _soloTestButton = null!;
     private Label _roomCountLabel = null!;
     private Label _statusLabel = null!;
     private LobbyDeckSelection _currentSelection = new("Jugador", string.Empty, [], [], 0, false);
 
-    public event Action<bool, IReadOnlyList<LobbyPlayerInfo>, DeckCatalogService>? StartMatchRequested;
+    public event Action<bool, int, IReadOnlyList<LobbyPlayerInfo>, DeckCatalogService>? StartMatchRequested;
 
     public DeckCatalogService CatalogService => _catalogService;
+
+    public void ReturnFromMatch()
+    {
+        if (_network.IsSessionActive && !_network.IsHost)
+        {
+            _network.Disconnect();
+        }
+        else if (_network.IsSessionActive)
+        {
+            _network.SetReady(false);
+            _readyButton.SetPressedNoSignal(false);
+        }
+    }
 
     public override void _Ready()
     {
@@ -64,6 +78,7 @@ public partial class LobbyView : Control
         _localValidationLabel = GetNode<Label>($"{sb}/PreviewRow/LocalValidationLabel");
         _readyButton = GetNode<Button>($"{sb}/ReadyButton");
         _startMatchButton = GetNode<Button>($"{sb}/StartMatchRow/StartMatchButton");
+        _soloCountOption = GetNode<OptionButton>($"{sb}/StartMatchRow/SoloCountOption");
         _soloTestButton = GetNode<Button>($"{sb}/StartMatchRow/SoloTestButton");
         _roomCountLabel = GetNode<Label>("Margin/RootVBox/TopBar/RoomCountLabel");
         _statusLabel = GetNode<Label>("Margin/RootVBox/StatusLabel");
@@ -74,33 +89,18 @@ public partial class LobbyView : Control
     {
         if (subscribe)
         {
-            _hostButton.Pressed += OnHostPressed;
-            _joinButton.Pressed += OnJoinPressed;
-            _disconnectButton.Pressed += OnDisconnectPressed;
-            _reloadDecksButton.Pressed += RefreshDecks;
-            _deckOption.ItemSelected += OnDeckSelected;
-            _playerNameEdit.TextChanged += OnPlayerNameChanged;
-            _readyButton.Toggled += OnReadyToggled;
-            _startMatchButton.Pressed += OnStartMatchPressed;
-            _soloTestButton.Pressed += OnSoloTestPressed;
-            _network.LobbyPlayersChanged += RenderSeats;
-            _network.StatusMessageLogged += SetStatusText;
-            _network.ConnectionStateChanged += UpdateConnectionButtons;
+            _hostButton.Pressed += OnHostPressed; _joinButton.Pressed += OnJoinPressed; _disconnectButton.Pressed += OnDisconnectPressed;
+            _reloadDecksButton.Pressed += RefreshDecks; _deckOption.ItemSelected += OnDeckSelected;
+            _playerNameEdit.TextChanged += OnPlayerNameChanged; _readyButton.Toggled += OnReadyToggled;
+            _startMatchButton.Pressed += OnStartMatchPressed; _soloTestButton.Pressed += OnSoloTestPressed;
+            _network.LobbyPlayersChanged += RenderSeats; _network.StatusMessageLogged += SetStatusText; _network.ConnectionStateChanged += UpdateConnectionButtons;
             return;
         }
-
-        _hostButton.Pressed -= OnHostPressed;
-        _joinButton.Pressed -= OnJoinPressed;
-        _disconnectButton.Pressed -= OnDisconnectPressed;
-        _reloadDecksButton.Pressed -= RefreshDecks;
-        _deckOption.ItemSelected -= OnDeckSelected;
-        _playerNameEdit.TextChanged -= OnPlayerNameChanged;
-        _readyButton.Toggled -= OnReadyToggled;
-        _startMatchButton.Pressed -= OnStartMatchPressed;
-        _soloTestButton.Pressed -= OnSoloTestPressed;
-        _network.LobbyPlayersChanged -= RenderSeats;
-        _network.StatusMessageLogged -= SetStatusText;
-        _network.ConnectionStateChanged -= UpdateConnectionButtons;
+        _hostButton.Pressed -= OnHostPressed; _joinButton.Pressed -= OnJoinPressed; _disconnectButton.Pressed -= OnDisconnectPressed;
+        _reloadDecksButton.Pressed -= RefreshDecks; _deckOption.ItemSelected -= OnDeckSelected;
+        _playerNameEdit.TextChanged -= OnPlayerNameChanged; _readyButton.Toggled -= OnReadyToggled;
+        _startMatchButton.Pressed -= OnStartMatchPressed; _soloTestButton.Pressed -= OnSoloTestPressed;
+        _network.LobbyPlayersChanged -= RenderSeats; _network.StatusMessageLogged -= SetStatusText; _network.ConnectionStateChanged -= UpdateConnectionButtons;
     }
 
     private async System.Threading.Tasks.Task InitializeCatalogAndDecksAsync()
@@ -156,7 +156,7 @@ public partial class LobbyView : Control
 
     private void RenderSeats(IReadOnlyList<LobbyPlayerInfo> players)
     {
-        _roomCountLabel.Text = $"{players.Count} / {LobbyRoomState.MaxPlayers} jugadores";
+        _roomCountLabel.Text = $"{players.Count} / {LobbyRoomState.MaxPlayers} jugadores (mín. {LobbyRoomState.MinPlayers})";
         var bySeat = players.ToDictionary(p => p.SeatIndex);
         for (var seat = 0; seat < _seatCards.Length; seat++)
         {
@@ -177,18 +177,20 @@ public partial class LobbyView : Control
     private void UpdateStartButtons(IReadOnlyList<LobbyPlayerInfo> players)
     {
         var isHost = _network.IsHost;
-        var allFourReady = players.Count == LobbyRoomState.MaxPlayers && players.All(p => p.CardsReady && p.IsReadyToPlay);
-        _startMatchButton.Disabled = !(isHost && allFourReady);
+        var allReady = players.Count >= LobbyRoomState.MinPlayers && players.All(p => p.CardsReady && p.IsReadyToPlay);
+        _startMatchButton.Text = players.Count >= LobbyRoomState.MinPlayers ? $"Iniciar Partida ({players.Count}P)" : "Iniciar Partida (2-4P)";
+        _startMatchButton.Disabled = !(isHost && allReady);
         _soloTestButton.Disabled = !(_currentSelection.CardsReady && (!isHost || players.Count >= 1));
     }
 
+    private int SelectedSoloPlayerCount => _soloCountOption.Selected >= 0 ? _soloCountOption.GetSelectedId() : LobbyRoomState.MaxPlayers;
     private void OnHostPressed() => _network.HostRoom(_playerNameEdit.Text, (int)_portSpinBox.Value, _currentSelection);
     private void OnJoinPressed() => _network.JoinRoom(_playerNameEdit.Text, _ipEdit.Text.Trim(), (int)_portSpinBox.Value, _currentSelection);
     private void OnDisconnectPressed() { _network.Disconnect(); SetStatusText("Desconectado de la sala."); }
     private void OnDeckSelected(long index) => ValidateAndSyncDeck(_deckOption.GetItemText((int)index));
     private void OnPlayerNameChanged(string newName) => _network.SendDeckSelection(_currentSelection = _currentSelection with { PlayerName = newName });
     private void OnReadyToggled(bool pressed) => _network.SetReady(pressed);
-    private void OnStartMatchPressed() => StartMatchRequested?.Invoke(false, _network.CurrentPlayers, _catalogService);
-    private void OnSoloTestPressed() => StartMatchRequested?.Invoke(true, MatchLaunchBuilder.EnsureHostPlayerList(_network.IsHost, _network.CurrentPlayers, _currentSelection), _catalogService);
+    private void OnStartMatchPressed() => StartMatchRequested?.Invoke(false, _network.CurrentPlayers.Count, _network.CurrentPlayers, _catalogService);
+    private void OnSoloTestPressed() => StartMatchRequested?.Invoke(true, SelectedSoloPlayerCount, MatchLaunchBuilder.EnsureHostPlayerList(_network.IsHost, _network.CurrentPlayers, _currentSelection), _catalogService);
     private void SetStatusText(string message) => _statusLabel.Text = message;
 }

@@ -45,6 +45,11 @@ public sealed class PlayerState
         ManaPool = source.ManaPool.Clone();
         LandsPlayedThisTurn = source.LandsPlayedThisTurn;
         MaxLandsPerTurn = source.MaxLandsPerTurn;
+        BonusLandsThisTurn = source.BonusLandsThisTurn;
+        LostLifeThisTurn = source.LostLifeThisTurn;
+        PermanentLeftBattlefieldThisTurn = source.PermanentLeftBattlefieldThisTurn;
+        SpellsCastThisTurn = source.SpellsCastThisTurn;
+        InstantSorceryCastThisTurn = source.InstantSorceryCastThisTurn;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
         HasKeptOpeningHand = source.HasKeptOpeningHand;
@@ -66,6 +71,11 @@ public sealed class PlayerState
     public ManaPool ManaPool { get; }
     public int LandsPlayedThisTurn { get; set; }
     public int MaxLandsPerTurn { get; set; } = 1;
+    public int BonusLandsThisTurn { get; set; }
+    public bool LostLifeThisTurn { get; set; }
+    public bool PermanentLeftBattlefieldThisTurn { get; set; }
+    public int SpellsCastThisTurn { get; set; }
+    public int InstantSorceryCastThisTurn { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }
     public bool HasKeptOpeningHand { get; set; }

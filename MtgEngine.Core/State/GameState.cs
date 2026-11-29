@@ -3,10 +3,12 @@ using MtgEngine.Core.Cards;
 namespace MtgEngine.Core.State;
 
 /// <summary>
-/// Estado completo y clonable de una partida de Commander para 4 jugadores.
+/// Estado completo y clonable de una partida de Commander para 2 a 4 jugadores.
 /// </summary>
 public sealed class GameState
 {
+    public const int MinPlayerCount = 2;
+    public const int MaxPlayerCount = 4;
     public const int StandardPlayerCount = 4;
 
     private readonly List<PlayerState> _players;
@@ -20,9 +22,9 @@ public sealed class GameState
     {
         ArgumentNullException.ThrowIfNull(players);
         _players = players.Select(p => p ?? throw new ArgumentNullException(nameof(players))).ToList();
-        if (_players.Count != StandardPlayerCount)
+        if (_players.Count is < MinPlayerCount or > MaxPlayerCount)
         {
-            throw new ArgumentException($"Se requieren exactamente {StandardPlayerCount} jugadores.", nameof(players));
+            throw new ArgumentException($"Se requieren entre {MinPlayerCount} y {MaxPlayerCount} jugadores.", nameof(players));
         }
 
         _cards = [];
@@ -100,12 +102,29 @@ public sealed class GameState
         RemoveFromZoneCollection(card);
         if (previousZone == Zone.Battlefield)
         {
+            GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
             ResetOnLeavingBattlefield(card);
         }
 
         card.CurrentZone = destination;
         card.CommanderReplacementResolvedInCurrentZone = false;
         AddToZoneCollection(card, destination);
+    }
+
+    public void MoveCardToBottomOfLibrary(int instanceId)
+    {
+        var card = GetCard(instanceId);
+        var previousZone = card.CurrentZone;
+        if (previousZone == Zone.Battlefield)
+        {
+            GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
+            ResetOnLeavingBattlefield(card);
+        }
+
+        RemoveFromZoneCollection(card);
+        card.CurrentZone = Zone.Library;
+        card.CommanderReplacementResolvedInCurrentZone = false;
+        GetPlayer(card.OwnerId).Library.Insert(0, card.InstanceId);
     }
 
     /// <summary>
@@ -119,6 +138,13 @@ public sealed class GameState
         card.DamageMarked = 0;
         card.HasDeathtouchDamage = false;
         card.HasSummoningSickness = false;
+        card.HasActivatedLoyaltyAbilityThisTurn = false;
+        card.HasActivatedOncePerTurnAbility = false;
+        card.IsTransformed = false;
+        card.ExileIfDiesThisTurn = false;
+        card.UntilEndOfTurnPowerBonus = 0;
+        card.UntilEndOfTurnToughnessBonus = 0;
+        card.UntilEndOfTurnKeywords.Clear();
         card.ControllerId = card.OwnerId;
         card.Counters.Clear();
         DetachCardRelations(card);

@@ -100,20 +100,38 @@ public sealed class StateBasedActionProcessor
     private static bool CheckCreatureDeaths(GameState state, List<GameEvent> events)
     {
         var toGraveyard = new List<int>();
+        var toExile = new List<int>();
         foreach (var permanentId in state.Battlefield)
         {
             var card = state.GetCard(permanentId);
-            if (ShouldDieFromState(card))
+            if (!ShouldDieFromState(state, card))
+            {
+                continue;
+            }
+
+            if (card.ExileIfDiesThisTurn)
+            {
+                toExile.Add(permanentId);
+            }
+            else
             {
                 toGraveyard.Add(permanentId);
             }
         }
 
-        return MoveAllToGraveyard(state, toGraveyard, events);
+        var changed = MoveAllToZone(state, toGraveyard, Zone.Graveyard, events);
+        changed |= MoveAllToZone(state, toExile, Zone.Exile, events);
+        return changed;
     }
 
-    private static bool ShouldDieFromState(CardInstance card)
+    private static bool ShouldDieFromState(GameState state, CardInstance card)
     {
+        if (CardTypeHelper.HasType(card.Definition, "Planeswalker")
+            && card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) <= 0)
+        {
+            return true;
+        }
+
         if (!CardTypeHelper.IsCreature(card.Definition))
         {
             return false;
@@ -125,7 +143,7 @@ public sealed class StateBasedActionProcessor
             return true;
         }
 
-        if (CardCharacteristicEvaluator.HasKeyword(card, "Indestructible"))
+        if (CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible"))
         {
             return false;
         }
@@ -143,15 +161,15 @@ public sealed class StateBasedActionProcessor
             .SelectMany(g => g.Skip(1).Select(c => c.InstanceId))
             .ToList();
 
-        return MoveAllToGraveyard(state, duplicates, events);
+        return MoveAllToZone(state, duplicates, Zone.Graveyard, events);
     }
 
-    private static bool MoveAllToGraveyard(GameState state, List<int> instanceIds, List<GameEvent> events)
+    private static bool MoveAllToZone(GameState state, List<int> instanceIds, Zone destination, List<GameEvent> events)
     {
         foreach (var id in instanceIds)
         {
-            state.MoveCardZone(id, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(id, Zone.Battlefield, Zone.Graveyard));
+            state.MoveCardZone(id, destination);
+            events.Add(new ZoneChangedEvent(id, Zone.Battlefield, destination));
         }
 
         return instanceIds.Count > 0;

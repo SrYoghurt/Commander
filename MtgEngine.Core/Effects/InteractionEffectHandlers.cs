@@ -34,7 +34,12 @@ public static class InteractionEffectHandlers
         events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, amount, IsCombatDamage: false, IsCommanderDamage: false));
     }
 
-    public static void DamageAllCreatures(GameState state, int sourceId, int amount, List<GameEvent> events)
+    public static void DamageAllCreatures(
+        GameState state,
+        int sourceId,
+        int amount,
+        List<GameEvent> events,
+        bool exileIfDiesThisTurn = false)
     {
         foreach (var permanentId in state.Battlefield.ToArray())
         {
@@ -45,6 +50,11 @@ public static class InteractionEffectHandlers
             }
 
             card.DamageMarked += amount;
+            if (exileIfDiesThisTurn)
+            {
+                card.ExileIfDiesThisTurn = true;
+            }
+
             events.Add(new DamageDealtEvent(sourceId, permanentId, amount, IsCombatDamage: false, IsCommanderDamage: false));
         }
     }
@@ -55,7 +65,10 @@ public static class InteractionEffectHandlers
         bool createBeastToken,
         bool controllerSearchesBasicLand,
         int casterLifeLoss,
-        List<GameEvent> events)
+        List<GameEvent> events,
+        bool basicLandEntersTapped = true,
+        int targetControllerLifeGain = 0,
+        bool casterLoseLifeEqualToTargetMv = false)
     {
         if (casterLifeLoss > 0)
         {
@@ -68,10 +81,21 @@ public static class InteractionEffectHandlers
         }
 
         var targetController = target.ControllerId;
-        if (!CardCharacteristicEvaluator.HasKeyword(target, "Indestructible"))
+        var targetMv = (int)target.Definition.ManaValue;
+        if (!CardCharacteristicEvaluator.HasKeyword(state, target, "Indestructible"))
         {
             state.MoveCardZone(target.InstanceId, Zone.Graveyard);
             events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Graveyard));
+        }
+
+        if (casterLoseLifeEqualToTargetMv && targetMv > 0)
+        {
+            ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), -targetMv, events);
+        }
+
+        if (targetControllerLifeGain > 0)
+        {
+            ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetController), targetControllerLifeGain, events);
         }
 
         if (createBeastToken)
@@ -81,7 +105,7 @@ public static class InteractionEffectHandlers
 
         if (controllerSearchesBasicLand)
         {
-            ResourceEffectHandlers.RampLands(state, targetController, toBattlefield: 1, toHand: 0, entersTapped: true, null, events);
+            ResourceEffectHandlers.RampLands(state, targetController, toBattlefield: 1, toHand: 0, entersTapped: basicLandEntersTapped, null, events);
         }
     }
 
@@ -114,29 +138,34 @@ public static class InteractionEffectHandlers
         }
     }
 
-    public static void DestroyAllMatching(
+    public static int DestroyAllMatching(
         GameState state,
         Func<CardDefinition, bool> predicate,
         List<GameEvent> events)
     {
+        var count = 0;
         foreach (var permanentId in state.Battlefield.ToArray())
         {
             var card = state.GetCard(permanentId);
-            if (!predicate(card.Definition) || CardCharacteristicEvaluator.HasKeyword(card, "Indestructible"))
+            if (!predicate(card.Definition) || CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible"))
             {
                 continue;
             }
 
             state.MoveCardZone(permanentId, Zone.Graveyard);
             events.Add(new ZoneChangedEvent(permanentId, Zone.Battlefield, Zone.Graveyard));
+            count++;
         }
+
+        return count;
     }
 
     public static void CounterTargetSpell(
         GameState state,
         StackItem item,
         int treasureTokensForTargetController,
-        List<GameEvent> events)
+        List<GameEvent> events,
+        bool onlyIfBlue = false)
     {
         if (item.TargetIds.Count == 0)
         {
@@ -145,6 +174,17 @@ public static class InteractionEffectHandlers
 
         var targetStackItem = state.Stack.FirstOrDefault(s => s.StackItemId == item.TargetIds[0]);
         if (targetStackItem is null)
+        {
+            return;
+        }
+
+        var targetCard = state.GetCard(targetStackItem.SourceInstanceId);
+        if (onlyIfBlue && !IsBlueCard(targetCard.Definition))
+        {
+            return;
+        }
+
+        if (targetCard.Definition.OracleText.Contains("can't be countered", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -161,6 +201,11 @@ public static class InteractionEffectHandlers
             ResourceEffectHandlers.CreateToken(state, targetStackItem.ControllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure");
         }
     }
+
+    public static bool IsBlueCard(CardDefinition definition) =>
+        definition.ManaCost.Contains("{U}", StringComparison.OrdinalIgnoreCase)
+        || definition.ManaCost.Contains("U}", StringComparison.OrdinalIgnoreCase)
+        || definition.ColorIdentity.Any(c => c.Equals("U", StringComparison.OrdinalIgnoreCase));
 
     public static void ChaosWarpTarget(GameState state, StackItem item, List<GameEvent> events)
     {

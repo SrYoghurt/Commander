@@ -35,8 +35,16 @@ public sealed class SpellEffectsAndTargetingTests
         Assert.True(engine.State.GetCard(ids[0]).IsTapped);
 
         engine.State.Players[0].LandsPlayedThisTurn = 0;
-        Assert.True(engine.ExecuteAction(new PlayLandAction(0, ids[1])).IsSuccess);
-        Assert.False(engine.State.GetCard(ids[1]).IsTapped);
+        Assert.True(engine.ExecuteAction(new PlayLandAction(0, ids[1], PayLifeToEnterUntapped: false)).IsSuccess);
+        Assert.True(engine.State.GetCard(ids[1]).IsTapped);
+        Assert.Equal(40, engine.State.Players[0].Life);
+
+        var shockland2 = Def("sg2", "Overgrown Tomb", "", ["Land"], ["Swamp", "Forest"], "As this land enters, you may pay 2 life. If you don't, it enters tapped.");
+        var shockland2Id = engine.State.CreateCardInstance(shockland2, 0, Zone.Hand).InstanceId;
+        engine.State.Players[0].LandsPlayedThisTurn = 0;
+        Assert.True(engine.ExecuteAction(new PlayLandAction(0, shockland2Id, PayLifeToEnterUntapped: true)).IsSuccess);
+        Assert.False(engine.State.GetCard(shockland2Id).IsTapped);
+        Assert.Equal(38, engine.State.Players[0].Life);
     }
 
     [Fact]

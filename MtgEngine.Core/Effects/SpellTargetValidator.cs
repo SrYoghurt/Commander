@@ -11,10 +11,10 @@ public static class SpellTargetValidator
     public static string? Validate(
         GameState state,
         int casterPlayerId,
-        string cardName,
+        TargetKind kind,
+        string sourceName,
         IReadOnlyList<int>? targetIds)
     {
-        var kind = SpellEffectRegistry.GetTargetKind(cardName);
         if (kind == TargetKind.None)
         {
             return null;
@@ -22,10 +22,27 @@ public static class SpellTargetValidator
 
         if (targetIds is null || targetIds.Count != 1)
         {
-            return $"El hechizo {cardName} requiere seleccionar exactamente 1 objetivo.";
+            return $"{sourceName} requiere seleccionar exactamente 1 objetivo.";
         }
 
         return ValidateSingleTarget(state, casterPlayerId, kind, targetIds[0]);
+    }
+
+    public static string? Validate(
+        GameState state,
+        int casterPlayerId,
+        string cardName,
+        IReadOnlyList<int>? targetIds)
+    {
+        var def = SpellEffectRegistry.GetDefinition(cardName);
+        var kind = def?.TargetKind ?? TargetKind.None;
+        var error = Validate(state, casterPlayerId, kind, cardName, targetIds);
+        if (error is not null || def?.ExtraTargetCheck is null || targetIds is null || targetIds.Count == 0)
+        {
+            return error;
+        }
+
+        return def.ExtraTargetCheck(state, casterPlayerId, targetIds[0]);
     }
 
     public static bool IsTargetStillLegal(GameState state, int casterPlayerId, TargetKind kind, int targetId) =>
@@ -38,8 +55,34 @@ public static class SpellTargetValidator
             TargetKind.SpellOnStack => ValidateStackTarget(state, targetId),
             TargetKind.Player => ValidatePlayerTarget(state, targetId),
             TargetKind.CreatureOrPlayer => ValidateCreatureOrPlayerTarget(state, casterPlayerId, targetId),
+            TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard
+                => ValidateGraveyardTarget(state, casterPlayerId, kind, targetId),
             _ => ValidateBattlefieldTarget(state, casterPlayerId, kind, targetId)
         };
+    }
+
+    private static string? ValidateGraveyardTarget(GameState state, int casterPlayerId, TargetKind kind, int targetId)
+    {
+        if (!state.Cards.TryGetValue(targetId, out var card) || card.CurrentZone != Zone.Graveyard)
+        {
+            return "La carta objetivo debe estar en un cementerio.";
+        }
+
+        if (kind == TargetKind.LandInOwnGraveyard)
+        {
+            return card.OwnerId == casterPlayerId && CardTypeHelper.IsLand(card.Definition)
+                ? null
+                : "Debes elegir una carta de tierra en tu cementerio.";
+        }
+
+        if (kind == TargetKind.CreatureInGraveyard)
+        {
+            return CardTypeHelper.IsCreature(card.Definition)
+                ? null
+                : "Debes elegir una carta de criatura en un cementerio.";
+        }
+
+        return null;
     }
 
     private static string? ValidateStackTarget(GameState state, int targetId) =>
@@ -76,14 +119,19 @@ public static class SpellTargetValidator
             return "El permanente objetivo debe estar en el campo de batalla.";
         }
 
-        if (CardCharacteristicEvaluator.HasKeyword(card, "Shroud"))
+        if (CardCharacteristicEvaluator.HasKeyword(state, card, "Shroud"))
         {
             return $"{card.Definition.Name} tiene Shroud y no puede ser objetivo.";
         }
 
-        if (card.ControllerId != casterPlayerId && CardCharacteristicEvaluator.HasKeyword(card, "Hexproof"))
+        if (card.ControllerId != casterPlayerId && CardCharacteristicEvaluator.HasKeyword(state, card, "Hexproof"))
         {
             return $"{card.Definition.Name} tiene Hexproof y no puede ser objetivo de oponentes.";
+        }
+
+        if (kind is TargetKind.ControlledCreature or TargetKind.ControlledLand && card.ControllerId != casterPlayerId)
+        {
+            return $"Debes controlar a {card.Definition.Name} en el campo de batalla.";
         }
 
         return MatchesPermanentKind(card.Definition, kind)
@@ -93,10 +141,14 @@ public static class SpellTargetValidator
 
     private static bool MatchesPermanentKind(CardDefinition def, TargetKind kind) => kind switch
     {
-        TargetKind.Creature => CardTypeHelper.IsCreature(def),
+        TargetKind.Creature or TargetKind.ControlledCreature => CardTypeHelper.IsCreature(def),
         TargetKind.Permanent => true,
         TargetKind.NonlandPermanent => !CardTypeHelper.IsLand(def),
         TargetKind.ArtifactOrEnchantment => CardTypeHelper.HasType(def, "Artifact") || CardTypeHelper.HasType(def, "Enchantment"),
+        TargetKind.CreatureOrEnchantment => CardTypeHelper.IsCreature(def) || CardTypeHelper.HasType(def, "Enchantment"),
+        TargetKind.Land or TargetKind.ControlledLand => CardTypeHelper.IsLand(def),
+        TargetKind.NonbasicLand => CardTypeHelper.IsLand(def)
+            && !def.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
         _ => false
     };
 }

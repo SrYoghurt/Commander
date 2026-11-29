@@ -62,6 +62,17 @@ public partial class MatchRpcChannel : Node
         }
     }
 
+    public void RequestRestartMatch()
+    {
+        if (Multiplayer.MultiplayerPeer is null || Multiplayer.IsServer())
+        {
+            var result = _hostCoordinator.RestartMatch(1);
+            DispatchHostResult(senderPeerId: 1, result);
+        }
+    }
+
+    public void LeaveMatch() => _hostCoordinator.EndSession();
+
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void SubmitPlayerActionRpc(string actionJson)
     {

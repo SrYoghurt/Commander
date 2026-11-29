@@ -1,0 +1,18 @@
+namespace MtgEngine.Core.Effects;
+
+/// <summary>
+/// Categorías de disparo automático soportadas por el motor de triggers (Nivel 4).
+/// </summary>
+public enum TriggerKind
+{
+    EntersBattlefield = 0,
+    Dies = 1,
+    Sacrificed = 2,
+    Attacks = 3,
+    SpellCast = 4,
+    Upkeep = 5,
+    EndStep = 6,
+    Landfall = 7,
+    OpponentLostLife = 8,
+    LandToGraveyard = 9
+}

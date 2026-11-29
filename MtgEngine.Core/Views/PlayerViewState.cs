@@ -49,6 +49,7 @@ public sealed record PlayerViewState
     public IReadOnlyList<StackItemView> Stack { get; init; } = [];
     public IReadOnlyDictionary<int, int> AttackerToDefender { get; init; } = new Dictionary<int, int>();
     public IReadOnlyDictionary<int, int> BlockerToAttacker { get; init; } = new Dictionary<int, int>();
+    public bool AttackersDeclared { get; init; }
     public IReadOnlyList<PendingCommanderReplacement> PendingCommanderReplacements { get; init; } = [];
     public int UndoCount { get; init; }
 }

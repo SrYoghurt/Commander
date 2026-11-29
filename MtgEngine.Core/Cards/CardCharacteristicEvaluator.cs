@@ -20,7 +20,7 @@ public static class CardCharacteristicEvaluator
         var basePower = ParseStat(card.Definition.BasePower);
         var plus = card.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0);
         var minus = card.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0);
-        return basePower + plus - minus;
+        return basePower + plus - minus + card.UntilEndOfTurnPowerBonus;
     }
 
     public static int GetEffectiveToughness(CardInstance card)
@@ -28,11 +28,55 @@ public static class CardCharacteristicEvaluator
         var baseToughness = ParseStat(card.Definition.BaseToughness);
         var plus = card.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0);
         var minus = card.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0);
-        return baseToughness + plus - minus;
+        return baseToughness + plus - minus + card.UntilEndOfTurnToughnessBonus;
     }
 
     public static bool HasKeyword(CardInstance card, string keyword) =>
-        CardTypeHelper.HasKeyword(card.Definition, keyword);
+        CardTypeHelper.HasKeyword(card.Definition, keyword)
+        || card.UntilEndOfTurnKeywords.Any(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+
+    public static bool HasKeyword(GameState state, CardInstance card, string keyword)
+    {
+        if (HasKeyword(card, keyword))
+        {
+            return true;
+        }
+
+        return GetAttachmentKeywords(state, card).Any(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static IReadOnlyList<string> GetEffectiveKeywords(GameState state, CardInstance card)
+    {
+        var list = new List<string>(card.Definition.Keywords);
+        foreach (var kw in card.UntilEndOfTurnKeywords.Concat(GetAttachmentKeywords(state, card)))
+        {
+            AddUnique(list, kw);
+        }
+
+        return list;
+    }
+
+    private static IEnumerable<string> GetAttachmentKeywords(GameState state, CardInstance card)
+    {
+        foreach (var attachmentId in card.Attachments)
+        {
+            if (!state.Cards.TryGetValue(attachmentId, out var attachment) || attachment.CurrentZone != Zone.Battlefield)
+            {
+                continue;
+            }
+
+            if (attachment.Definition.Name.Equals("Swiftfoot Boots", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return "Hexproof";
+                yield return "Haste";
+            }
+            else if (attachment.Definition.Name.Equals("Lightning Greaves", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return "Shroud";
+                yield return "Haste";
+            }
+        }
+    }
 
     public static IReadOnlyList<string> GetEffectiveSubtypes(GameState state, CardInstance card)
     {
@@ -101,11 +145,14 @@ public static class CardCharacteristicEvaluator
         def.Name.Equals(cardName, StringComparison.OrdinalIgnoreCase)
         || def.OracleText.Contains(oracleClause, StringComparison.OrdinalIgnoreCase);
 
-    private static void AddSubtypeUnique(List<string> subtypes, string subtype)
+    private static void AddSubtypeUnique(List<string> subtypes, string subtype) =>
+        AddUnique(subtypes, subtype);
+
+    private static void AddUnique(List<string> items, string value)
     {
-        if (!subtypes.Any(existing => existing.Equals(subtype, StringComparison.OrdinalIgnoreCase)))
+        if (!items.Any(existing => existing.Equals(value, StringComparison.OrdinalIgnoreCase)))
         {
-            subtypes.Add(subtype);
+            items.Add(value);
         }
     }
 

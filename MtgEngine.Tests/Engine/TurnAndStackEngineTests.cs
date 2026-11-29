@@ -60,6 +60,38 @@ public sealed class TurnAndStackEngineTests
         PassRound(engine);
         Assert.Equal(TurnStep.BeginningOfCombat, engine.State.CurrentStep);
         Assert.Equal(0, engine.State.Players[0].ManaPool.Total);
+
+        // No se puede jugar tierra en Combat ni una segunda tierra en Main2 tras haber jugado en Main1
+        Assert.False(engine.ExecuteAction(new PlayLandAction(0, forest2)).IsSuccess);
+        while (engine.State.CurrentPhase != TurnPhase.PostcombatMain)
+        {
+            PassRound(engine);
+        }
+
+        Assert.Equal(TurnStep.Main2, engine.State.CurrentStep);
+        Assert.False(engine.ExecuteAction(new PlayLandAction(0, forest2)).IsSuccess);
+    }
+
+    [Fact]
+    public void PlayLand_ShouldAllowOneLandInMain2IfNonePlayedInMain1()
+    {
+        var (engine, ids) = CreateStandardEngine();
+        engine.StartMatch();
+        AdvanceToMain1(engine);
+
+        var forest1 = ids.Player0Forests[0];
+        var forest2 = ids.Player0Forests[1];
+
+        // No se juega tierra en Main1 y se avanza hasta Main2
+        while (engine.State.CurrentPhase != TurnPhase.PostcombatMain)
+        {
+            PassRound(engine);
+        }
+
+        Assert.Equal(TurnStep.Main2, engine.State.CurrentStep);
+        Assert.True(engine.ExecuteAction(new PlayLandAction(0, forest1)).IsSuccess);
+        Assert.Equal(Zone.Battlefield, engine.State.GetCard(forest1).CurrentZone);
+        Assert.False(engine.ExecuteAction(new PlayLandAction(0, forest2)).IsSuccess);
     }
 
     [Fact]
@@ -178,6 +210,40 @@ public sealed class TurnAndStackEngineTests
         Assert.False(engine.State.Players[0].AutoPassTurn);
     }
 
+    [Fact]
+    public void TurnOneDraw_ShouldSkipForTwoPlayersAndDrawForThreePlayers()
+    {
+        // CR 103.8a: en partida de 2 jugadores, el jugador inicial salta su primer robo (Upkeep -> Main1)
+        var (engine2P, _) = CreateStandardEngine(playerCount: 2);
+        engine2P.StartMatch();
+        var p0InitialHand2P = engine2P.State.Players[0].Hand.Count;
+        var p1InitialHand2P = engine2P.State.Players[1].Hand.Count;
+
+        PassRound(engine2P);
+        Assert.Equal(TurnStep.Main1, engine2P.State.CurrentStep);
+        Assert.Equal(p0InitialHand2P, engine2P.State.Players[0].Hand.Count);
+
+        // El jugador 2 sí roba en su primer turno (Turno 2)
+        Assert.True(engine2P.ExecuteAction(new ToggleAutoPassTurnAction(1, true)).IsSuccess);
+        var endTurn2P = engine2P.ExecuteAction(new EndTurnAction(0));
+        Assert.True(endTurn2P.IsSuccess, endTurn2P.ErrorReason);
+        Assert.Equal(2, engine2P.State.TurnNumber);
+        Assert.Equal(1, engine2P.State.ActivePlayerIndex);
+
+        PassRound(engine2P); // Upkeep -> Draw
+        Assert.Equal(TurnStep.Draw, engine2P.State.CurrentStep);
+        Assert.Equal(p1InitialHand2P + 1, engine2P.State.Players[1].Hand.Count);
+
+        // CR 103.8c: en partida multijugador (3P), el jugador inicial sí roba en Turno 1
+        var (engine3P, _) = CreateStandardEngine(playerCount: 3);
+        engine3P.StartMatch();
+        var p0InitialHand3P = engine3P.State.Players[0].Hand.Count;
+
+        PassRound(engine3P); // Upkeep -> Draw
+        Assert.Equal(TurnStep.Draw, engine3P.State.CurrentStep);
+        Assert.Equal(p0InitialHand3P + 1, engine3P.State.Players[0].Hand.Count);
+    }
+
     private static void AdvanceToMain1(GameEngine engine)
     {
         PassRound(engine); // Upkeep -> Draw
@@ -186,7 +252,7 @@ public sealed class TurnAndStackEngineTests
 
     private static void PassRound(GameEngine engine)
     {
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < engine.State.Players.Count; i++)
         {
             var holderId = engine.State.Players[engine.State.PriorityPlayerIndex].PlayerId;
             var result = engine.ExecuteAction(new PassPriorityAction(holderId));
@@ -194,7 +260,7 @@ public sealed class TurnAndStackEngineTests
         }
     }
 
-    private static (GameEngine Engine, TestCardIds Ids) CreateStandardEngine()
+    private static (GameEngine Engine, TestCardIds Ids) CreateStandardEngine(int playerCount = 4)
     {
         var cmdrDef = Def("cmdr", "Yeva, Nature's Herald", "{1}{G}", ["Creature"], [], "4", "4");
         var forestDef = Def("forest", "Forest", "", ["Land"], ["Forest"]);
@@ -202,7 +268,7 @@ public sealed class TurnAndStackEngineTests
         var optDef = Def("opt", "Opt", "{U}", ["Instant"], []);
         var catalog = new CardCatalog([cmdrDef, forestDef, bearDef, optDef]);
 
-        var players = Enumerable.Range(0, 4).Select(i => new PlayerState(i, $"Jugador {i + 1}")).ToList();
+        var players = Enumerable.Range(0, playerCount).Select(i => new PlayerState(i, $"Jugador {i + 1}")).ToList();
         var state = new GameState(players);
 
         var p0Cmdr = state.CreateCardInstance(cmdrDef, 0, Zone.Command, isCommander: true);

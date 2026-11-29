@@ -12,5 +12,13 @@ public enum TargetKind
     ArtifactOrEnchantment = 4,
     SpellOnStack = 5,
     Player = 6,
-    CreatureOrPlayer = 7
+    CreatureOrPlayer = 7,
+    ControlledCreature = 8,
+    ControlledLand = 9,
+    Land = 10,
+    NonbasicLand = 11,
+    LandInOwnGraveyard = 12,
+    CreatureInGraveyard = 13,
+    CardInGraveyard = 14,
+    CreatureOrEnchantment = 15
 }

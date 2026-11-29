@@ -1,0 +1,225 @@
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Events;
+using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Effects;
+
+/// <summary>
+/// Estrategias reutilizables para hechizos Nivel 1–3 de los 4 mazos iniciales (ramp, robo, bounce, X-spells y wipes).
+/// </summary>
+public static class DeckSpellHandlers
+{
+    public static void SacrificeLandsAndRamp(
+        GameState state, int controllerId, int sacCount, int searchCount, bool entersTapped, List<GameEvent> events)
+    {
+        for (var i = 0; i < sacCount; i++)
+        {
+            var landId = state.Battlefield.FirstOrDefault(id =>
+                state.GetCard(id).ControllerId == controllerId && CardTypeHelper.IsLand(state.GetCard(id).Definition));
+            if (landId == 0) break;
+            PermanentLifecycleHelper.SacrificePermanent(state, landId, events);
+        }
+        ResourceEffectHandlers.RampLands(state, controllerId, searchCount, 0, entersTapped, null, events);
+    }
+
+    public static void ReturnAllLandsFromGraveyard(GameState state, int controllerId, List<GameEvent> events)
+    {
+        foreach (var id in state.GetPlayer(controllerId).Graveyard.ToArray())
+        {
+            if (CardTypeHelper.IsLand(state.GetCard(id).Definition))
+                PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, id, controllerId, entersTapped: true, events);
+        }
+    }
+
+    public static void DiscardAndDraw(
+        GameState state,
+        int controllerId,
+        int discardCount,
+        int drawCount,
+        int treasureCount,
+        List<GameEvent> events)
+    {
+        var player = state.GetPlayer(controllerId);
+        for (var i = 0; i < discardCount && player.Hand.Count > 0; i++)
+        {
+            var cardId = player.Hand[^1];
+            state.MoveCardZone(cardId, Zone.Graveyard);
+            events.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Graveyard));
+        }
+
+        ResourceEffectHandlers.DrawCards(state, controllerId, drawCount, 0, events);
+        for (var i = 0; i < treasureCount; i++)
+        {
+            ResourceEffectHandlers.CreateToken(state, controllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure");
+        }
+    }
+
+    public static void DrawThenDiscard(
+        GameState state,
+        int controllerId,
+        int drawCount,
+        int discardCount,
+        int lifeGain,
+        int untapLandCount,
+        List<GameEvent> events)
+    {
+        var player = state.GetPlayer(controllerId);
+        if (lifeGain != 0) ResourceEffectHandlers.AdjustLife(player, lifeGain, events);
+        ResourceEffectHandlers.DrawCards(state, controllerId, drawCount, 0, events);
+        for (var i = 0; i < discardCount && player.Hand.Count > 0; i++)
+        {
+            var cardId = player.Hand[^1];
+            state.MoveCardZone(cardId, Zone.Graveyard);
+            events.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Graveyard));
+        }
+        UntapControlledLands(state, controllerId, untapLandCount, events);
+    }
+
+    public static void WindfallEffect(GameState state, int controllerId, List<GameEvent> events)
+    {
+        var maxDiscarded = 0;
+        foreach (var player in state.Players.Where(p => !p.HasLost))
+        {
+            maxDiscarded = Math.Max(maxDiscarded, player.Hand.Count);
+            foreach (var cardId in player.Hand.ToArray())
+            {
+                state.MoveCardZone(cardId, Zone.Graveyard);
+                events.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Graveyard));
+            }
+        }
+        foreach (var player in state.Players.Where(p => !p.HasLost))
+            ResourceEffectHandlers.DrawCards(state, player.PlayerId, maxDiscarded, 0, events);
+    }
+
+    public static void BounceTarget(GameState state, StackItem item, int untapLandCount, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count > 0 && state.Cards.TryGetValue(item.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
+        {
+            state.MoveCardZone(target.InstanceId, Zone.Hand);
+            events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Hand));
+        }
+        UntapControlledLands(state, item.ControllerId, untapLandCount, events);
+    }
+
+    public static void CondemnTarget(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var target) || target.CurrentZone != Zone.Battlefield) return;
+        var toughness = Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(target));
+        var controller = state.GetPlayer(target.ControllerId);
+        state.MoveCardToBottomOfLibrary(target.InstanceId);
+        events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Library));
+        if (toughness > 0) ResourceEffectHandlers.AdjustLife(controller, toughness, events);
+    }
+
+    public static void FatalPushEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var target) || target.CurrentZone != Zone.Battlefield) return;
+        var maxMv = state.GetPlayer(item.ControllerId).PermanentLeftBattlefieldThisTurn ? 4m : 2m;
+        if (target.Definition.ManaValue <= maxMv)
+        {
+            InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events);
+        }
+    }
+
+    public static void CullingRitualEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        var destroyed = InteractionEffectHandlers.DestroyAllMatching(state, d => !CardTypeHelper.IsLand(d) && d.ManaValue <= 2, events);
+        if (destroyed > 0) ResourceEffectHandlers.AddMana(state, item.ControllerId, ManaColor.Black, destroyed, events);
+    }
+
+    public static void TimeWipeEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        var ownCreatureId = state.Battlefield.FirstOrDefault(id => state.GetCard(id).ControllerId == item.ControllerId && CardTypeHelper.IsCreature(state.GetCard(id).Definition));
+        if (ownCreatureId != 0)
+        {
+            state.MoveCardZone(ownCreatureId, Zone.Hand);
+            events.Add(new ZoneChangedEvent(ownCreatureId, Zone.Battlefield, Zone.Hand));
+        }
+
+        InteractionEffectHandlers.DestroyAllMatching(state, CardTypeHelper.IsCreature, events);
+    }
+
+    public static void WorldsoulsRageEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.XValue <= 0) return;
+        InteractionEffectHandlers.DamageTarget(state, item, item.XValue, events);
+
+        var player = state.GetPlayer(item.ControllerId);
+        var moved = 0;
+        foreach (var id in player.Hand.Concat(player.Graveyard).ToArray())
+        {
+            if (moved >= item.XValue) break;
+            var card = state.GetCard(id);
+            if (!CardTypeHelper.IsLand(card.Definition)) continue;
+            var fromZone = card.CurrentZone;
+            state.MoveCardZone(id, Zone.Battlefield);
+            card.ControllerId = player.PlayerId;
+            card.IsTapped = true;
+            events.Add(new ZoneChangedEvent(id, fromZone, Zone.Battlefield));
+            events.Add(new PermanentEnteredBattlefieldEvent(id, card.Definition.Name, player.PlayerId, true));
+            moved++;
+        }
+    }
+
+    public static void GrantUntilEndOfTurn(GameState state, StackItem item, string[] keywords, bool addPlusOneCounter, bool drawCard, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count > 0 && state.Cards.TryGetValue(item.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
+        {
+            foreach (var kw in keywords) target.UntilEndOfTurnKeywords.Add(kw);
+            if (addPlusOneCounter) target.Counters[CounterType.PlusOnePlusOne] = target.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1;
+        }
+        if (drawCard) ResourceEffectHandlers.DrawCards(state, item.ControllerId, 1, 0, events);
+    }
+
+    public static void ExsanguinateEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.XValue <= 0) return;
+        var totalDrained = 0;
+        foreach (var opponent in state.Players.Where(p => p.PlayerId != item.ControllerId && !p.HasLost))
+        {
+            ResourceEffectHandlers.AdjustLife(opponent, -item.XValue, events);
+            totalDrained += item.XValue;
+        }
+        ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), totalDrained, events);
+    }
+
+    public static void ChandrasIgnitionEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var source) || source.CurrentZone != Zone.Battlefield) return;
+        var power = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(source));
+        if (power == 0) return;
+        foreach (var id in state.Battlefield.ToArray())
+        {
+            if (id == source.InstanceId || !CardTypeHelper.IsCreature(state.GetCard(id).Definition)) continue;
+            state.GetCard(id).DamageMarked += power;
+            events.Add(new DamageDealtEvent(source.InstanceId, id, power, false, false));
+        }
+        TriggerHandlers.DamageEachOpponent(state, source.InstanceId, item.ControllerId, power, events);
+    }
+
+    public static void ReanimateCreature(GameState state, StackItem item, bool loseLifeEqualToMv, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0) return;
+        var card = state.GetCard(item.TargetIds[0]);
+        if (!PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, card.InstanceId, item.ControllerId, false, events)) return;
+        if (loseLifeEqualToMv && card.Definition.ManaValue > 0)
+            ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), -(int)card.Definition.ManaValue, events);
+    }
+
+    public static void UntapControlledLands(GameState state, int controllerId, int maxCount, List<GameEvent> events)
+    {
+        var untapped = 0;
+        foreach (var id in state.Battlefield)
+        {
+            if (untapped >= maxCount) break;
+            var card = state.GetCard(id);
+            if (card.ControllerId == controllerId && card.IsTapped && CardTypeHelper.IsLand(card.Definition))
+            {
+                card.IsTapped = false;
+                untapped++;
+                events.Add(new PermanentTappedEvent(id, false));
+            }
+        }
+    }
+}

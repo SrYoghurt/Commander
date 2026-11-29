@@ -9,4 +9,7 @@ namespace MtgEngine.Core.Effects;
 public sealed record SpellEffectDefinition(
     TargetKind TargetKind,
     string TargetPrompt,
-    Action<GameState, StackItem, List<GameEvent>> Resolve);
+    Action<GameState, StackItem, List<GameEvent>> Resolve,
+    Func<GameState, int, int, string?>? ExtraTargetCheck = null,
+    Func<GameState, int, int, string?>? ExtraCastCheck = null,
+    SpellAdditionalCostKind AdditionalCost = SpellAdditionalCostKind.None);

@@ -107,6 +107,36 @@ public sealed class GameStateTests
         Assert.Equal(2, snapshot.GetCard(cardId).Counters[CounterType.PlusOnePlusOne]);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void CreateCommanderMatch_ShouldSupportTwoAndThreePlayers(int playerCount)
+    {
+        var (setups, catalog) = BuildFourPlayerTestSetups();
+
+        var state = GameStateFactory.CreateCommanderMatch(
+            setups.Take(playerCount).ToArray(),
+            catalog,
+            new Random(99));
+
+        Assert.Equal(playerCount, state.Players.Count);
+        Assert.All(state.Players, player =>
+        {
+            Assert.Equal(40, player.Life);
+            Assert.Equal(7, player.Hand.Count);
+            Assert.Single(player.CommanderIds);
+        });
+    }
+
+    [Fact]
+    public void CreateCommanderMatch_ShouldRejectSinglePlayer()
+    {
+        var (setups, catalog) = BuildFourPlayerTestSetups();
+
+        Assert.Throws<ArgumentException>(() =>
+            GameStateFactory.CreateCommanderMatch(setups.Take(1).ToArray(), catalog, new Random(99)));
+    }
+
     private static (IReadOnlyList<PlayerDeckSetup> Setups, CardCatalog Catalog) BuildFourPlayerTestSetups()
     {
         var commanderDef = CreateDefinition("cmdr", "Sol Ring Commander", "Creature");

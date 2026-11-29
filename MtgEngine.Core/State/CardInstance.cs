@@ -33,9 +33,16 @@ public sealed class CardInstance
         DamageMarked = source.DamageMarked;
         HasDeathtouchDamage = source.HasDeathtouchDamage;
         CommanderReplacementResolvedInCurrentZone = source.CommanderReplacementResolvedInCurrentZone;
+        HasActivatedLoyaltyAbilityThisTurn = source.HasActivatedLoyaltyAbilityThisTurn;
+        HasActivatedOncePerTurnAbility = source.HasActivatedOncePerTurnAbility;
+        IsTransformed = source.IsTransformed;
+        ExileIfDiesThisTurn = source.ExileIfDiesThisTurn;
         AttachedToId = source.AttachedToId;
         Counters = new Dictionary<CounterType, int>(source.Counters);
         Attachments = [.. source.Attachments];
+        UntilEndOfTurnKeywords = [.. source.UntilEndOfTurnKeywords];
+        UntilEndOfTurnPowerBonus = source.UntilEndOfTurnPowerBonus;
+        UntilEndOfTurnToughnessBonus = source.UntilEndOfTurnToughnessBonus;
     }
 
     public int InstanceId { get; }
@@ -50,9 +57,16 @@ public sealed class CardInstance
     public int DamageMarked { get; set; }
     public bool HasDeathtouchDamage { get; set; }
     public bool CommanderReplacementResolvedInCurrentZone { get; set; }
+    public bool HasActivatedLoyaltyAbilityThisTurn { get; set; }
+    public bool HasActivatedOncePerTurnAbility { get; set; }
+    public bool IsTransformed { get; set; }
+    public bool ExileIfDiesThisTurn { get; set; }
     public int? AttachedToId { get; set; }
     public Dictionary<CounterType, int> Counters { get; } = [];
     public List<int> Attachments { get; } = [];
+    public List<string> UntilEndOfTurnKeywords { get; } = [];
+    public int UntilEndOfTurnPowerBonus { get; set; }
+    public int UntilEndOfTurnToughnessBonus { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.

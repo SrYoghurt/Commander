@@ -33,8 +33,15 @@ public sealed class TableCombatSelection
 
     public bool TryHandleLocalClick(PlayerViewState state, CardView card)
     {
-        if (card.CurrentZone != Zone.Battlefield) return false;
-        if (state.CurrentStep == TurnStep.DeclareAttackers && state.PriorityPlayerId == state.ViewerPlayerId)
+        if (card.CurrentZone != Zone.Battlefield || !card.TypeLine.Contains("Creature", System.StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var isMyPriority = state.PriorityPlayerId == state.ViewerPlayerId;
+        var isActivePlayer = state.ActivePlayerId == state.ViewerPlayerId;
+
+        if (state.CurrentStep == TurnStep.DeclareAttackers && isMyPriority && isActivePlayer && !state.AttackersDeclared)
         {
             if (!_pendingAttackers.Remove(card.InstanceId))
             {
@@ -44,7 +51,7 @@ public sealed class TableCombatSelection
             return true;
         }
 
-        if (state.CurrentStep == TurnStep.DeclareBlockers)
+        if (state.CurrentStep == TurnStep.DeclareBlockers && isMyPriority && !isActivePlayer)
         {
             _selectedBlockerId = card.InstanceId;
             return true;

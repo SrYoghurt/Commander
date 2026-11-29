@@ -26,6 +26,7 @@ public partial class Main : Node
         _tableView.BindChannel(_matchChannel, _lobbyView.CatalogService);
 
         _lobbyView.StartMatchRequested += OnStartMatchRequested;
+        _tableView.ExitMatchRequested += OnExitMatchRequested;
         _matchChannel.MatchStateReceived += OnMatchStateReceived;
         _matchChannel.ActionRejected += OnActionRejected;
     }
@@ -33,16 +34,18 @@ public partial class Main : Node
     public override void _ExitTree()
     {
         _lobbyView.StartMatchRequested -= OnStartMatchRequested;
+        _tableView.ExitMatchRequested -= OnExitMatchRequested;
         _matchChannel.MatchStateReceived -= OnMatchStateReceived;
         _matchChannel.ActionRejected -= OnActionRejected;
     }
 
     private void OnStartMatchRequested(
         bool fillSoloSeats,
+        int targetPlayerCount,
         IReadOnlyList<LobbyPlayerInfo> players,
         DeckCatalogService catalogService)
     {
-        var setups = MatchLaunchBuilder.BuildSeatSetups(players, catalogService, fillSoloSeats);
+        var setups = MatchLaunchBuilder.BuildSeatSetups(players, catalogService, fillSoloSeats, targetPlayerCount);
         _matchChannel.StartHostedMatch(setups, catalogService.Catalog);
     }
 
@@ -60,5 +63,13 @@ public partial class Main : Node
     private void OnActionRejected(string reason)
     {
         _tableView.AppendSystemMessage($"Acción rechazada: {reason}");
+    }
+
+    private void OnExitMatchRequested()
+    {
+        _matchChannel.LeaveMatch();
+        _tableView.Visible = false;
+        _lobbyView.Visible = true;
+        _lobbyView.ReturnFromMatch();
     }
 }

@@ -30,7 +30,7 @@ public sealed class ActionValidator
             return $"El jugador {action.PlayerId} no está activo en la partida.";
         }
 
-        if (action is ToggleAutoPassTurnAction)
+        if (action is ToggleAutoPassTurnAction or ConcedeAction)
         {
             return null;
         }
@@ -72,6 +72,8 @@ public sealed class ActionValidator
             PlayLandAction playLand => ValidatePlayLand(state, player, playLand),
             TapPermanentForManaAction tapMana => ValidateTapForMana(player, state, tapMana),
             CastSpellAction castSpell => ValidateCastSpell(state, player, castSpell),
+            ActivateAbilityAction activate => AbilityValidator.Validate(state, player, activate),
+            ActivateHandAbilityAction handActivate => AbilityValidator.ValidateHandAbility(state, player, handActivate),
             DeclareAttackersAction attackers => _combatValidator.ValidateAttackers(state, attackers),
             DeclareBlockersAction blockers => _combatValidator.ValidateBlockers(state, blockers),
             _ => $"Tipo de acción no soportado: {action.GetType().Name}."
@@ -101,10 +103,10 @@ public sealed class ActionValidator
     {
         if (!IsSorceryWindow(state, player.PlayerId))
         {
-            return "Solo puedes jugar tierras en tu Main Phase con la pila vacía.";
+            return "Solo puedes jugar tierras durante tu Main Phase 1 o Main Phase 2 con la pila vacía.";
         }
 
-        if (player.LandsPlayedThisTurn >= player.MaxLandsPerTurn)
+        if (player.LandsPlayedThisTurn >= LandEntryRules.GetEffectiveMaxLandsPerTurn(state, player))
         {
             return "Ya alcanzaste el límite de tierras jugadas este turno.";
         }
@@ -115,7 +117,25 @@ public sealed class ActionValidator
             return "La tierra debe estar en tu mano.";
         }
 
-        return CardTypeHelper.IsLand(card.Definition) ? null : "La carta seleccionada no es una tierra.";
+        if (!CardTypeHelper.IsLand(card.Definition))
+        {
+            return "La carta seleccionada no es una tierra.";
+        }
+
+        if (action.PayLifeToEnterUntapped)
+        {
+            if (!LandEntryRules.IsShockland(card.Definition))
+            {
+                return "Solo las Shocklands permiten pagar 2 vidas para entrar enderezadas.";
+            }
+
+            if (player.Life < LandEntryRules.ShocklandLifeCost)
+            {
+                return "Vida insuficiente para pagar 2 vidas al entrar la tierra.";
+            }
+        }
+
+        return null;
     }
 
     private static string? ValidateTapForMana(PlayerState player, GameState state, TapPermanentForManaAction action)
@@ -131,7 +151,7 @@ public sealed class ActionValidator
             return "El permanente ya está girado.";
         }
 
-        if (CardTypeHelper.IsCreature(card.Definition) && card.HasSummoningSickness && !CardTypeHelper.HasKeyword(card.Definition, "Haste"))
+        if (CardTypeHelper.IsCreature(card.Definition) && card.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste"))
         {
             return "La criatura tiene mareo de invocación.";
         }
@@ -165,11 +185,22 @@ public sealed class ActionValidator
             return "Este hechizo solo puede lanzarse a velocidad de conjuro.";
         }
 
-        var manaError = ValidateSpellMana(player, card, action.XValue);
-        return manaError ?? SpellTargetValidator.Validate(state, player.PlayerId, card.Definition.Name, action.TargetIds);
+        var manaError = ValidateSpellMana(state, player, card, action.XValue);
+        if (manaError is not null)
+        {
+            return manaError;
+        }
+
+        var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
+        var extraCastError = spellDef?.ExtraCastCheck?.Invoke(state, player.PlayerId, card.InstanceId);
+        if (extraCastError is not null) return extraCastError;
+
+        var costCardError = SpellCastRules.ValidateAdditionalCostCard(
+            state, player.PlayerId, card.InstanceId, spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None, action.AdditionalCostCardId);
+        return costCardError ?? SpellTargetValidator.Validate(state, player.PlayerId, card.Definition.Name, action.TargetIds);
     }
 
-    private static string? ValidateSpellMana(PlayerState player, CardInstance card, int xValue)
+    private static string? ValidateSpellMana(GameState state, PlayerState player, CardInstance card, int xValue)
     {
         var cost = ManaCostParser.Parse(card.Definition.ManaCost);
         if (xValue < 0 || (cost.XCount == 0 && xValue > 0))
@@ -177,13 +208,13 @@ public sealed class ActionValidator
             return "Valor de {X} inválido para este hechizo.";
         }
 
-        var tax = card.CurrentZone == Zone.Command ? player.GetCommanderTax(card.InstanceId) : 0;
-        return ManaPaymentSolver.CanPay(player.ManaPool, cost, tax, xValue)
+        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
+        return ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, xValue, genericReduction)
             ? null
             : "Maná insuficiente para lanzar el hechizo.";
     }
 
-    private static bool IsSorceryWindow(GameState state, int playerId)
+    public static bool IsSorceryWindow(GameState state, int playerId)
     {
         var activePlayerId = state.Players[state.ActivePlayerIndex].PlayerId;
         var isMainPhase = state.CurrentPhase is TurnPhase.PrecombatMain or TurnPhase.PostcombatMain;

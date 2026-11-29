@@ -1,0 +1,90 @@
+using System;
+using MtgEngine.Core.Effects;
+using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
+using MtgEngine.Core.Views;
+
+namespace GodotClient.Services;
+
+/// <summary>
+/// Filtro puro y formateo de etiquetas para objetivos, maná y prompts de acción en cliente.
+/// </summary>
+public static class TableTargetFilter
+{
+    public static bool IsCardValidTarget(CardView card, TargetKind kind, int viewerPlayerId)
+    {
+        if (card.CurrentZone == Zone.Graveyard)
+        {
+            return kind switch
+            {
+                TargetKind.LandInOwnGraveyard => card.OwnerId == viewerPlayerId && HasType(card, "Land"),
+                TargetKind.CreatureInGraveyard => HasType(card, "Creature"),
+                TargetKind.CardInGraveyard => true,
+                _ => false
+            };
+        }
+
+        if (card.CurrentZone != Zone.Battlefield) return false;
+        return kind switch
+        {
+            TargetKind.Creature or TargetKind.CreatureOrPlayer => HasType(card, "Creature"),
+            TargetKind.ControlledCreature => card.ControllerId == viewerPlayerId && HasType(card, "Creature"),
+            TargetKind.Land => HasType(card, "Land"),
+            TargetKind.ControlledLand => card.ControllerId == viewerPlayerId && HasType(card, "Land"),
+            TargetKind.NonbasicLand => HasType(card, "Land") && !HasType(card, "Basic"),
+            TargetKind.Permanent => true,
+            TargetKind.NonlandPermanent => !HasType(card, "Land"),
+            TargetKind.ArtifactOrEnchantment => HasType(card, "Artifact") || HasType(card, "Enchantment"),
+            TargetKind.CreatureOrEnchantment => HasType(card, "Creature") || HasType(card, "Enchantment"),
+            _ => false
+        };
+    }
+
+    public static bool IsSpellCastSource(int viewerPlayerId, CardView card) =>
+        (card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && !HasType(card, "Land"))
+        || (card.CurrentZone == Zone.Command && card.OwnerId == viewerPlayerId && card.IsCommander);
+
+    public static string BuildTargetPromptText(string name, TargetKind kind) => kind switch
+    {
+        TargetKind.SpellOnStack => $"Elige hechizo en la pila para {name}:",
+        TargetKind.Player => $"Elige jugador objetivo para {name}:",
+        TargetKind.CreatureOrPlayer => $"Clic en criatura o elige jugador para {name}:",
+        TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard => $"Elige carta del cementerio para {name}:",
+        _ => $"Haz clic en el objetivo en mesa para {name}:"
+    };
+
+    public static string BuildAdditionalCostPromptText(CardView spell) => spell.RequiredAdditionalCost switch
+    {
+        SpellAdditionalCostKind.SacrificeArtifactOrDiscardCard => $"Descarta una carta o sacrifica un artefacto para {spell.Name}:",
+        SpellAdditionalCostKind.SacrificeLand => $"Elige tierra a sacrificar para {spell.Name}:",
+        SpellAdditionalCostKind.SacrificeCreature => $"Elige criatura a sacrificar para {spell.Name}:",
+        _ => $"Elige carta a descartar para {spell.Name}:"
+    };
+
+    public static bool IsValidAdditionalCostCard(CardView card, CardView spell, int viewerPlayerId) => spell.RequiredAdditionalCost switch
+    {
+        SpellAdditionalCostKind.DiscardCard =>
+            card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && card.InstanceId != spell.InstanceId,
+        SpellAdditionalCostKind.SacrificeArtifactOrDiscardCard =>
+            (card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && card.InstanceId != spell.InstanceId)
+            || (card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerPlayerId && HasType(card, "Artifact")),
+        SpellAdditionalCostKind.SacrificeLand =>
+            card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerPlayerId && HasType(card, "Land"),
+        SpellAdditionalCostKind.SacrificeCreature =>
+            card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerPlayerId && HasType(card, "Creature"),
+        _ => false
+    };
+
+    public static string FormatManaLabel(ManaColor color) => color switch
+    {
+        ManaColor.White => "{W} Blanco",
+        ManaColor.Blue => "{U} Azul",
+        ManaColor.Black => "{B} Negro",
+        ManaColor.Red => "{R} Rojo",
+        ManaColor.Green => "{G} Verde",
+        _ => "{C} Incoloro"
+    };
+
+    private static bool HasType(CardView card, string typeName) =>
+        card.TypeLine.Contains(typeName, StringComparison.OrdinalIgnoreCase);
+}

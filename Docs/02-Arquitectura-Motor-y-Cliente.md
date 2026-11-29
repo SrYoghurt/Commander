@@ -35,9 +35,11 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `TakeMulliganAction(playerId)` y `KeepOpeningHandAction(playerId, bottomCardInstanceIds)`
 - `PassPriorityAction(playerId)` y `EndTurnAction(playerId)`
 - `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
-- `PlayLandAction(playerId, cardInstanceId)`
+- `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped)`
 - `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
-- `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue)`
+- `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue, additionalCostCardId)`
+- `ActivateAbilityAction(playerId, permanentId, abilityIndex, targets, manaChoice, costCardIds)` y `ActivateHandAbilityAction(playerId, cardInstanceId, abilityIndex, targets)`
+- `ConcedeAction(playerId)` *(el jugador pierde la partida de inmediato y pasa prioridad/turno si corresponde)*
 - `DeclareAttackersAction(playerId, attackerToDefenderMap)`
 - `DeclareBlockersAction(playerId, blockerToAttackerMap)`
 - `ChooseCommanderZoneReplacementAction(playerId, cardInstanceId, moveToCommandZone)`
@@ -50,13 +52,14 @@ Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejempl
 - `PhaseChangedEvent(phase, step)`
 - `PriorityChangedEvent(playerId)`
 - `CardDrawnEvent(playerId, cardInstanceId)` *(oculto para otros jugadores)*
-- `SpellPutOnStackEvent(stackItemId, cardId, controllerId, targets)`
+- `SpellPutOnStackEvent(stackItemId, cardId, controllerId, targets)` y `AbilityActivatedEvent(stackItemId, sourceInstanceId, playerId, label, targets)`
 - `StackItemResolvedEvent(stackItemId)`
 - `PermanentEnteredBattlefieldEvent(permanentId, cardId, controllerId, tapped)`
 - `PermanentTappedEvent(permanentId, isTapped)`
 - `DamageDealtEvent(sourceId, targetId, amount, isCombatDamage, isCommanderDamage)`
 - `LifeChangedEvent(playerId, oldLife, newLife)`
 - `ZoneChangedEvent(cardInstanceId, fromZone, toZone)`
+- `PlayerConcededEvent(playerId)`
 - `RefereeOverrideAppliedEvent(description)`
 
 ### Cómo esto habilita pasar de MTGO a Arena

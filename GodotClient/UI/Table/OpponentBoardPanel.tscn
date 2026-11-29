@@ -35,6 +35,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "40 HP"
 
+[node name="GraveyardButton" type="Button" parent="Margin/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Cem (0)"
+
 [node name="InspectButton" type="Button" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11

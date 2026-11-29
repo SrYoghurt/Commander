@@ -38,7 +38,7 @@ public sealed class CombatDamageResolver
 
             var wasBlocked = state.Combat.AttackerToBlockers.TryGetValue(attackerId, out var blockerIds)
                 && blockerIds.Count > 0;
-            if (ShouldDealDamageInPass(attacker, isFirstStrikePass))
+            if (ShouldDealDamageInPass(state, attacker, isFirstStrikePass))
             {
                 DealAttackerDamage(state, attacker, defenderId, wasBlocked, blockerIds ?? [], events);
             }
@@ -71,7 +71,7 @@ public sealed class CombatDamageResolver
         }
 
         var remaining = AssignDamageToBlockers(state, attacker, power, blockerIds, events);
-        if (remaining > 0 && CardCharacteristicEvaluator.HasKeyword(attacker, "Trample"))
+        if (remaining > 0 && CardCharacteristicEvaluator.HasKeyword(state, attacker, "Trample"))
         {
             DealCombatDamageToPlayer(state, attacker, defenderId, remaining, events);
         }
@@ -85,7 +85,7 @@ public sealed class CombatDamageResolver
         List<GameEvent> events)
     {
         var remaining = totalPower;
-        var hasDeathtouch = CardCharacteristicEvaluator.HasKeyword(attacker, "Deathtouch");
+        var hasDeathtouch = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Deathtouch");
 
         foreach (var blockerId in blockerIds)
         {
@@ -124,7 +124,7 @@ public sealed class CombatDamageResolver
         foreach (var blockerId in blockerIds)
         {
             var blocker = state.GetCard(blockerId);
-            if (blocker.CurrentZone != Zone.Battlefield || !ShouldDealDamageInPass(blocker, isFirstStrikePass))
+            if (blocker.CurrentZone != Zone.Battlefield || !ShouldDealDamageInPass(state, blocker, isFirstStrikePass))
             {
                 continue;
             }
@@ -132,7 +132,7 @@ public sealed class CombatDamageResolver
             var power = CardCharacteristicEvaluator.GetEffectivePower(blocker);
             if (power > 0)
             {
-                ApplyCreatureDamage(state, blocker, attacker, power, CardCharacteristicEvaluator.HasKeyword(blocker, "Deathtouch"), events);
+                ApplyCreatureDamage(state, blocker, attacker, power, CardCharacteristicEvaluator.HasKeyword(state, blocker, "Deathtouch"), events);
             }
         }
     }
@@ -177,7 +177,7 @@ public sealed class CombatDamageResolver
 
     private static void ApplyLifelinkIfPresent(GameState state, CardInstance source, int amount, List<GameEvent> events)
     {
-        if (amount <= 0 || !CardCharacteristicEvaluator.HasKeyword(source, "Lifelink"))
+        if (amount <= 0 || !CardCharacteristicEvaluator.HasKeyword(state, source, "Lifelink"))
         {
             return;
         }
@@ -193,14 +193,14 @@ public sealed class CombatDamageResolver
         var ids = state.Combat.AttackerToDefender.Keys.Concat(state.Combat.BlockerToAttacker.Keys);
         return ids.Select(state.GetCard)
             .Where(c => c.CurrentZone == Zone.Battlefield)
-            .Any(c => CardCharacteristicEvaluator.HasKeyword(c, "First Strike")
-                || CardCharacteristicEvaluator.HasKeyword(c, "Double Strike"));
+            .Any(c => CardCharacteristicEvaluator.HasKeyword(state, c, "First Strike")
+                || CardCharacteristicEvaluator.HasKeyword(state, c, "Double Strike"));
     }
 
-    private static bool ShouldDealDamageInPass(CardInstance creature, bool isFirstStrikePass)
+    private static bool ShouldDealDamageInPass(GameState state, CardInstance creature, bool isFirstStrikePass)
     {
-        var hasFirst = CardCharacteristicEvaluator.HasKeyword(creature, "First Strike");
-        var hasDouble = CardCharacteristicEvaluator.HasKeyword(creature, "Double Strike");
+        var hasFirst = CardCharacteristicEvaluator.HasKeyword(state, creature, "First Strike");
+        var hasDouble = CardCharacteristicEvaluator.HasKeyword(state, creature, "Double Strike");
         return isFirstStrikePass ? (hasFirst || hasDouble) : (!hasFirst || hasDouble);
     }
 }

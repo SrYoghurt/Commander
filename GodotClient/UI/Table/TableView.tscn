@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://UI/Table/MulliganPromptBar.tscn" id="7_mulligan"]
 [ext_resource type="Script" path="res://UI/Table/CommanderPromptBar.cs" id="8_cmdr"]
 [ext_resource type="PackedScene" path="res://UI/Table/ActionPromptBar.tscn" id="9_action"]
+[ext_resource type="PackedScene" path="res://UI/Table/ZoneBrowserDialog.tscn" id="10_zone"]
 
 [node name="TableView" type="Control"]
 layout_mode = 3
@@ -86,11 +87,20 @@ text = "Enviar a Command Zone"
 layout_mode = 2
 text = "Dejar ahí"
 
-[node name="LocalStatsLabel" type="Label" parent="MainHBox/CenterVBox"]
+[node name="LocalStatsRow" type="HBoxContainer" parent="MainHBox/CenterVBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LocalStatsLabel" type="Label" parent="MainHBox/CenterVBox/LocalStatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "Jugador | 40 HP | Maná: 0"
 clip_text = true
+
+[node name="MyGraveyardButton" type="Button" parent="MainHBox/CenterVBox/LocalStatsRow"]
+layout_mode = 2
+text = "Cementerio (0)"
 
 [node name="BoardSplit" type="HBoxContainer" parent="MainHBox/CenterVBox"]
 layout_mode = 2
@@ -115,3 +125,6 @@ layout_mode = 2
 [node name="InspectDialog" type="AcceptDialog" parent="."]
 title = "Inspección de Oponente"
 size = Vector2i(460, 320)
+
+[node name="ZoneBrowserDialog" parent="." instance=ExtResource("10_zone")]
+layout_mode = 1

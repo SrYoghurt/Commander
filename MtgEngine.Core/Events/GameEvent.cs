@@ -29,6 +29,11 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(MulliganPhaseStartedEvent), "mulligan_started")]
 [JsonDerivedType(typeof(MulliganTakenEvent), "mulligan_taken")]
 [JsonDerivedType(typeof(OpeningHandKeptEvent), "opening_hand_kept")]
+[JsonDerivedType(typeof(AbilityActivatedEvent), "ability_activated")]
+[JsonDerivedType(typeof(TriggerPutOnStackEvent), "trigger_on_stack")]
+[JsonDerivedType(typeof(PermanentSacrificedEvent), "permanent_sacrificed")]
+[JsonDerivedType(typeof(EquipmentAttachedEvent), "equipment_attached")]
+[JsonDerivedType(typeof(PermanentTransformedEvent), "permanent_transformed")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -92,3 +97,30 @@ public sealed record MulliganPhaseStartedEvent() : GameEvent;
 public sealed record MulliganTakenEvent(int PlayerId, int MulliganCount, bool IsFreeMulligan) : GameEvent;
 
 public sealed record OpeningHandKeptEvent(int PlayerId, int BottomedCardsCount) : GameEvent;
+
+public sealed record AbilityActivatedEvent(
+    int StackItemId,
+    int SourceInstanceId,
+    int ControllerId,
+    string AbilityLabel,
+    IReadOnlyList<int> TargetIds) : GameEvent;
+
+public sealed record TriggerPutOnStackEvent(
+    int StackItemId,
+    int SourceInstanceId,
+    int ControllerId,
+    string TriggerLabel) : GameEvent;
+
+public sealed record PermanentSacrificedEvent(
+    int PermanentId,
+    int ControllerId,
+    string CardName,
+    bool WasLand) : GameEvent;
+
+public sealed record EquipmentAttachedEvent(
+    int EquipmentId,
+    int TargetCreatureId) : GameEvent;
+
+public sealed record PermanentTransformedEvent(
+    int PermanentId,
+    string NewName) : GameEvent;

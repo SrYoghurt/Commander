@@ -9,7 +9,7 @@ using MtgEngine.Core.Views;
 namespace GodotClient.UI.Table;
 
 /// <summary>
-/// Panel lateral derecho: muestra la Pila LIFO, Log de eventos y controles de Modo Árbitro + Undo.
+/// Panel lateral derecho: muestra la Pila LIFO, Log de eventos, Modo Árbitro y controles de partida.
 /// </summary>
 public partial class TableSidebarPanel : PanelContainer
 {
@@ -24,9 +24,15 @@ public partial class TableSidebarPanel : PanelContainer
     private LineEdit _tokenNameEdit = null!;
     private Button _createTokenButton = null!;
     private Button _undoButton = null!;
+    private Button _concedeButton = null!;
+    private Button _restartButton = null!;
+    private Button _exitButton = null!;
 
     public event Action<PlayerAction>? RefereeActionRequested;
     public event Action? UndoRequested;
+    public event Action? ConcedeRequested;
+    public event Action? RestartRequested;
+    public event Action? ExitRequested;
 
     public override void _Ready()
     {
@@ -42,10 +48,15 @@ public partial class TableSidebarPanel : PanelContainer
         _tokenNameEdit = GetNode<LineEdit>($"{vb}/RefereeBox/TokenRow/TokenNameEdit");
         _createTokenButton = GetNode<Button>($"{vb}/RefereeBox/TokenRow/CreateTokenButton");
         _undoButton = GetNode<Button>($"{vb}/RefereeBox/UndoButton");
+        _concedeButton = GetNode<Button>($"{vb}/MatchControlsRow/ConcedeButton");
+        _restartButton = GetNode<Button>($"{vb}/MatchControlsRow/RestartButton");
+        _exitButton = GetNode<Button>($"{vb}/MatchControlsRow/ExitButton");
         BindEvents(true);
     }
 
     public override void _ExitTree() => BindEvents(false);
+
+    public void ClearLog() => _logText.Clear();
 
     public void UpdateState(PlayerViewState state, IReadOnlyList<GameEvent> events)
     {
@@ -53,8 +64,12 @@ public partial class TableSidebarPanel : PanelContainer
             ? "(Vacía)"
             : string.Join("\n", state.Stack.Reverse().Select((item, idx) => $"{idx + 1}. {item.CardName} (J{item.ControllerId + 1})"));
 
-        _refereeToggle.Visible = state.ViewerPlayerId == 0;
-        _undoButton.Disabled = state.ViewerPlayerId != 0 || state.UndoCount == 0;
+        var isHost = state.ViewerPlayerId == 0;
+        var viewerLost = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId)?.HasLost == true;
+        _refereeToggle.Visible = isHost;
+        _restartButton.Visible = isHost;
+        _undoButton.Disabled = !isHost || state.UndoCount == 0;
+        _concedeButton.Disabled = viewerLost;
         SyncTargetPlayers(state.Players);
         AppendEvents(events);
     }
@@ -63,22 +78,17 @@ public partial class TableSidebarPanel : PanelContainer
 
     private void SyncTargetPlayers(IReadOnlyList<PlayerPublicView> players)
     {
-        if (_targetOption.ItemCount == players.Count)
-        {
-            return;
-        }
-
+        if (_targetOption.ItemCount == players.Count) return;
         _targetOption.Clear();
-        foreach (var player in players)
-        {
-            _targetOption.AddItem(player.Name, player.PlayerId);
-        }
+        foreach (var player in players) _targetOption.AddItem(player.Name, player.PlayerId);
     }
 
     private void AppendEvents(IReadOnlyList<GameEvent> events)
     {
         foreach (var ev in events)
         {
+            if (ev is RefereeOverrideAppliedEvent ro && ro.Description.Contains("reiniciada", StringComparison.OrdinalIgnoreCase))
+                _logText.Clear();
             _logText.AppendText($"• {FormatEvent(ev)}\n");
         }
     }
@@ -98,6 +108,11 @@ public partial class TableSidebarPanel : PanelContainer
         MulliganPhaseStartedEvent => "Fase de Mulligan iniciada (1.º gratis)",
         MulliganTakenEvent mt => $"Jugador {mt.PlayerId + 1} hizo Mulligan #{mt.MulliganCount}{(mt.IsFreeMulligan ? " (Gratis)" : "")}",
         OpeningHandKeptEvent ok => $"Jugador {ok.PlayerId + 1} conservó mano{(ok.BottomedCardsCount > 0 ? $" ({ok.BottomedCardsCount} al fondo)" : "")}",
+        AbilityActivatedEvent aa => $"Habilidad en pila: {aa.AbilityLabel} (J{aa.ControllerId + 1})",
+        TriggerPutOnStackEvent tr => $"Disparo en pila: {tr.TriggerLabel} (J{tr.ControllerId + 1})",
+        PermanentSacrificedEvent ps => $"Sacrificado: {ps.CardName} (J{ps.ControllerId + 1})",
+        EquipmentAttachedEvent ea => $"Equipo #{ea.EquipmentId} anexado a #{ea.TargetCreatureId}",
+        PermanentTransformedEvent pt => $"Transformado: {pt.NewName}",
         _ => ev.GetType().Name
     };
 
@@ -106,20 +121,15 @@ public partial class TableSidebarPanel : PanelContainer
         if (subscribe)
         {
             _refereeToggle.Toggled += OnRefereeToggled;
-            _minus5Button.Pressed += OnMinus5;
-            _minus1Button.Pressed += OnMinus1;
-            _plus1Button.Pressed += OnPlus1;
-            _createTokenButton.Pressed += OnCreateToken;
-            _undoButton.Pressed += OnUndoPressed;
+            _minus5Button.Pressed += OnMinus5; _minus1Button.Pressed += OnMinus1; _plus1Button.Pressed += OnPlus1;
+            _createTokenButton.Pressed += OnCreateToken; _undoButton.Pressed += OnUndoPressed;
+            _concedeButton.Pressed += OnConcedePressed; _restartButton.Pressed += OnRestartPressed; _exitButton.Pressed += OnExitPressed;
             return;
         }
-
         _refereeToggle.Toggled -= OnRefereeToggled;
-        _minus5Button.Pressed -= OnMinus5;
-        _minus1Button.Pressed -= OnMinus1;
-        _plus1Button.Pressed -= OnPlus1;
-        _createTokenButton.Pressed -= OnCreateToken;
-        _undoButton.Pressed -= OnUndoPressed;
+        _minus5Button.Pressed -= OnMinus5; _minus1Button.Pressed -= OnMinus1; _plus1Button.Pressed -= OnPlus1;
+        _createTokenButton.Pressed -= OnCreateToken; _undoButton.Pressed -= OnUndoPressed;
+        _concedeButton.Pressed -= OnConcedePressed; _restartButton.Pressed -= OnRestartPressed; _exitButton.Pressed -= OnExitPressed;
     }
 
     private int SelectedTargetId => _targetOption.ItemCount > 0 ? _targetOption.GetSelectedId() : 0;
@@ -129,4 +139,7 @@ public partial class TableSidebarPanel : PanelContainer
     private void OnPlus1() => RefereeActionRequested?.Invoke(new RefereeAdjustLifeAction(0, SelectedTargetId, 1));
     private void OnCreateToken() => RefereeActionRequested?.Invoke(new RefereeCreateTokenAction(0, SelectedTargetId, _tokenNameEdit.Text, 3, 3));
     private void OnUndoPressed() => UndoRequested?.Invoke();
+    private void OnConcedePressed() => ConcedeRequested?.Invoke();
+    private void OnRestartPressed() => RestartRequested?.Invoke();
+    private void OnExitPressed() => ExitRequested?.Invoke();
 }
