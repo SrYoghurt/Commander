@@ -26,7 +26,7 @@ public sealed class StackResolver
         var sourceZone = card.CurrentZone;
 
         PaySpellCost(state, player, card, sourceZone, action.XValue, events);
-        var nonlandDiscard = PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
+        var (nonlandDiscard, sacMv) = PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         player.SpellsCastThisTurn++;
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition))
         {
@@ -43,7 +43,9 @@ public sealed class StackResolver
             SourceInstanceId = card.InstanceId,
             ControllerId = player.PlayerId,
             IsSpell = true,
-            TriggerValue = nonlandDiscard ? 1 : 0,
+            TriggerValue = card.Definition.Name.Equals("Eldritch Evolution", StringComparison.OrdinalIgnoreCase)
+                ? sacMv
+                : (nonlandDiscard ? 1 : 0),
             TargetIds = targets,
             SelectedModes = action.SelectedModes ?? [],
             XValue = action.XValue
@@ -148,21 +150,23 @@ public sealed class StackResolver
         _priority.GrantPriorityToActivePlayer(state, events);
     }
 
-    private static bool PaySpellAdditionalCost(GameState state, int? additionalCostCardId, List<GameEvent> events)
+    private static (bool NonlandDiscard, int SacrificedManaValue) PaySpellAdditionalCost(
+        GameState state, int? additionalCostCardId, List<GameEvent> events)
     {
         if (additionalCostCardId is not int id || !state.Cards.TryGetValue(id, out var costCard))
-            return false;
+            return (false, 0);
 
         if (costCard.CurrentZone == Zone.Battlefield)
         {
+            var mv = (int)costCard.Definition.ManaValue;
             PermanentLifecycleHelper.SacrificePermanent(state, id, events);
-            return false;
+            return (false, mv);
         }
 
         var isNonland = !CardTypeHelper.IsLand(costCard.Definition);
         state.MoveCardZone(id, Zone.Graveyard);
         events.Add(new ZoneChangedEvent(id, Zone.Hand, Zone.Graveyard));
-        return isNonland;
+        return (isNonland, 0);
     }
 
     private static void PayAbilityCosts(
@@ -177,21 +181,11 @@ public sealed class StackResolver
         {
             var cost = ManaCostParser.Parse(ability.ManaCost);
             if (!ManaPaymentSolver.TryPay(player.ManaPool, cost))
-            {
                 throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
-            }
         }
 
-        if (ability.RequiresTap)
-        {
-            card.IsTapped = true;
-            events.Add(new PermanentTappedEvent(card.InstanceId, true));
-        }
-
-        if (ability.LifeCost > 0)
-        {
-            ResourceEffectHandlers.AdjustLife(player, -ability.LifeCost, events);
-        }
+        if (ability.RequiresTap) { card.IsTapped = true; events.Add(new PermanentTappedEvent(card.InstanceId, true)); }
+        if (ability.LifeCost > 0) ResourceEffectHandlers.AdjustLife(player, -ability.LifeCost, events);
 
         if (ability.OncePerTurn) card.HasActivatedOncePerTurnAbility = true;
         if (CardFaceHelper.IsPlaneswalker(card))
@@ -224,7 +218,8 @@ public sealed class StackResolver
     {
         var card = state.GetCard(topItem.SourceInstanceId);
         var entersBattlefield = !CardTypeHelper.IsInstantOrSorcery(card.Definition);
-        var destination = entersBattlefield ? Zone.Battlefield : Zone.Graveyard;
+        var exilesSelf = card.Definition.Name.Equals("Eldritch Evolution", StringComparison.OrdinalIgnoreCase);
+        var destination = entersBattlefield ? Zone.Battlefield : (exilesSelf ? Zone.Exile : Zone.Graveyard);
 
         state.MoveCardZone(card.InstanceId, destination);
         if (entersBattlefield)

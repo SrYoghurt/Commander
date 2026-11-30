@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://UI/Table/ActionPromptBar.tscn" id="9_action"]
 [ext_resource type="PackedScene" path="res://UI/Table/ZoneBrowserDialog.tscn" id="10_zone"]
 [ext_resource type="PackedScene" path="res://UI/Table/PlayerBattlefieldPanel.tscn" id="11_bfpanel"]
+[ext_resource type="PackedScene" path="res://UI/Table/LibrarySearchDialog.tscn" id="12_search"]
 
 [node name="TableView" type="Control"]
 layout_mode = 3
@@ -128,4 +129,7 @@ title = "Inspección de Oponente"
 size = Vector2i(460, 320)
 
 [node name="ZoneBrowserDialog" parent="." instance=ExtResource("10_zone")]
+layout_mode = 1
+
+[node name="LibrarySearchDialog" parent="." instance=ExtResource("12_search")]
 layout_mode = 1

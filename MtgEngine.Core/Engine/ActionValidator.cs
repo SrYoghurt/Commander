@@ -50,15 +50,10 @@ public sealed class ActionValidator
             return "La fase de Mulligan sigue activa. Conserva tu mano inicial primero.";
         }
 
-        if (action is ChooseCommanderZoneReplacementAction choice)
-        {
-            return ValidateCommanderChoice(state, choice);
-        }
-
-        if (state.PendingCommanderReplacements.Count > 0)
-        {
-            return "Hay una decisión pendiente de Command Zone por resolver.";
-        }
+        if (action is ChooseCommanderZoneReplacementAction choice) return ValidateCommanderChoice(state, choice);
+        if (state.PendingCommanderReplacements.Count > 0) return "Hay una decisión pendiente de Command Zone por resolver.";
+        if (action is ResolveLibrarySearchAction libSearch) return LibrarySearchManager.Validate(state, libSearch);
+        if (state.PendingLibrarySearches.Count > 0) return "Hay una búsqueda en biblioteca pendiente por resolver.";
 
         if (state.Players[state.PriorityPlayerIndex].PlayerId != action.PlayerId)
         {
@@ -165,6 +160,9 @@ public sealed class ActionValidator
         {
             return "La criatura tiene mareo de invocación.";
         }
+
+        var lifeCost = ManaProductionRules.GetTapLifeCost(card.Definition, action.ManaChoice);
+        if (lifeCost > 0 && player.Life < lifeCost) return "Vida insuficiente para activar la habilidad de maná.";
 
         return ManaProductionRules.GetTapManaAmount(state, card, action.ManaChoice) > 0
             ? null

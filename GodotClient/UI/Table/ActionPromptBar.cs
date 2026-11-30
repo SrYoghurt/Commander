@@ -37,6 +37,15 @@ public partial class ActionPromptBar : PanelContainer
     public void UpdateState(PlayerViewState state, TableActionPromptState ps)
     {
         ClearOptionButtons();
+        if (state.PendingLibrarySearch is null && !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName))
+        {
+            Visible = true;
+            _cancelButton.Visible = false;
+            _promptLabel.Text = $"Esperando a que {state.WaitingForLibrarySearchPlayerName} busque en su biblioteca...";
+            return;
+        }
+
+        _cancelButton.Visible = true;
         Visible = ps.HasPendingPrompt;
         if (!ps.HasPendingPrompt) return;
 

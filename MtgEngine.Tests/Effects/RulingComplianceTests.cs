@@ -76,6 +76,9 @@ public sealed class RulingComplianceTests
         var newSignet2 = state.CreateCardInstance(signet, 1, Zone.Battlefield).InstanceId;
         Assert.True(engine.ExecuteAction(new CastSpellAction(0, trophyId, [newSignet2])).IsSuccess);
         PassRound(engine);
+        var trophySearch = Assert.Single(state.PendingLibrarySearches);
+        Assert.Equal(1, trophySearch.PlayerId);
+        Assert.True(engine.ExecuteAction(new ResolveLibrarySearchAction(1, trophySearch.SearchId, [trophySearch.EligibleCardInstanceIds[0]])).IsSuccess);
         var p1Lands = state.Battlefield.Where(id => state.GetCard(id).ControllerId == 1 && CardTypeHelper.IsLand(state.GetCard(id).Definition)).ToArray();
         Assert.Equal(oppLandsBefore + 1, p1Lands.Length);
         Assert.False(state.GetCard(p1Lands[^1]).IsTapped);

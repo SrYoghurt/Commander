@@ -88,7 +88,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
         [
             new TriggerDefinition("solemn_etb", TriggerKind.EntersBattlefield, "ETB: Buscar tierra básica girada",
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-                (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e)),
+                (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, "Solemn Simulacrum")),
             new TriggerDefinition("solemn_dies", TriggerKind.Dies, "Muere: Robar 1 carta",
                 (_, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc && zc.CardInstanceId == self.InstanceId,
                 (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))
@@ -146,12 +146,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
                 ResolveSoulOfWindgraceLand)
         ];
 
-        map["Golgari Rot Farm"] = [BounceLandTrigger("rotfarm_etb")];
-        map["Gruul Turf"] = [BounceLandTrigger("gruulturf_etb")];
-        map["Rakdos Carnarium"] = [BounceLandTrigger("carnarium_etb")];
-        map["Cabaretti Courtyard"] = [SncFetchTrigger("cabaretti_etb", ["Mountain", "Forest", "Plains"])];
-        map["Maestros Theater"] = [SncFetchTrigger("maestros_etb", ["Island", "Swamp", "Mountain"])];
-        map["Riveteers Overlook"] = [SncFetchTrigger("riveteers_etb", ["Swamp", "Mountain", "Forest"])];
+        LandTriggerRegistry.Register(map);
         RegisterPermanentExtras(map);
     }
 
@@ -199,17 +194,6 @@ internal static class LandfallAndUpkeepTriggerRegistry
             (s, i, e) => { for (var k = 0; k < s.CreaturesDiedThisTurnCount; k++) ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"); })];
     }
 
-    private static TriggerDefinition SncFetchTrigger(string key, string[] subtypes) =>
-        new(key, TriggerKind.EntersBattlefield, "ETB: Sacrificar, buscar básica girada y +1 vida",
-            (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-            (s, i, e) =>
-            {
-                if (!s.Cards.TryGetValue(i.SourceInstanceId, out var c) || c.CurrentZone != Zone.Battlefield) return;
-                PermanentLifecycleHelper.SacrificePermanent(s, c.InstanceId, e);
-                ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, subtypes, e);
-                ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 1, e);
-            });
-
     private static void ResolveOwnGraveyardLandToBattlefield(GameState state, StackItem item, List<GameEvent> events)
     {
         var landId = state.GetPlayer(item.ControllerId).Graveyard.FirstOrDefault(id => CardTypeHelper.IsLand(state.GetCard(id).Definition));
@@ -226,20 +210,6 @@ internal static class LandfallAndUpkeepTriggerRegistry
             PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, landId, item.ControllerId, entersTapped: true, events);
         }
     }
-
-    private static TriggerDefinition BounceLandTrigger(string key) =>
-        new(key, TriggerKind.EntersBattlefield, "ETB: Devolver tierra a mano",
-            (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-            (s, i, e) =>
-            {
-                var landId = s.Battlefield.FirstOrDefault(id => id != i.SourceInstanceId && s.GetCard(id).ControllerId == i.ControllerId && CardTypeHelper.IsLand(s.GetCard(id).Definition));
-                if (landId == 0) landId = i.SourceInstanceId;
-                if (s.Cards.TryGetValue(landId, out var c) && c.CurrentZone == Zone.Battlefield)
-                {
-                    s.MoveCardZone(landId, Zone.Hand);
-                    e.Add(new ZoneChangedEvent(landId, Zone.Battlefield, Zone.Hand));
-                }
-            });
 
     private static bool IsOwnLandEntered(GameState state, CardInstance self, GameEvent ev) =>
         ev is PermanentEnteredBattlefieldEvent pe

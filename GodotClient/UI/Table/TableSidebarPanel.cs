@@ -114,6 +114,8 @@ public partial class TableSidebarPanel : PanelContainer
         EquipmentAttachedEvent ea => $"Equipo #{ea.EquipmentId} anexado a #{ea.TargetCreatureId}",
         PermanentTransformedEvent pt => $"Transformado: {pt.NewName}",
         ManaUndoneEvent mu => $"J{mu.PlayerId + 1} deshizo agregar maná",
+        LibrarySearchRequestedEvent ls => $"J{ls.PlayerId + 1} busca en biblioteca ({ls.SourceName})",
+        LibrarySearchResolvedEvent lr => $"J{lr.PlayerId + 1} eligió {lr.SelectedCount} carta(s) y barajó",
         _ => ev.GetType().Name
     };
 

@@ -32,8 +32,12 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         Assert.Single(state.Stack);
 
         PassRound(engine);
+        var mireSearch = Assert.Single(state.PendingLibrarySearches);
+        Assert.Equal([cryptId], mireSearch.EligibleCardInstanceIds);
+        Assert.True(engine.ExecuteAction(new ResolveLibrarySearchAction(0, mireSearch.SearchId, [cryptId], PayLifeForShocklands: true)).IsSuccess);
         Assert.Equal(Zone.Battlefield, state.GetCard(cryptId).CurrentZone);
         Assert.False(state.GetCard(cryptId).IsTapped);
+        Assert.Equal(37, state.Players[0].Life);
     }
 
     [Fact]
@@ -295,6 +299,8 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         Assert.True(engine.ExecuteAction(new CastSpellAction(0, harrowId, AdditionalCostCardId: forestId)).IsSuccess);
         Assert.Equal(Zone.Graveyard, state.GetCard(forestId).CurrentZone);
         PassRound(engine);
+        var harrowSearch = Assert.Single(state.PendingLibrarySearches);
+        Assert.True(engine.ExecuteAction(new ResolveLibrarySearchAction(0, harrowSearch.SearchId, harrowSearch.EligibleCardInstanceIds.Take(2).ToArray())).IsSuccess);
         Assert.Equal(2, state.Battlefield.Count(id => CardTypeHelper.IsLand(state.GetCard(id).Definition) && !state.GetCard(id).IsTapped));
 
         state.Players[0].ManaPool.Add(ManaColor.Black, 5);

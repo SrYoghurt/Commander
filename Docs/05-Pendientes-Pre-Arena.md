@@ -10,8 +10,8 @@ Lista de trabajo pendiente para completar la **Fase 3** y la **Fase 4** antes de
   - Lobby multijugador ENet (soporte para **2, 3 o 4 jugadores** y selector `2P`/`3P`/`4P` en Solo Test) + validación de mazos y caché Scryfall.
   - Mesa 2D con Modo Árbitro, Undo global del Host, **Undo de maná por jugador** (`UndoManaAction` / tecla `Z`), F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan) y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
   - Selector interactivo de **color de maná**, **modos de hechizos (`SelectedModes`)**, **valores `{X}` (`XValue`)**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro, *Filter Lands* y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
-  - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`, `ModalSpellRegistry`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, tierras que entran giradas, evaluador de capas `CR 613` en 1 pasada (`LayerEvaluator` / `BattlefieldLayerContext`) y reemplazos de daño `CR 616.1` (`DamageReplacementCalculator`).
-- **Tests:** `94/94` pruebas aprobadas en `MtgEngine.Tests`.
+  - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`, `ModalSpellRegistry`, `TutorSpellRegistry`), búsqueda interactiva en biblioteca con filtro (`LibrarySearchManager` + `LibrarySearchDialog`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, rulings de tierras contextuales/Snarl/Shockland/Fetchland, evaluador de capas `CR 613` en 1 pasada (`LayerEvaluator` / `BattlefieldLayerContext`) y reemplazos de daño `CR 616.1` (`DamageReplacementCalculator`).
+- **Tests:** `98/98` pruebas aprobadas en `MtgEngine.Tests`.
 
 ---
 
@@ -44,8 +44,8 @@ Meta: soportar todos los mazos habituales del grupo antes de rediseñar la capa 
 
 - [ ] **Completar los 8–12 mazos en `Data/decks/`:**
   - Agregar los 2 a 6 mazos restantes del grupo e importarlos con `Tools/ScryfallImporter`.
-- [ ] **Tutores interactivos (Selector de Biblioteca):**
-  - Acción autoritativa para buscar en biblioteca y UI con filtro de cartas (ej. *Demonic Tutor*, *Vampiric Tutor*, *Mystical Tutor*, *Enlightened Tutor*, *Realms Uncharted*).
+- [x] **Tutores interactivos (Selector de Biblioteca):**
+  - Acción autoritativa (`ResolveLibrarySearchAction`), `LibrarySearchManager` y diálogo `LibrarySearchDialog` con filtro estricto por tipo/subtipo o mazo completo (ej. *Demonic Tutor*, *Vampiric Tutor*, *Mystical Tutor*, *Enlightened Tutor*, *Eldritch Evolution*, *Whir of Invention*, *Realms Uncharted*, *Scapeshift*, *Cultivate*, Fetchlands).
 - [ ] **Hechizos Modales, Valor `{X}` y Costes Alternativos:**
   - [x] Selector de modos en UI y motor usando `CastSpellAction.SelectedModes` (ej. *Rakdos Charm*, *Pyroblast*, *Red Elemental Blast*; pendiente *Spree* / multimodo como *Final Showdown*).
   - [x] Selector numérico/rápido de `{X}` en UI usando `CastSpellAction.XValue` y `MaxAffordableX` (*Exsanguinate*, *Torment of Hailfire*, *Gaze of Granite*, *Worldsoul's Rage*).

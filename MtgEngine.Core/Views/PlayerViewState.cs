@@ -51,5 +51,20 @@ public sealed record PlayerViewState
     public IReadOnlyDictionary<int, int> BlockerToAttacker { get; init; } = new Dictionary<int, int>();
     public bool AttackersDeclared { get; init; }
     public IReadOnlyList<PendingCommanderReplacement> PendingCommanderReplacements { get; init; } = [];
+    public PendingLibrarySearchView? PendingLibrarySearch { get; init; }
+    public string? WaitingForLibrarySearchPlayerName { get; init; }
     public int UndoCount { get; init; }
 }
+
+/// <summary>
+/// Vista filtrada de una búsqueda interactiva en biblioteca, enviada solo al jugador que busca.
+/// </summary>
+public sealed record PendingLibrarySearchView(
+    int SearchId,
+    string SourceName,
+    string PromptText,
+    int MinSelect,
+    int MaxSelect,
+    bool SupportsShocklandLifePay,
+    bool RequireDifferentNames,
+    IReadOnlyList<CardView> Options);

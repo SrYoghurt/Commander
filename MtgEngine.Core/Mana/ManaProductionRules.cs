@@ -28,7 +28,7 @@ public static partial class ManaProductionRules
         ManaColor.Colorless
     ];
 
-    [GeneratedRegex(@"(?:^|\r?\n|\()\s*\{T\}\s*:\s*Add\s+([^\.\r\n\)]+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:^|\r?\n|\()\s*\{T\}(?:\s*,\s*Pay\s+\d+\s+life)?\s*:\s*Add\s+([^\.\r\n\)]+)", RegexOptions.IgnoreCase)]
     private static partial Regex TapAddRegex();
 
     [GeneratedRegex(@"\{([WUBRGC])\}", RegexOptions.IgnoreCase)]
@@ -53,11 +53,15 @@ public static partial class ManaProductionRules
         return GetTapManaAmount(definition.OracleText, definition.Types, definition.Subtypes, choice);
     }
 
-    public static int GetTapManaAmount(GameState state, CardInstance card, ManaColor choice)
+    public static int GetTapManaAmount(GameState state, CardInstance card, ManaColor choice, bool allowExoticOrchardRecursion = true)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(card);
         var effectiveSubtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
+        if (HasMatchingBasicSubtype(effectiveSubtypes, choice)) return 1;
+        if (LandManaConditionRules.TryGetContextualTapAmount(state, card, choice, allowExoticOrchardRecursion, out var contextual))
+            return contextual;
+
         return GetTapManaAmount(CardFaceHelper.GetOracleText(card), CardFaceHelper.GetTypes(card), effectiveSubtypes, choice);
     }
 
@@ -68,6 +72,9 @@ public static partial class ManaProductionRules
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(card);
+        var single = GetTapManaAmount(state, card, choice);
+        if (single <= 0) return [];
+
         var oracle = CardFaceHelper.GetOracleText(card);
         if (!string.IsNullOrWhiteSpace(oracle))
         {
@@ -93,8 +100,17 @@ public static partial class ManaProductionRules
             }
         }
 
-        var single = GetTapManaAmount(state, card, choice);
-        return single > 0 ? [(choice, single)] : [];
+        return [(choice, single)];
+    }
+
+    public static int GetTapLifeCost(CardDefinition definition, ManaColor choice)
+    {
+        if (string.IsNullOrWhiteSpace(definition.OracleText)) return 0;
+        if (definition.Name.Equals("Nurturing Peatland", StringComparison.OrdinalIgnoreCase))
+            return choice is ManaColor.Black or ManaColor.Green ? 1 : 0;
+        if (definition.Name.Equals("Great Hall of the Biblioplex", StringComparison.OrdinalIgnoreCase))
+            return choice != ManaColor.Colorless ? 1 : 0;
+        return 0;
     }
 
     public static int GetTapSelfDamage(CardDefinition definition, ManaColor choice)

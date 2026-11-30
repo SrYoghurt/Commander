@@ -57,24 +57,24 @@ public static class SpellEffectRegistry
         RegisterInteractionAndWipes(map);
         DeckInteractionSpellRegistry.Register(map);
         ModalSpellRegistry.Register(map);
+        TutorSpellRegistry.Register(map);
         return map;
     }
 
     private static void RegisterRampAndMana(Dictionary<string, SpellEffectDefinition> map)
     {
-        map["Rampant Growth"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, true, null, e));
-        map["Farseek"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, true, ["Plains", "Island", "Swamp", "Mountain"], e));
-        map["Nature's Lore"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, false, ["Forest"], e));
-        map["Three Visits"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, false, ["Forest"], e));
-        map["Skyshroud Claim"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, false, ["Forest"], e));
-        map["Cultivate"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 1, true, null, e));
-        map["Kodama's Reach"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 1, true, null, e));
-        map["Harrow"] = new(TargetKind.None, string.Empty, (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, false, null, e),
+        map["Rampant Growth"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, true, null, e, "Rampant Growth"));
+        map["Farseek"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, true, ["Plains", "Island", "Swamp", "Mountain"], e, "Farseek"));
+        map["Nature's Lore"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, false, ["Forest"], e, "Nature's Lore"));
+        map["Three Visits"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, false, ["Forest"], e, "Three Visits"));
+        map["Skyshroud Claim"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, false, ["Forest"], e, "Skyshroud Claim"));
+        map["Cultivate"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 1, true, null, e, "Cultivate"));
+        map["Kodama's Reach"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 1, true, null, e, "Kodama's Reach"));
+        map["Harrow"] = new(TargetKind.None, string.Empty, (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, false, null, e, "Harrow"),
             ExtraCastCheck: (s, p, _) => SpellCastRules.RequireControlledLands(s, p, 1), AdditionalCost: SpellAdditionalCostKind.SacrificeLand);
         map["Roiling Regrowth"] = NoTarget((s, i, e) => DeckSpellHandlers.SacrificeLandsAndRamp(s, i.ControllerId, 1, 2, true, e));
         map["Planar Engineering"] = NoTarget((s, i, e) => DeckSpellHandlers.SacrificeLandsAndRamp(s, i.ControllerId, 2, 4, true, e));
         map["Splendid Reclamation"] = NoTarget((s, i, e) => DeckSpellHandlers.ReturnAllLandsFromGraveyard(s, i.ControllerId, e));
-        map["Reshape the Earth"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 10, 0, true, null, e));
         map["Summer Bloom"] = NoTarget((s, i, _) => s.GetPlayer(i.ControllerId).BonusLandsThisTurn += 3);
         map["Dark Ritual"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 3, e));
         map["Pyretic Ritual"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 3, e));

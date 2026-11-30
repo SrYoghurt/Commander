@@ -35,6 +35,8 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(EquipmentAttachedEvent), "equipment_attached")]
 [JsonDerivedType(typeof(PermanentTransformedEvent), "permanent_transformed")]
 [JsonDerivedType(typeof(ManaUndoneEvent), "mana_undone")]
+[JsonDerivedType(typeof(LibrarySearchRequestedEvent), "library_search_requested")]
+[JsonDerivedType(typeof(LibrarySearchResolvedEvent), "library_search_resolved")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -127,3 +129,14 @@ public sealed record PermanentTransformedEvent(
     string NewName) : GameEvent;
 
 public sealed record ManaUndoneEvent(int PlayerId) : GameEvent;
+
+public sealed record LibrarySearchRequestedEvent(
+    int PlayerId,
+    int SearchId,
+    string SourceName,
+    int MaxSelect) : GameEvent;
+
+public sealed record LibrarySearchResolvedEvent(
+    int PlayerId,
+    int SearchId,
+    int SelectedCount) : GameEvent;

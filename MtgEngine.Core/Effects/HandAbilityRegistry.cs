@@ -120,7 +120,7 @@ public static partial class HandAbilityRegistry
         {
             var cost = basicMatch.Groups[1].Value.Trim();
             ability = new ActivatedAbilityDefinition(0, $"Basic landcycling {cost}: Buscar básica a mano", ManaCost: cost,
-                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 0, 1, false, null, e));
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 0, 1, false, null, e, definition.Name));
             return true;
         }
 
@@ -139,7 +139,7 @@ public static partial class HandAbilityRegistry
                 if (i.TargetIds.Count == 0 || !s.Cards.TryGetValue(i.TargetIds[0], out var target)) return;
                 var oppId = target.ControllerId;
                 InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e);
-                ResourceEffectHandlers.RampLands(s, oppId, 1, 0, entersTapped: false, ["Plains", "Island", "Swamp", "Mountain", "Forest"], e);
+                ResourceEffectHandlers.RampLands(s, oppId, 1, 0, entersTapped: false, ["Plains", "Island", "Swamp", "Mountain", "Forest"], e, "Boseiju, Who Endures");
             });
 
     private static ActivatedAbilityDefinition BuildOtawaraChannel() =>

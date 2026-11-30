@@ -33,6 +33,7 @@ public partial class TableView : Control
     private Button _myGraveyardButton = null!;
     private AcceptDialog _inspectDialog = null!;
     private ZoneBrowserDialog _zoneBrowser = null!;
+    private LibrarySearchDialog _librarySearchDialog = null!;
 
     public event System.Action? ExitMatchRequested;
 
@@ -59,6 +60,7 @@ public partial class TableView : Control
         RenderLocalBoard(state);
         RefreshActionBars(state);
         _zoneBrowser.SyncState(state, _catalog);
+        _librarySearchDialog.SyncState(state, _catalog);
         _inspector.UpdateCommanderSummary(state);
         _sidebar.UpdateState(state, events);
     }
@@ -76,6 +78,7 @@ public partial class TableView : Control
         _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZoneRow"); _battlefieldPanel = GetNode<PlayerBattlefieldPanel>($"{center}/BoardSplit/PlayerBattlefieldPanel");
         _handRow = GetNode<CardRowContainer>($"{center}/HandRow"); _sidebar = GetNode<TableSidebarPanel>("MainHBox/TableSidebarPanel");
         _inspectDialog = GetNode<AcceptDialog>("InspectDialog"); _zoneBrowser = GetNode<ZoneBrowserDialog>("ZoneBrowserDialog");
+        _librarySearchDialog = GetNode<LibrarySearchDialog>("LibrarySearchDialog");
     }
 
     private void BindEvents(bool subscribe)
@@ -92,6 +95,7 @@ public partial class TableView : Control
             _sidebar.ConcedeRequested += OnConcede; _sidebar.RestartRequested += OnRestart; _sidebar.ExitRequested += OnExit;
             _myGraveyardButton.Pressed += OnOpenMyGraveyard;
             _zoneBrowser.CardHovered += OnCardHovered; _zoneBrowser.CardClicked += OnZoneBrowserCardClicked;
+            _librarySearchDialog.CardHovered += OnCardHovered; _librarySearchDialog.SearchResolved += SendAction;
         }
         else
         {
@@ -105,6 +109,7 @@ public partial class TableView : Control
             _sidebar.ConcedeRequested -= OnConcede; _sidebar.RestartRequested -= OnRestart; _sidebar.ExitRequested -= OnExit;
             _myGraveyardButton.Pressed -= OnOpenMyGraveyard;
             _zoneBrowser.CardHovered -= OnCardHovered; _zoneBrowser.CardClicked -= OnZoneBrowserCardClicked;
+            _librarySearchDialog.CardHovered -= OnCardHovered; _librarySearchDialog.SearchResolved -= SendAction;
         }
         SubscribeCardRows(subscribe);
     }
@@ -184,6 +189,6 @@ public partial class TableView : Control
     private void OnUndo() => _channel?.RequestUndo();
     private void OnConcede() { if (_state is not null) SendAction(new ConcedeAction(_state.ViewerPlayerId)); }
     private void OnRestart() { CardTapAnimationTracker.Reset(); _channel?.RequestRestartMatch(); }
-    private void OnExit() { _zoneBrowser.Visible = false; CardTapAnimationTracker.Reset(); ExitMatchRequested?.Invoke(); }
+    private void OnExit() { _zoneBrowser.Visible = false; _librarySearchDialog.Visible = false; CardTapAnimationTracker.Reset(); ExitMatchRequested?.Invoke(); }
     private void SendAction(PlayerAction action) => _channel?.SendPlayerAction(action);
 }

@@ -19,11 +19,13 @@ public static class PlayerViewStateBuilder
             .Where(d => d.PlayerId != viewerPlayerId)
             .Select(d => d.CardInstanceId)
             .ToHashSet();
+        var opponentResolvedSearch = events.OfType<LibrarySearchResolvedEvent>().Any(s => s.PlayerId != viewerPlayerId);
 
         return events.Select(e => e switch
             {
                 CardDrawnEvent drawn when drawn.PlayerId != viewerPlayerId => new CardDrawnEvent(drawn.PlayerId, -1),
                 ZoneChangedEvent zc when hiddenCardIds.Contains(zc.CardInstanceId) => new ZoneChangedEvent(-1, zc.FromZone, zc.ToZone),
+                ZoneChangedEvent { FromZone: Zone.Library, ToZone: Zone.Hand } when opponentResolvedSearch => new ZoneChangedEvent(-1, Zone.Library, Zone.Hand),
                 _ => e
             })
             .ToArray();
@@ -58,8 +60,36 @@ public static class PlayerViewStateBuilder
             PendingCommanderReplacements = state.PendingCommanderReplacements
                 .Where(p => p.PlayerId == viewerPlayerId)
                 .ToArray(),
+            PendingLibrarySearch = BuildPendingLibrarySearch(state, viewerPlayerId, layerCtx),
+            WaitingForLibrarySearchPlayerName = state.PendingLibrarySearches.Count > 0
+                ? state.GetPlayer(state.PendingLibrarySearches[0].PlayerId).Name
+                : null,
             UndoCount = undoCount
         };
+    }
+
+    private static PendingLibrarySearchView? BuildPendingLibrarySearch(
+        GameState state, int viewerPlayerId, BattlefieldLayerContext layerCtx)
+    {
+        var pending = state.PendingLibrarySearches.FirstOrDefault(s => s.PlayerId == viewerPlayerId);
+        if (pending is null) return null;
+
+        // Ordenar alfabéticamente para NO filtrar el orden real de la biblioteca antes de barajar.
+        var options = pending.EligibleCardInstanceIds
+            .Where(id => state.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Library)
+            .Select(id => BuildCardView(state, state.GetCard(id), layerCtx))
+            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return new PendingLibrarySearchView(
+            pending.SearchId,
+            pending.SourceName,
+            pending.PromptText,
+            pending.MinSelect,
+            pending.MaxSelect,
+            pending.Destination == LibrarySearchDestination.BattlefieldUntapped,
+            pending.RequireDifferentNames,
+            options);
     }
 
     private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player, BattlefieldLayerContext layerCtx) => new()

@@ -17,6 +17,7 @@ public sealed class GameState
     private readonly List<StackItem> _stack;
     private int _nextInstanceId = 1;
     private int _nextStackItemId = 1;
+    private int _nextSearchId = 1;
 
     public GameState(IEnumerable<PlayerState> players)
     {
@@ -32,6 +33,7 @@ public sealed class GameState
         _stack = [];
         Combat = new CombatState();
         PendingCommanderReplacements = [];
+        PendingLibrarySearches = [];
         PendingDieReturnIds = [];
         TurnNumber = 1;
         CurrentPhase = TurnPhase.Beginning;
@@ -46,6 +48,7 @@ public sealed class GameState
         _stack = [.. source._stack];
         Combat = source.Combat.Clone();
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
+        PendingLibrarySearches = [.. source.PendingLibrarySearches];
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
@@ -57,6 +60,7 @@ public sealed class GameState
         CreaturesDiedThisTurnCount = source.CreaturesDiedThisTurnCount;
         _nextInstanceId = source._nextInstanceId;
         _nextStackItemId = source._nextStackItemId;
+        _nextSearchId = source._nextSearchId;
     }
 
     public bool IsInMulliganPhase { get; set; }
@@ -73,6 +77,7 @@ public sealed class GameState
     public List<StackItem> Stack => _stack;
     public CombatState Combat { get; }
     public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
+    public List<PendingLibrarySearch> PendingLibrarySearches { get; }
     public List<int> PendingDieReturnIds { get; }
 
     public PlayerState GetPlayer(int playerId) =>
@@ -94,6 +99,7 @@ public sealed class GameState
     }
 
     public int AllocateStackItemId() => _nextStackItemId++;
+    public int AllocateSearchId() => _nextSearchId++;
 
     public void MoveCardZone(int instanceId, Zone destination)
     {

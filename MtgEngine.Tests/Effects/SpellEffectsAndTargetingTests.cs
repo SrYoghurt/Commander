@@ -71,6 +71,7 @@ public sealed class SpellEffectsAndTargetingTests
 
         state.CreateCardInstance(forest, 0, Zone.Library);
         state.CreateCardInstance(forest, 0, Zone.Library);
+        state.CreateCardInstance(forest, 0, Zone.Library); // 1 se roba en Draw Turno 1, quedan 2 en biblioteca
 
         var engine = new GameEngine(state);
         engine.StartMatch();
@@ -82,10 +83,13 @@ public sealed class SpellEffectsAndTargetingTests
         PassRound(engine);
         Assert.Equal(3, state.Players[0].ManaPool.Black);
 
-        // Cultivate busca 2 básicas: 1 al campo girada y 1 a la mano
+        // Cultivate abre prompt de búsqueda de básicas: 1ª al campo girada y 2ª a la mano
         state.Players[0].ManaPool.Add(ManaColor.Green, 3);
         Assert.True(engine.ExecuteAction(new CastSpellAction(0, p0Cultivate)).IsSuccess);
         PassRound(engine);
+        var cultSearch = Assert.Single(state.PendingLibrarySearches);
+        Assert.Equal(2, cultSearch.EligibleCardInstanceIds.Count);
+        Assert.True(engine.ExecuteAction(new ResolveLibrarySearchAction(0, cultSearch.SearchId, cultSearch.EligibleCardInstanceIds.Take(2).ToArray())).IsSuccess);
         Assert.Single(state.Battlefield, id => state.GetCard(id).Definition.Name == "Forest" && state.GetCard(id).IsTapped);
         Assert.Contains(state.Players[0].Hand, id => state.GetCard(id).Definition.Name == "Forest");
 

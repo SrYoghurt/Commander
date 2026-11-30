@@ -28,6 +28,7 @@ namespace MtgEngine.Core.Actions;
 [JsonDerivedType(typeof(TakeMulliganAction), "take_mulligan")]
 [JsonDerivedType(typeof(KeepOpeningHandAction), "keep_opening_hand")]
 [JsonDerivedType(typeof(UndoManaAction), "undo_mana")]
+[JsonDerivedType(typeof(ResolveLibrarySearchAction), "resolve_library_search")]
 public abstract record PlayerAction(int PlayerId);
 
 public sealed record PassPriorityAction(int PlayerId) : PlayerAction(PlayerId);
@@ -120,3 +121,9 @@ public sealed record TakeMulliganAction(int PlayerId) : PlayerAction(PlayerId);
 public sealed record KeepOpeningHandAction(
     int PlayerId,
     IReadOnlyList<int> BottomCardInstanceIds) : PlayerAction(PlayerId);
+
+public sealed record ResolveLibrarySearchAction(
+    int PlayerId,
+    int SearchId,
+    IReadOnlyList<int> SelectedCardIds,
+    bool PayLifeForShocklands = false) : PlayerAction(PlayerId);

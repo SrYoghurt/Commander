@@ -84,7 +84,8 @@ public static class PermanentLifecycleHelper
 
         state.MoveCardZone(cardId, Zone.Battlefield);
         card.ControllerId = controllerId;
-        card.IsTapped = entersTapped;
+        var isLand = CardFaceHelper.IsLand(card);
+        card.IsTapped = isLand && LandEntryRules.HasUntapOverrideOnBattlefield(state, controllerId) ? false : entersTapped;
         card.HasSummoningSickness = CardFaceHelper.IsCreature(card)
             && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
         InitializeEntersBattlefieldCounters(card);

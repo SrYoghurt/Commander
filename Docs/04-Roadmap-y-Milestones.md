@@ -57,7 +57,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 **Meta:** Que cada amigo pueda elegir cualquiera de sus 2–3 mazos frecuentes.
 
 - [ ] Incorporar las cartas únicas de los mazos 5 al 12 (reutilizando habilidades/efectos ya construidos).
-- [ ] Agregar soporte para tutores (selector interactivo de biblioteca con filtro), *modal spells* (elegir uno o más modos) y costes alternativos/adicionales (*Kicker*, *Overload*, *Flashback*, etc. según aparezcan en sus mazos).
+- [ ] Agregar soporte para tutores *(completado: `LibrarySearchManager` + `LibrarySearchDialog` con filtro por criterio / mazo completo y rulings de tierras)*, *modal spells* *(1 modo + selector `{X}` completado)* y costes alternativos/adicionales (*Kicker*, *Overload*, *Flashback*, etc. según aparezcan en sus mazos).
 - [ ] Agregar soporte de efectos continuos complejos conforme aparezcan en sus listas.
 - [ ] Guardar mazos favoritos y estadísticas básicas de partidas locales (quién ganó, con qué comandante, duración).
 

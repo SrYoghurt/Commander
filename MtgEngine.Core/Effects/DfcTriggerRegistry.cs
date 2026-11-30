@@ -15,7 +15,7 @@ internal static class DfcTriggerRegistry
         {
             new("nissa_etb", TriggerKind.EntersBattlefield, "ETB: Buscar Forest básica a mano",
                 (_, self, ev) => !self.IsTransformed && ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-                (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 0, 1, false, ["Forest"], e)),
+                (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 0, 1, false, ["Forest"], e, "Nissa, Vastwood Seer", basicOnly: true)),
             new("nissa_landfall", TriggerKind.Landfall, "Landfall (7+ tierras): Transformar a Nissa, Sage Animist",
                 (s, self, ev) => !self.IsTransformed
                     && ev is PermanentEnteredBattlefieldEvent pe

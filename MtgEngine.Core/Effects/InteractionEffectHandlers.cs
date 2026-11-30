@@ -110,7 +110,8 @@ public static class InteractionEffectHandlers
 
         if (controllerSearchesBasicLand)
         {
-            ResourceEffectHandlers.RampLands(state, targetController, toBattlefield: 1, toHand: 0, entersTapped: basicLandEntersTapped, null, events);
+            var srcName = state.Cards.TryGetValue(item.SourceInstanceId, out var src) ? src.Definition.Name : "Búsqueda de tierra básica";
+            ResourceEffectHandlers.RampLands(state, targetController, toBattlefield: 1, toHand: 0, entersTapped: basicLandEntersTapped, null, events, srcName);
         }
     }
 
@@ -139,7 +140,8 @@ public static class InteractionEffectHandlers
 
         if (controllerSearchesBasicLand)
         {
-            ResourceEffectHandlers.RampLands(state, targetController, toBattlefield: 1, toHand: 0, entersTapped: true, null, events);
+            var srcName = state.Cards.TryGetValue(item.SourceInstanceId, out var src) ? src.Definition.Name : "Path to Exile";
+            ResourceEffectHandlers.RampLands(state, targetController, toBattlefield: 1, toHand: 0, entersTapped: true, null, events, srcName);
         }
     }
 

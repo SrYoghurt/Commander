@@ -126,15 +126,10 @@ public sealed class GameEngine
             case DeclareBlockersAction blockers:
                 _combat.DeclareBlockers(_state, blockers, events);
                 break;
-            case ChooseCommanderZoneReplacementAction choice:
-                _sba.ApplyCommanderZoneChoice(_state, choice, events);
-                break;
-            case TakeMulliganAction takeMulligan:
-                _mulliganManager.ExecuteTakeMulligan(_state, _state.GetPlayer(takeMulligan.PlayerId), events);
-                break;
-            case KeepOpeningHandAction keepHand:
-                _mulliganManager.ExecuteKeepOpeningHand(_state, _state.GetPlayer(keepHand.PlayerId), keepHand, events);
-                break;
+            case ChooseCommanderZoneReplacementAction choice: _sba.ApplyCommanderZoneChoice(_state, choice, events); break;
+            case ResolveLibrarySearchAction libSearch: LibrarySearchManager.Execute(_state, libSearch, events); break;
+            case TakeMulliganAction takeMulligan: _mulliganManager.ExecuteTakeMulligan(_state, _state.GetPlayer(takeMulligan.PlayerId), events); break;
+            case KeepOpeningHandAction keepHand: _mulliganManager.ExecuteKeepOpeningHand(_state, _state.GetPlayer(keepHand.PlayerId), keepHand, events); break;
         }
     }
 
@@ -160,6 +155,8 @@ public sealed class GameEngine
         card.ControllerId = player.PlayerId;
         card.IsTransformed = action.PlayBackFace && CardFaceHelper.CanPlayBackFaceAsLand(card.Definition);
         card.IsTapped = LandEntryRules.ShouldEnterTapped(_state, player, card, action.PayLifeToEnterUntapped);
+        card.HasSummoningSickness = CardCharacteristicEvaluator.IsCreature(_state, card)
+            && !CardCharacteristicEvaluator.HasKeyword(_state, card, "Haste");
         PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card);
         _state.ConsecutivePasses = 0;
 
@@ -172,11 +169,13 @@ public sealed class GameEngine
         var card = _state.GetCard(action.PermanentId);
         var player = _state.GetPlayer(action.PlayerId);
         var bundle = ManaProductionRules.GetTapManaBundle(_state, card, action.ManaChoice);
+        var lifeCost = ManaProductionRules.GetTapLifeCost(card.Definition, action.ManaChoice);
         var selfDamage = ManaProductionRules.GetTapSelfDamage(card.Definition, action.ManaChoice);
 
         card.IsTapped = true;
         _state.ConsecutivePasses = 0;
         events.Add(new PermanentTappedEvent(card.InstanceId, true));
+        if (lifeCost > 0) ResourceEffectHandlers.AdjustLife(player, -lifeCost, events);
 
         foreach (var (color, amount) in bundle)
         {
@@ -221,7 +220,8 @@ public sealed class GameEngine
         const int maxIterations = 64;
         for (var step = 0; step < maxIterations; step++)
         {
-            if (_state.IsInMulliganPhase || _state.PendingCommanderReplacements.Count > 0 || _priority.CountAlivePlayers(_state) <= 1)
+            if (_state.IsInMulliganPhase || _state.PendingCommanderReplacements.Count > 0
+                || _state.PendingLibrarySearches.Count > 0 || _priority.CountAlivePlayers(_state) <= 1)
             {
                 return;
             }

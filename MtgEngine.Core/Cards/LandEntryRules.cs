@@ -50,21 +50,22 @@ public static class LandEntryRules
         PlayerState controller,
         CardDefinition definition,
         bool payLifeToEnterUntapped) =>
-        ShouldEnterTapped(state, controller, definition.OracleText, payLifeToEnterUntapped, IsShockland(definition));
+        ShouldEnterTapped(state, controller, definition.OracleText, payLifeToEnterUntapped, IsShockland(definition), null);
 
     public static bool ShouldEnterTapped(
         GameState state,
         PlayerState controller,
         CardInstance card,
         bool payLifeToEnterUntapped) =>
-        ShouldEnterTapped(state, controller, CardFaceHelper.GetOracleText(card), payLifeToEnterUntapped, !card.IsTransformed && IsShockland(card.Definition));
+        ShouldEnterTapped(state, controller, CardFaceHelper.GetOracleText(card), payLifeToEnterUntapped, !card.IsTransformed && IsShockland(card.Definition), card.InstanceId);
 
     private static bool ShouldEnterTapped(
         GameState state,
         PlayerState controller,
         string oracleText,
         bool payLifeToEnterUntapped,
-        bool isShockland)
+        bool isShockland,
+        int? enteringCardId)
     {
         if (HasUntapOverrideOnBattlefield(state, controller.PlayerId))
         {
@@ -86,10 +87,10 @@ public static class LandEntryRules
             return true;
         }
 
-        return EvaluateConditionalTapped(state, controller, oracleText);
+        return EvaluateConditionalTapped(state, controller, oracleText, enteringCardId);
     }
 
-    private static bool HasUntapOverrideOnBattlefield(GameState state, int controllerId) =>
+    public static bool HasUntapOverrideOnBattlefield(GameState state, int controllerId) =>
         state.Battlefield.Any(id =>
         {
             var perm = state.GetCard(id);
@@ -104,95 +105,106 @@ public static class LandEntryRules
             .Any(line =>
             {
                 var trimmed = line.Trim();
+                if (trimmed.Contains("If you don't", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.Contains("unless", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
                 return trimmed.Equals("This land enters tapped.", StringComparison.OrdinalIgnoreCase)
                     || trimmed.EndsWith("enters tapped.", StringComparison.OrdinalIgnoreCase);
             });
 
-    private static bool EvaluateConditionalTapped(GameState state, PlayerState controller, string oracleText)
+    private static bool EvaluateConditionalTapped(GameState state, PlayerState controller, string oracleText, int? enteringCardId)
     {
         if (oracleText.Contains("unless you have two or more opponents", StringComparison.OrdinalIgnoreCase))
-        {
-            var aliveOpponents = state.Players.Count(p => p.PlayerId != controller.PlayerId && !p.HasLost);
-            return aliveOpponents < 2;
-        }
-
+            return state.Players.Count(p => p.PlayerId != controller.PlayerId && !p.HasLost) < 2;
         if (oracleText.Contains("unless you control two or more basic lands", StringComparison.OrdinalIgnoreCase))
-        {
-            return CountControlledLands(state, controller.PlayerId, basicOnly: true) < 2;
-        }
-
+            return CountControlledLands(state, controller.PlayerId, basicOnly: true, enteringCardId) < 2;
         if (oracleText.Contains("unless you control two or more other lands", StringComparison.OrdinalIgnoreCase))
-        {
-            return CountControlledLands(state, controller.PlayerId, basicOnly: false) < 2;
-        }
-
+            return CountControlledLands(state, controller.PlayerId, basicOnly: false, enteringCardId) < 2;
         if (oracleText.Contains("unless you control two or fewer other lands", StringComparison.OrdinalIgnoreCase))
-        {
-            return CountControlledLands(state, controller.PlayerId, basicOnly: false) > 2;
-        }
-
+            return CountControlledLands(state, controller.PlayerId, basicOnly: false, enteringCardId) > 2;
         if (oracleText.Contains("unless you control a legendary creature", StringComparison.OrdinalIgnoreCase))
-        {
             return !ControlsLegendaryCreature(state, controller.PlayerId);
-        }
+        if (TryEvaluateRevealHandTapped(state, controller, oracleText, enteringCardId, out var revealTapped))
+            return revealTapped;
 
-        return EvaluateSubtypeConditionalTapped(state, controller.PlayerId, oracleText);
+        return EvaluateSubtypeConditionalTapped(state, controller.PlayerId, oracleText, enteringCardId);
     }
 
-    private static bool EvaluateSubtypeConditionalTapped(GameState state, int controllerId, string oracleText)
+    private static bool TryEvaluateRevealHandTapped(
+        GameState state, PlayerState controller, string oracleText, int? enteringCardId, out bool entersTapped)
+    {
+        if (oracleText.Contains("reveal a Swamp or Mountain card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Swamp", "Mountain"); return true; }
+        if (oracleText.Contains("reveal a Mountain or Forest card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Mountain", "Forest"); return true; }
+        if (oracleText.Contains("reveal a Plains or Island card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Plains", "Island"); return true; }
+        if (oracleText.Contains("reveal a Soldier card from your hand", StringComparison.OrdinalIgnoreCase))
+        {
+            entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Soldier")
+                && !ControlsSubtypePermanent(state, controller.PlayerId, "Soldier", enteringCardId);
+            return true;
+        }
+
+        entersTapped = false;
+        return false;
+    }
+
+    private static bool EvaluateSubtypeConditionalTapped(GameState state, int controllerId, string oracleText, int? enteringCardId)
     {
         if (oracleText.Contains("unless you control three or more other Islands", StringComparison.OrdinalIgnoreCase))
-        {
-            return CountControlledLandSubtype(state, controllerId, "Island") < 3;
-        }
-
+            return CountControlledLandSubtype(state, controllerId, "Island", enteringCardId) < 3;
         if (oracleText.Contains("unless you control an Island", StringComparison.OrdinalIgnoreCase))
-        {
-            return CountControlledLandSubtype(state, controllerId, "Island") == 0;
-        }
-
+            return CountControlledLandSubtype(state, controllerId, "Island", enteringCardId) == 0;
         if (oracleText.Contains("unless you control a Forest", StringComparison.OrdinalIgnoreCase))
-        {
-            return CountControlledLandSubtype(state, controllerId, "Forest") == 0;
-        }
-
+            return CountControlledLandSubtype(state, controllerId, "Forest", enteringCardId) == 0;
         if (oracleText.Contains("unless you control a Swamp or a Mountain", StringComparison.OrdinalIgnoreCase))
-        {
-            return !ControlsAnySubtype(state, controllerId, "Swamp", "Mountain");
-        }
-
+            return !ControlsAnySubtype(state, controllerId, "Swamp", "Mountain", enteringCardId);
+        if (oracleText.Contains("unless you control a Mountain or a Forest", StringComparison.OrdinalIgnoreCase))
+            return !ControlsAnySubtype(state, controllerId, "Mountain", "Forest", enteringCardId);
         if (oracleText.Contains("unless you control a Plains or an Island", StringComparison.OrdinalIgnoreCase))
-        {
-            return !ControlsAnySubtype(state, controllerId, "Plains", "Island");
-        }
+            return !ControlsAnySubtype(state, controllerId, "Plains", "Island", enteringCardId);
 
         return false;
     }
 
-    private static int CountControlledLands(GameState state, int controllerId, bool basicOnly) =>
+    private static int CountControlledLands(GameState state, int controllerId, bool basicOnly, int? excludeId) =>
         state.Battlefield.Count(id =>
         {
+            if (excludeId.HasValue && id == excludeId.Value) return false;
             var card = state.GetCard(id);
-            if (card.ControllerId != controllerId || !CardFaceHelper.IsLand(card))
-            {
-                return false;
-            }
-
+            if (card.ControllerId != controllerId || !CardFaceHelper.IsLand(card)) return false;
             return !basicOnly || CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
         });
 
-    private static int CountControlledLandSubtype(GameState state, int controllerId, string subtype) =>
+    private static int CountControlledLandSubtype(GameState state, int controllerId, string subtype, int? excludeId) =>
         state.Battlefield.Count(id =>
         {
+            if (excludeId.HasValue && id == excludeId.Value) return false;
             var card = state.GetCard(id);
             return card.ControllerId == controllerId
                 && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)
                     .Any(st => st.Equals(subtype, StringComparison.OrdinalIgnoreCase));
         });
 
-    private static bool ControlsAnySubtype(GameState state, int controllerId, string first, string second) =>
-        CountControlledLandSubtype(state, controllerId, first) > 0
-        || CountControlledLandSubtype(state, controllerId, second) > 0;
+    private static bool ControlsAnySubtype(GameState state, int controllerId, string first, string second, int? excludeId) =>
+        CountControlledLandSubtype(state, controllerId, first, excludeId) > 0
+        || CountControlledLandSubtype(state, controllerId, second, excludeId) > 0;
+
+    private static bool HasSubtypeCardInHand(GameState state, PlayerState controller, int? excludeId, params string[] subtypes) =>
+        controller.Hand.Any(id =>
+            (!excludeId.HasValue || id != excludeId.Value)
+            && state.GetCard(id).Definition.Subtypes.Any(st => subtypes.Contains(st, StringComparer.OrdinalIgnoreCase)));
+
+    private static bool ControlsSubtypePermanent(GameState state, int controllerId, string subtype, int? excludeId) =>
+        state.Battlefield.Any(id =>
+            (!excludeId.HasValue || id != excludeId.Value)
+            && state.GetCard(id).ControllerId == controllerId
+            && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, state.GetCard(id))
+                .Any(st => st.Equals(subtype, StringComparison.OrdinalIgnoreCase)));
 
     private static bool ControlsLegendaryCreature(GameState state, int controllerId) =>
         state.Battlefield.Any(id =>

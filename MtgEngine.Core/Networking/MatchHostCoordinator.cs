@@ -99,6 +99,7 @@ public sealed class MatchHostCoordinator
         }
 
         var events = new List<GameEvent>(result.Events);
+        ResolvePendingBotLibrarySearches(events);
         if (action is EndTurnAction && _botSeats.Count > 0)
         {
             DrainBotPriorities(events);
@@ -166,10 +167,12 @@ public sealed class MatchHostCoordinator
         const int maxPasses = 64;
         for (var i = 0; i < maxPasses; i++)
         {
+            ResolvePendingBotLibrarySearches(collectedEvents);
             var holderId = _engine.State.Players[_engine.State.PriorityPlayerIndex].PlayerId;
             if (!_botSeats.Contains(holderId) ||
                 _engine.State.IsInMulliganPhase ||
-                _engine.State.PendingCommanderReplacements.Count > 0)
+                _engine.State.PendingCommanderReplacements.Count > 0 ||
+                _engine.State.PendingLibrarySearches.Count > 0)
             {
                 break;
             }
@@ -181,6 +184,21 @@ public sealed class MatchHostCoordinator
             }
 
             collectedEvents.AddRange(result.Events);
+            ResolvePendingBotLibrarySearches(collectedEvents);
+        }
+    }
+
+    private void ResolvePendingBotLibrarySearches(List<GameEvent> collectedEvents)
+    {
+        if (_engine is null || _botSeats.Count == 0) return;
+        for (var guard = 0; guard < 8; guard++)
+        {
+            var botSearch = _engine.State.PendingLibrarySearches.FirstOrDefault(s => _botSeats.Contains(s.PlayerId));
+            if (botSearch is null) return;
+            var picks = botSearch.EligibleCardInstanceIds.Take(botSearch.MaxSelect).ToArray();
+            var res = _engine.ExecuteAction(new ResolveLibrarySearchAction(botSearch.PlayerId, botSearch.SearchId, picks));
+            if (!res.IsSuccess) return;
+            collectedEvents.AddRange(res.Events);
         }
     }
 

@@ -44,6 +44,7 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `DeclareAttackersAction(playerId, attackerToDefenderMap)`
 - `DeclareBlockersAction(playerId, blockerToAttackerMap)`
 - `ChooseCommanderZoneReplacementAction(playerId, cardInstanceId, moveToCommandZone)`
+- `ResolveLibrarySearchAction(playerId, searchId, selectedCardIds, payLifeForShocklands)` *(resuelve tutores y búsquedas en biblioteca con opciones filtradas)*
 - Comandos de Modo Árbitro (`RefereeAdjustLifeAction`, `RefereeAdjustPermanentCounterAction`, `RefereeAdjustPoisonAction`, `RefereeCreateTokenAction`, `RefereeMoveCardZoneAction`)
 
 ### 2.2 Eventos (`GameEvent`)
@@ -61,6 +62,7 @@ Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejempl
 - `LifeChangedEvent(playerId, oldLife, newLife)`
 - `ZoneChangedEvent(cardInstanceId, fromZone, toZone)`
 - `ManaUndoneEvent(playerId)`
+- `LibrarySearchRequestedEvent(playerId, searchId, sourceName, maxSelect)` y `LibrarySearchResolvedEvent(playerId, searchId, selectedCount)`
 - `PlayerConcededEvent(playerId)`
 - `RefereeOverrideAppliedEvent(description)`
 

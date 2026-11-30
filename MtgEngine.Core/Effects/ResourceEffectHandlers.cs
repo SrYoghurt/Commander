@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -43,12 +44,29 @@ public static class ResourceEffectHandlers
         int toHand,
         bool entersTapped,
         string[]? allowedSubtypes,
-        List<GameEvent> events)
+        List<GameEvent> events,
+        string sourceName = "Búsqueda de tierras",
+        bool basicOnly = false,
+        int postResolveLifeDelta = 0)
     {
-        var player = state.GetPlayer(playerId);
-        MoveMatchingLands(state, player, toBattlefield, Zone.Battlefield, entersTapped, allowedSubtypes, events);
-        MoveMatchingLands(state, player, toHand, Zone.Hand, entersTapped: false, allowedSubtypes, events);
-        ShuffleList(player.Library);
+        var filterKind = allowedSubtypes is null
+            ? LibrarySearchFilterKind.BasicLand
+            : basicOnly
+                ? LibrarySearchFilterKind.BasicLandWithSubtypes
+                : LibrarySearchFilterKind.LandWithSubtypes;
+
+        var (destination, maxSelect, prompt) = BuildLandSearchSpec(toBattlefield, toHand, entersTapped, allowedSubtypes, basicOnly);
+        LibrarySearchManager.QueueSearch(
+            state,
+            playerId,
+            sourceName,
+            prompt,
+            filterKind,
+            destination,
+            maxSelect,
+            events,
+            allowedSubtypes: allowedSubtypes,
+            postResolveLifeDelta: postResolveLifeDelta);
     }
 
     public static void CreateToken(
@@ -106,63 +124,34 @@ public static class ResourceEffectHandlers
         }
     }
 
-    private static void MoveMatchingLands(
-        GameState state,
-        PlayerState player,
-        int count,
-        Zone destination,
+    private static (LibrarySearchDestination Destination, int MaxSelect, string Prompt) BuildLandSearchSpec(
+        int toBattlefield,
+        int toHand,
         bool entersTapped,
         string[]? allowedSubtypes,
-        List<GameEvent> events)
+        bool basicOnly)
     {
-        for (var found = 0; found < count; found++)
+        var desc = allowedSubtypes is null
+            ? "tierra(s) básica(s)"
+            : basicOnly
+                ? $"tierra(s) básica(s) ({string.Join("/", allowedSubtypes)})"
+                : $"tierra(s) ({string.Join("/", allowedSubtypes)})";
+
+        if (toBattlefield > 0 && toHand > 0)
         {
-            var matchId = FindMatchingLandId(state, player, allowedSubtypes);
-            if (matchId is null)
-            {
-                return;
-            }
-
-            var card = state.GetCard(matchId.Value);
-            state.MoveCardZone(card.InstanceId, destination);
-            events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Library, destination));
-            if (destination != Zone.Battlefield)
-            {
-                continue;
-            }
-
-            card.ControllerId = player.PlayerId;
-            card.IsTapped = entersTapped;
-            events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
-        }
-    }
-
-    private static int? FindMatchingLandId(GameState state, PlayerState player, string[]? allowedSubtypes)
-    {
-        foreach (var id in player.Library)
-        {
-            var def = state.GetCard(id).Definition;
-            if (!CardTypeHelper.IsLand(def))
-            {
-                continue;
-            }
-
-            if (allowedSubtypes is null)
-            {
-                if (def.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)))
-                {
-                    return id;
-                }
-
-                continue;
-            }
-
-            if (def.Subtypes.Any(st => allowedSubtypes.Contains(st, StringComparer.OrdinalIgnoreCase)))
-            {
-                return id;
-            }
+            return (
+                LibrarySearchDestination.SplitBattlefieldTappedAndHand,
+                toBattlefield + toHand,
+                $"Elige hasta {toBattlefield + toHand} {desc}: 1ª al campo girada, 2ª a tu mano");
         }
 
-        return null;
+        if (toHand > 0)
+        {
+            return (LibrarySearchDestination.Hand, toHand, $"Elige hasta {toHand} {desc} (va a tu mano)");
+        }
+
+        var dest = entersTapped ? LibrarySearchDestination.BattlefieldTapped : LibrarySearchDestination.BattlefieldUntapped;
+        var zoneLabel = entersTapped ? "al campo girada(s)" : "al campo";
+        return (dest, toBattlefield, $"Elige hasta {toBattlefield} {desc} ({zoneLabel})");
     }
 }
