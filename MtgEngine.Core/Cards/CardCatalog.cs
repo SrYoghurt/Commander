@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace MtgEngine.Core.Cards;
 
@@ -8,6 +10,7 @@ namespace MtgEngine.Core.Cards;
 public sealed class CardCatalog
 {
     private readonly Dictionary<string, CardDefinition> _byName;
+    private readonly Dictionary<string, CardDefinition> _byFoldedName;
 
     /// <summary>
     /// Crea un catálogo indexado a partir de una colección de definiciones.
@@ -17,7 +20,8 @@ public sealed class CardCatalog
         ArgumentNullException.ThrowIfNull(cards);
 
         Cards = cards;
-        _byName = BuildLookup(cards);
+        (_byName, _byFoldedName) = BuildLookups(cards);
+        Fingerprint = ComputeFingerprint(cards);
     }
 
     /// <summary>
@@ -31,7 +35,12 @@ public sealed class CardCatalog
     public int Count => Cards.Count;
 
     /// <summary>
-    /// Busca una definición por nombre completo o por el nombre de su cara frontal (cartas dobles).
+    /// Huella determinista del catálogo (SHA-256 corto) para validar compatibilidad entre Host y clientes.
+    /// </summary>
+    public string Fingerprint { get; }
+
+    /// <summary>
+    /// Busca una definición por nombre completo, cara frontal o coincidencia normalizada (sin tildes/puntuación).
     /// </summary>
     public bool TryGetByName(string cardName, [NotNullWhen(true)] out CardDefinition? definition)
     {
@@ -47,50 +56,62 @@ public sealed class CardCatalog
             return true;
         }
 
-        var frontFace = ExtractFrontFaceName(trimmed);
+        var frontFace = CardNameNormalizer.ExtractFrontFace(trimmed);
         if (frontFace is not null && _byName.TryGetValue(frontFace, out definition))
         {
             return true;
+        }
+
+        foreach (var candidate in CardNameNormalizer.GetFoldedCandidates(trimmed))
+        {
+            if (_byFoldedName.TryGetValue(candidate, out definition))
+            {
+                return true;
+            }
         }
 
         definition = null;
         return false;
     }
 
-    private static Dictionary<string, CardDefinition> BuildLookup(IReadOnlyList<CardDefinition> cards)
+    private static (Dictionary<string, CardDefinition> Exact, Dictionary<string, CardDefinition> Folded) BuildLookups(
+        IReadOnlyList<CardDefinition> cards)
     {
-        var lookup = new Dictionary<string, CardDefinition>(StringComparer.OrdinalIgnoreCase);
+        var exact = new Dictionary<string, CardDefinition>(StringComparer.OrdinalIgnoreCase);
+        var folded = new Dictionary<string, CardDefinition>(StringComparer.Ordinal);
 
         foreach (var card in cards)
         {
-            if (string.IsNullOrWhiteSpace(card.Name))
-            {
-                continue;
-            }
-
-            lookup.TryAdd(card.Name.Trim(), card);
+            if (string.IsNullOrWhiteSpace(card.Name)) continue;
+            var trimmed = card.Name.Trim();
+            exact.TryAdd(trimmed, card);
+            var key = CardNameNormalizer.Fold(trimmed);
+            if (!string.IsNullOrEmpty(key)) folded.TryAdd(key, card);
         }
 
         foreach (var card in cards)
         {
-            var frontFace = ExtractFrontFaceName(card.Name);
-            if (frontFace is not null)
-            {
-                lookup.TryAdd(frontFace, card);
-            }
+            var frontFace = CardNameNormalizer.ExtractFrontFace(card.Name);
+            if (frontFace is null) continue;
+            exact.TryAdd(frontFace, card);
+            var frontKey = CardNameNormalizer.Fold(frontFace);
+            if (!string.IsNullOrEmpty(frontKey)) folded.TryAdd(frontKey, card);
         }
 
-        return lookup;
+        return (exact, folded);
     }
 
-    private static string? ExtractFrontFaceName(string name)
+    private static string ComputeFingerprint(IReadOnlyList<CardDefinition> cards)
     {
-        var separatorIndex = name.IndexOf(" // ", StringComparison.Ordinal);
-        if (separatorIndex <= 0)
+        if (cards.Count == 0)
         {
-            return null;
+            return "empty";
         }
 
-        return name[..separatorIndex].Trim();
+        var sortedEntries = cards
+            .Select(c => $"{c.Name.Trim()}|{c.OracleId.Trim()}")
+            .OrderBy(e => e, StringComparer.OrdinalIgnoreCase);
+        var bytes = Encoding.UTF8.GetBytes(string.Join('\n', sortedEntries));
+        return Convert.ToHexStringLower(SHA256.HashData(bytes))[..12];
     }
 }

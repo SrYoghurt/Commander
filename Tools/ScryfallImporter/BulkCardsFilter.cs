@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MtgEngine.Core.Cards;
 
 namespace ScryfallImporter;
 
@@ -120,13 +121,14 @@ public sealed class BulkCardsFilter
 
     private static Dictionary<string, string> BuildPendingLookup(IReadOnlyCollection<string> requestedNames)
     {
-        var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var lookup = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var rawName in requestedNames)
         {
             var trimmed = rawName.Trim();
-            if (!string.IsNullOrWhiteSpace(trimmed))
+            var folded = CardNameNormalizer.Fold(trimmed);
+            if (!string.IsNullOrEmpty(folded))
             {
-                lookup.TryAdd(trimmed, trimmed);
+                lookup.TryAdd(folded, trimmed);
             }
         }
 
@@ -177,18 +179,14 @@ public sealed class BulkCardsFilter
 
     private static string? FindMatchedKey(string fullName, Dictionary<string, string> pending)
     {
-        if (pending.ContainsKey(fullName))
+        foreach (var candidate in CardNameNormalizer.GetFoldedCandidates(fullName))
         {
-            return fullName;
+            if (pending.ContainsKey(candidate))
+            {
+                return candidate;
+            }
         }
 
-        var separatorIndex = fullName.IndexOf(" // ", StringComparison.Ordinal);
-        if (separatorIndex <= 0)
-        {
-            return null;
-        }
-
-        var frontName = fullName[..separatorIndex].Trim();
-        return pending.ContainsKey(frontName) ? frontName : null;
+        return null;
     }
 }

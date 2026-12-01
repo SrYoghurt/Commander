@@ -190,6 +190,18 @@ layout_mode = 2
 disabled = true
 text = "Prueba Solo"
 
+[node name="RigRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RigOption" type="OptionButton" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/RigRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LaunchRigButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/RigRow"]
+layout_mode = 2
+text = "Probar Rig"
+
 [node name="SeatsGrid" type="GridContainer" parent="Margin/RootVBox/ContentSplit"]
 layout_mode = 2
 size_flags_horizontal = 3

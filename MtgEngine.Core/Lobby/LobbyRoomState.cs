@@ -21,11 +21,11 @@ public sealed class LobbyRoomState
     }
 
     /// <summary>
-    /// Indica si la sala tiene entre 2 y 4 jugadores y todos tienen mazo válido y estado listo.
+    /// Indica si la sala tiene entre 2 y 4 jugadores y todos tienen mazo válido, versión compatible y estado listo.
     /// </summary>
     public bool CanStartMatch() =>
         _playersByPeer.Count is >= MinPlayers and <= MaxPlayers
-        && _playersByPeer.Values.All(player => player.CardsReady && player.IsReadyToPlay);
+        && _playersByPeer.Values.All(player => player.CardsReady && player.IsReadyToPlay && player.IsVersionCompatible);
 
     /// <summary>
     /// Indica si la sala alcanzó los 4 jugadores y todos tienen mazo válido y estado listo.
@@ -89,14 +89,17 @@ public sealed class LobbyRoomState
             CommanderImagePaths = selection.CommanderImagePaths.ToArray(),
             TotalCards = selection.TotalCards,
             CardsReady = selection.CardsReady,
+            ProtocolVersion = selection.ProtocolVersion?.Trim() ?? string.Empty,
+            CatalogFingerprint = selection.CatalogFingerprint?.Trim() ?? string.Empty,
             IsReadyToPlay = selection.CardsReady && existing.IsReadyToPlay
         };
 
+        RevalidateCompatibility();
         return true;
     }
 
     /// <summary>
-    /// Actualiza el estado de confirmación ("Listo") del jugador si sus cartas cargaron correctamente.
+    /// Actualiza el estado de confirmación ("Listo") del jugador si sus cartas y versión son compatibles.
     /// </summary>
     public bool TrySetReady(long peerId, bool isReady)
     {
@@ -107,7 +110,7 @@ public sealed class LobbyRoomState
 
         _playersByPeer[peerId] = existing with
         {
-            IsReadyToPlay = isReady && existing.CardsReady
+            IsReadyToPlay = isReady && existing.CardsReady && existing.IsVersionCompatible
         };
 
         return true;
@@ -133,6 +136,31 @@ public sealed class LobbyRoomState
         }
 
         return -1;
+    }
+
+    private void RevalidateCompatibility()
+    {
+        var host = _playersByPeer.Values.FirstOrDefault(p => p.IsHost);
+        if (host is null) return;
+
+        foreach (var peerId in _playersByPeer.Keys.ToArray())
+        {
+            var player = _playersByPeer[peerId];
+            var (ok, warning) = player.IsHost
+                ? (true, string.Empty)
+                : MatchProtocolInfo.EvaluateCompatibility(
+                    host.ProtocolVersion,
+                    host.CatalogFingerprint,
+                    player.ProtocolVersion,
+                    player.CatalogFingerprint);
+
+            _playersByPeer[peerId] = player with
+            {
+                IsVersionCompatible = ok,
+                CompatibilityWarning = warning,
+                IsReadyToPlay = ok && player.IsReadyToPlay
+            };
+        }
     }
 
     private static string SanitizeName(string rawName, int seatIndex)

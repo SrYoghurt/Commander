@@ -9,4 +9,6 @@ public sealed record LobbyDeckSelection(
     IReadOnlyList<string> CommanderNames,
     IReadOnlyList<string> CommanderImagePaths,
     int TotalCards,
-    bool CardsReady);
+    bool CardsReady,
+    string ProtocolVersion = MatchProtocolInfo.CurrentProtocolVersion,
+    string CatalogFingerprint = "");

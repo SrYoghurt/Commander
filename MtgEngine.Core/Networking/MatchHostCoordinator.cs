@@ -3,6 +3,7 @@ using MtgEngine.Core.Cards;
 using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
+using MtgEngine.Core.Testing;
 using MtgEngine.Core.Views;
 
 namespace MtgEngine.Core.Networking;
@@ -28,6 +29,8 @@ public sealed class MatchHostCoordinator
     private readonly HashSet<int> _botSeats = [];
     private GameEngine? _engine;
     private IReadOnlyList<(long PeerId, string PlayerName, DeckList Deck)>? _lastSeatSetups;
+    private string? _lastRigId;
+    private IReadOnlyList<(long PeerId, string PlayerName)>? _lastRigSeats;
     private CardCatalog? _lastCatalog;
     private bool _lastEnableMulligan;
 
@@ -44,6 +47,8 @@ public sealed class MatchHostCoordinator
         ArgumentNullException.ThrowIfNull(catalog);
 
         _lastSeatSetups = seatSetups.ToArray();
+        _lastRigId = null;
+        _lastRigSeats = null;
         _lastCatalog = catalog;
         _lastEnableMulligan = enableMulligan;
         _peerToPlayerId.Clear();
@@ -69,56 +74,59 @@ public sealed class MatchHostCoordinator
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
     }
 
+    public HostDispatchResult StartRigMatch(
+        string rigId,
+        IReadOnlyList<(long PeerId, string PlayerName)> seats,
+        CardCatalog? catalog = null,
+        Random? rng = null)
+    {
+        var rig = DebugRigCatalog.FindById(rigId);
+        if (rig is null) return HostDispatchResult.Fail($"Rig desconocido: '{rigId}'.");
+
+        _lastRigId = rig.Id;
+        _lastRigSeats = seats.ToArray();
+        _lastSeatSetups = null;
+        _lastCatalog = catalog;
+        _peerToPlayerId.Clear();
+        _botSeats.Clear();
+
+        var names = new List<string>(rig.PlayerCount);
+        for (var seat = 0; seat < rig.PlayerCount; seat++)
+        {
+            var (peerId, name) = seat < seats.Count ? seats[seat] : (-seat - 1L, $"Bot {seat + 1}");
+            names.Add(name);
+            if (peerId > 0) _peerToPlayerId[peerId] = seat;
+            else _botSeats.Add(seat);
+        }
+
+        var state = DebugRigCatalog.CreateState(rig.Id, names, catalog);
+        _engine = new GameEngine(state, rng);
+        var notice = new GameEvent[] { new RefereeOverrideAppliedEvent($"Rig cargado: {rig.DisplayName}") };
+        return new HostDispatchResult(true, null, BuildPeerPayloads(notice));
+    }
+
     public HostDispatchResult ProcessPeerAction(long senderPeerId, string actionJson)
     {
-        if (_engine is null)
-        {
-            return HostDispatchResult.Fail("La partida no ha comenzado.");
-        }
-
-        if (!_peerToPlayerId.TryGetValue(senderPeerId, out var expectedPlayerId))
-        {
-            return HostDispatchResult.Fail("Peer no registrado en la partida.");
-        }
+        if (_engine is null) return HostDispatchResult.Fail("La partida no ha comenzado.");
+        if (!_peerToPlayerId.TryGetValue(senderPeerId, out var expectedPlayerId)) return HostDispatchResult.Fail("Peer no registrado en la partida.");
 
         var action = MatchJsonSerializer.DeserializeAction(actionJson);
-        if (action is null)
-        {
-            return HostDispatchResult.Fail("Acción JSON inválida.");
-        }
-
-        if (action.PlayerId != expectedPlayerId)
-        {
-            return HostDispatchResult.Fail("El PlayerId de la acción no coincide con el peer remitente.");
-        }
+        if (action is null) return HostDispatchResult.Fail("Acción JSON inválida.");
+        if (action.PlayerId != expectedPlayerId) return HostDispatchResult.Fail("El PlayerId de la acción no coincide con el peer remitente.");
 
         var result = _engine.ExecuteAction(action);
-        if (!result.IsSuccess)
-        {
-            return HostDispatchResult.Fail(result.ErrorReason ?? "Acción ilegal.");
-        }
+        if (!result.IsSuccess) return HostDispatchResult.Fail(result.ErrorReason ?? "Acción ilegal.");
 
         var events = new List<GameEvent>(result.Events);
         ResolvePendingBotLibrarySearches(events);
-        if (action is EndTurnAction && _botSeats.Count > 0)
-        {
-            DrainBotPriorities(events);
-        }
-
+        if (action is EndTurnAction && _botSeats.Count > 0) DrainBotPriorities(events);
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
     }
 
     public HostDispatchResult UndoLastAction(long senderPeerId)
     {
-        if (_engine is null || senderPeerId != 1)
-        {
-            return HostDispatchResult.Fail("Solo el Host puede ejecutar Undo durante una partida activa.");
-        }
-
-        if (!_engine.UndoLastAction())
-        {
-            return HostDispatchResult.Fail("No hay acciones recientes para deshacer.");
-        }
+        if (_engine is null || senderPeerId != 1) return HostDispatchResult.Fail("Solo el Host puede ejecutar Undo durante una partida activa.");
+        if (!_engine.UndoLastAction()) return HostDispatchResult.Fail("No hay acciones recientes para deshacer.");
 
         var events = new GameEvent[] { new RefereeOverrideAppliedEvent("Host deshizo la última acción (Undo).") };
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
@@ -126,10 +134,9 @@ public sealed class MatchHostCoordinator
 
     public HostDispatchResult RestartMatch(long senderPeerId, Random? rng = null)
     {
-        if (senderPeerId != 1 || _lastSeatSetups is null || _lastCatalog is null)
-        {
-            return HostDispatchResult.Fail("Solo el Host puede reiniciar una partida iniciada.");
-        }
+        if (senderPeerId != 1) return HostDispatchResult.Fail("Solo el Host puede reiniciar una partida iniciada.");
+        if (_lastRigId is not null && _lastRigSeats is not null) return StartRigMatch(_lastRigId, _lastRigSeats, _lastCatalog, rng);
+        if (_lastSeatSetups is null || _lastCatalog is null) return HostDispatchResult.Fail("Solo el Host puede reiniciar una partida iniciada.");
 
         var result = StartMatch(_lastSeatSetups, _lastCatalog, rng, _lastEnableMulligan);
         if (!result.IsSuccess) return result;
@@ -138,19 +145,12 @@ public sealed class MatchHostCoordinator
         return new HostDispatchResult(true, null, BuildPeerPayloads(notice));
     }
 
-    public void EndSession()
-    {
-        _engine = null;
-        _peerToPlayerId.Clear();
-        _botSeats.Clear();
-    }
+    public void EndSession() { _engine = null; _peerToPlayerId.Clear(); _botSeats.Clear(); }
 
     public HostDispatchResult AdvanceBotPriority(long senderPeerId)
     {
         if (_engine is null || senderPeerId != 1 || _botSeats.Count == 0 || _engine.State.IsInMulliganPhase)
-        {
             return HostDispatchResult.Fail("No hay bots activos para avanzar prioridad.");
-        }
 
         var collectedEvents = new List<GameEvent>();
         DrainBotPriorities(collectedEvents);
@@ -159,30 +159,19 @@ public sealed class MatchHostCoordinator
 
     private void DrainBotPriorities(List<GameEvent> collectedEvents)
     {
-        if (_engine is null)
-        {
-            return;
-        }
-
-        const int maxPasses = 64;
-        for (var i = 0; i < maxPasses; i++)
+        if (_engine is null) return;
+        for (var i = 0; i < 64; i++)
         {
             ResolvePendingBotLibrarySearches(collectedEvents);
             var holderId = _engine.State.Players[_engine.State.PriorityPlayerIndex].PlayerId;
-            if (!_botSeats.Contains(holderId) ||
-                _engine.State.IsInMulliganPhase ||
-                _engine.State.PendingCommanderReplacements.Count > 0 ||
-                _engine.State.PendingLibrarySearches.Count > 0)
+            if (!_botSeats.Contains(holderId) || _engine.State.IsInMulliganPhase
+                || _engine.State.PendingCommanderReplacements.Count > 0 || _engine.State.PendingLibrarySearches.Count > 0)
             {
                 break;
             }
 
             var result = _engine.ExecuteAction(new PassPriorityAction(holderId));
-            if (!result.IsSuccess)
-            {
-                break;
-            }
-
+            if (!result.IsSuccess) break;
             collectedEvents.AddRange(result.Events);
             ResolvePendingBotLibrarySearches(collectedEvents);
         }
@@ -205,18 +194,13 @@ public sealed class MatchHostCoordinator
     private Dictionary<long, (string ViewJson, string EventsJson)> BuildPeerPayloads(IReadOnlyList<GameEvent> events)
     {
         var payloads = new Dictionary<long, (string ViewJson, string EventsJson)>();
-        if (_engine is null)
-        {
-            return payloads;
-        }
+        if (_engine is null) return payloads;
 
         foreach (var (peerId, playerId) in _peerToPlayerId)
         {
             var view = PlayerViewStateBuilder.Build(_engine.State, playerId, _engine.UndoCount);
             var filteredEvents = PlayerViewStateBuilder.FilterEventsForViewer(events, playerId);
-            payloads[peerId] = (
-                MatchJsonSerializer.SerializeViewState(view),
-                MatchJsonSerializer.SerializeEvents(filteredEvents));
+            payloads[peerId] = (MatchJsonSerializer.SerializeViewState(view), MatchJsonSerializer.SerializeEvents(filteredEvents));
         }
 
         return payloads;

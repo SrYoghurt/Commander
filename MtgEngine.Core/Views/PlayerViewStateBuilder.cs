@@ -143,6 +143,9 @@ public static class PlayerViewStateBuilder
         var manaCostText = card.IsTransformed && card.Definition.BackFace is { } bfCost ? bfCost.ManaCost : card.Definition.ManaCost;
         var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
         var canCastZone = card.CurrentZone == Zone.Hand || (card.CurrentZone == Zone.Command && card.IsCommander);
+        var autoTapPlan = canCastZone && !CardFaceHelper.IsLand(card)
+            ? AutoTapSolver.SolveForSpell(state, owner, card, card.CurrentZone)
+            : AutoTapPlan.CannotAfford;
         var chars = LayerEvaluator.Evaluate(state, card, layerCtx);
 
         return new()
@@ -173,6 +176,8 @@ public static class PlayerViewStateBuilder
             RequiredAdditionalCost = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None,
             XCount = ManaCostParser.Parse(manaCostText).XCount,
             MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, owner, card, card.CurrentZone) : 0,
+            CanAffordWithAutoTap = autoTapPlan.CanAfford,
+            AutoTapPreviewIds = autoTapPlan.Taps.Select(t => t.PermanentId).ToArray(),
             AvailableModes = BuildSpellModes(spellDef),
             HasOptionalPayLifeOnEnter = LandEntryRules.IsShockland(card.Definition),
             IsTransformed = card.IsTransformed,

@@ -5,6 +5,7 @@ using Godot;
 using GodotClient.Services;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Lobby;
+using MtgEngine.Core.Testing;
 
 namespace GodotClient.UI.Lobby;
 
@@ -30,25 +31,21 @@ public partial class LobbyView : Control
     private Button _startMatchButton = null!;
     private OptionButton _soloCountOption = null!;
     private Button _soloTestButton = null!;
+    private OptionButton _rigOption = null!;
+    private Button _launchRigButton = null!;
     private Label _roomCountLabel = null!;
     private Label _statusLabel = null!;
     private LobbyDeckSelection _currentSelection = new("Jugador", string.Empty, [], [], 0, false);
 
     public event Action<bool, int, IReadOnlyList<LobbyPlayerInfo>, DeckCatalogService>? StartMatchRequested;
+    public event Action<string, IReadOnlyList<LobbyPlayerInfo>, DeckCatalogService>? StartRigRequested;
 
     public DeckCatalogService CatalogService => _catalogService;
 
     public void ReturnFromMatch()
     {
-        if (_network.IsSessionActive && !_network.IsHost)
-        {
-            _network.Disconnect();
-        }
-        else if (_network.IsSessionActive)
-        {
-            _network.SetReady(false);
-            _readyButton.SetPressedNoSignal(false);
-        }
+        if (_network.IsSessionActive && !_network.IsHost) { _network.Disconnect(); return; }
+        if (_network.IsSessionActive) { _network.SetReady(false); _readyButton.SetPressedNoSignal(false); }
     }
 
     public override void _Ready()
@@ -80,6 +77,9 @@ public partial class LobbyView : Control
         _startMatchButton = GetNode<Button>($"{sb}/StartMatchRow/StartMatchButton");
         _soloCountOption = GetNode<OptionButton>($"{sb}/StartMatchRow/SoloCountOption");
         _soloTestButton = GetNode<Button>($"{sb}/StartMatchRow/SoloTestButton");
+        _rigOption = GetNode<OptionButton>($"{sb}/RigRow/RigOption");
+        _launchRigButton = GetNode<Button>($"{sb}/RigRow/LaunchRigButton");
+        foreach (var rig in DebugRigCatalog.All) _rigOption.AddItem(rig.DisplayName);
         _roomCountLabel = GetNode<Label>("Margin/RootVBox/TopBar/RoomCountLabel");
         _statusLabel = GetNode<Label>("Margin/RootVBox/StatusLabel");
         _seatCards = Enumerable.Range(0, 4).Select(i => GetNode<LobbyPlayerCard>($"Margin/RootVBox/ContentSplit/SeatsGrid/Seat{i}")).ToArray();
@@ -92,21 +92,21 @@ public partial class LobbyView : Control
             _hostButton.Pressed += OnHostPressed; _joinButton.Pressed += OnJoinPressed; _disconnectButton.Pressed += OnDisconnectPressed;
             _reloadDecksButton.Pressed += RefreshDecks; _deckOption.ItemSelected += OnDeckSelected;
             _playerNameEdit.TextChanged += OnPlayerNameChanged; _readyButton.Toggled += OnReadyToggled;
-            _startMatchButton.Pressed += OnStartMatchPressed; _soloTestButton.Pressed += OnSoloTestPressed;
+            _startMatchButton.Pressed += OnStartMatchPressed; _soloTestButton.Pressed += OnSoloTestPressed; _launchRigButton.Pressed += OnLaunchRigPressed;
             _network.LobbyPlayersChanged += RenderSeats; _network.StatusMessageLogged += SetStatusText; _network.ConnectionStateChanged += UpdateConnectionButtons;
             return;
         }
         _hostButton.Pressed -= OnHostPressed; _joinButton.Pressed -= OnJoinPressed; _disconnectButton.Pressed -= OnDisconnectPressed;
         _reloadDecksButton.Pressed -= RefreshDecks; _deckOption.ItemSelected -= OnDeckSelected;
         _playerNameEdit.TextChanged -= OnPlayerNameChanged; _readyButton.Toggled -= OnReadyToggled;
-        _startMatchButton.Pressed -= OnStartMatchPressed; _soloTestButton.Pressed -= OnSoloTestPressed;
+        _startMatchButton.Pressed -= OnStartMatchPressed; _soloTestButton.Pressed -= OnSoloTestPressed; _launchRigButton.Pressed -= OnLaunchRigPressed;
         _network.LobbyPlayersChanged -= RenderSeats; _network.StatusMessageLogged -= SetStatusText; _network.ConnectionStateChanged -= UpdateConnectionButtons;
     }
 
     private async System.Threading.Tasks.Task InitializeCatalogAndDecksAsync()
     {
         var count = await _catalogService.LoadCatalogAsync();
-        SetStatusText($"Catálogo local cargado: {count} cartas.");
+        SetStatusText($"Catálogo cargado: {count} cartas (v{MatchProtocolInfo.CurrentProtocolVersion} • #{_catalogService.Catalog.Fingerprint}).");
         RefreshDecks();
     }
 
@@ -114,18 +114,13 @@ public partial class LobbyView : Control
     {
         _deckOption.Clear();
         var decks = _catalogService.GetAvailableDeckFiles();
-        foreach (var deck in decks)
-        {
-            _deckOption.AddItem(deck);
-        }
-
+        foreach (var deck in decks) _deckOption.AddItem(deck);
         if (decks.Count == 0)
         {
             _localValidationLabel.Text = $"No hay archivos .txt en\n{_catalogService.DecksDirectory}";
             _readyButton.Disabled = true;
             return;
         }
-
         _deckOption.Select(0);
         ValidateAndSyncDeck(decks[0]);
     }
@@ -137,7 +132,8 @@ public partial class LobbyView : Control
 
         _currentSelection = new LobbyDeckSelection(_playerNameEdit.Text, result.DeckName,
             result.Commanders.Select(c => c.Name).ToArray(), result.Commanders.Select(c => c.ImagePath).ToArray(),
-            result.TotalMainAndCommanders, result.IsReady);
+            result.TotalMainAndCommanders, result.IsReady,
+            MatchProtocolInfo.CurrentProtocolVersion, _catalogService.Catalog.Fingerprint);
 
         _readyButton.Disabled = !result.IsReady;
         if (!result.IsReady) _readyButton.ButtonPressed = false;
@@ -177,10 +173,11 @@ public partial class LobbyView : Control
     private void UpdateStartButtons(IReadOnlyList<LobbyPlayerInfo> players)
     {
         var isHost = _network.IsHost;
-        var allReady = players.Count >= LobbyRoomState.MinPlayers && players.All(p => p.CardsReady && p.IsReadyToPlay);
+        var allReady = players.Count >= LobbyRoomState.MinPlayers && players.All(p => p.CardsReady && p.IsReadyToPlay && p.IsVersionCompatible);
         _startMatchButton.Text = players.Count >= LobbyRoomState.MinPlayers ? $"Iniciar Partida ({players.Count}P)" : "Iniciar Partida (2-4P)";
         _startMatchButton.Disabled = !(isHost && allReady);
         _soloTestButton.Disabled = !(_currentSelection.CardsReady && (!isHost || players.Count >= 1));
+        _launchRigButton.Disabled = _network.IsSessionActive && !isHost;
     }
 
     private int SelectedSoloPlayerCount => _soloCountOption.Selected >= 0 ? _soloCountOption.GetSelectedId() : LobbyRoomState.MaxPlayers;
@@ -192,5 +189,6 @@ public partial class LobbyView : Control
     private void OnReadyToggled(bool pressed) => _network.SetReady(pressed);
     private void OnStartMatchPressed() => StartMatchRequested?.Invoke(false, _network.CurrentPlayers.Count, _network.CurrentPlayers, _catalogService);
     private void OnSoloTestPressed() => StartMatchRequested?.Invoke(true, SelectedSoloPlayerCount, MatchLaunchBuilder.EnsureHostPlayerList(_network.IsHost, _network.CurrentPlayers, _currentSelection), _catalogService);
+    private void OnLaunchRigPressed() { var idx = Math.Clamp(_rigOption.Selected, 0, DebugRigCatalog.All.Count - 1); StartRigRequested?.Invoke(DebugRigCatalog.All[idx].Id, MatchLaunchBuilder.EnsureHostPlayerList(_network.IsHost, _network.CurrentPlayers, _currentSelection), _catalogService); }
     private void SetStatusText(string message) => _statusLabel.Text = message;
 }

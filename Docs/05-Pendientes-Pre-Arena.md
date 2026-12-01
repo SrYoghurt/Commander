@@ -7,11 +7,11 @@ Lista de trabajo pendiente para completar la **Fase 3** y la **Fase 4** antes de
 ## Estado Actual del Proyecto (Línea Base)
 - **Mazos cargados en `Data/decks/` (6):** `Korvold.txt`, `Kuja.txt`, `chunli.txt`, `lord_windgrace.txt`, `Bello The bard.txt`, `polilla.txt`.
 - **Motor y cliente 2D operativos:**
-  - Lobby multijugador ENet (soporte para **2, 3 o 4 jugadores** y selector `2P`/`3P`/`4P` en Solo Test) + validación de mazos y caché Scryfall.
-  - Mesa 2D con Modo Árbitro, Undo global del Host, **Undo de maná por jugador** (`UndoManaAction` / tecla `Z`), F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan) y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
-  - Selector interactivo de **color de maná**, **modos de hechizos (`SelectedModes`)**, **valores `{X}` (`XValue`)**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro, *Filter Lands* y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
+  - Lobby multijugador ENet (soporte para **2, 3 o 4 jugadores**, selector `2P`/`3P`/`4P` en Solo Test, validación de compatibilidad de protocolo + huella de catálogo `CardCatalog.Fingerprint` y lanzador de **Debug Rigs** deterministas) + validación de mazos con normalización tolerante (`CardNameNormalizer`) y caché Scryfall.
+  - Mesa 2D con Modo Árbitro, Undo global del Host, **Undo de maná por jugador** (`UndoManaAction` / tecla `Z`), F6 Auto-Pass, **Terminar Turno**, **Conceder / Reiniciar / Salir**, **Mulligan Commander** (1.º gratis + London Mulligan), **limitador de ráfagas de eventos** (`GameEventBurstLimiter`), objetivos visibles en la Pila y **cementerios accesibles en todo momento** (`ZoneBrowserDialog`).
+  - Selector interactivo de **color de maná**, **auto-tapper puro en motor** (`AutoTapSolver` proyectado en `CardView` e inspector), **modos de hechizos (`SelectedModes`)**, **valores `{X}` (`XValue`, con soporte para acotar por objetivos legales)**, **costes adicionales** (descarte/sacrificio pagados antes de entrar a la pila), habilidades activadas (en mesa sin giro, *Filter Lands* y desde mano como *Cycling*/*Channel*) y **objetivos** (`ActionPromptBar`).
   - Registro base de efectos Nivel 1–3 (`SpellEffectRegistry`, `ModalSpellRegistry`, `TutorSpellRegistry`), búsqueda interactiva en biblioteca con filtro (`LibrarySearchManager` + `LibrarySearchDialog`), regla de tierras (`CR 305`) en Main 1 y Main 2, primer robo `CR 103.8a`/`103.8c`, rulings de tierras contextuales/Snarl/Shockland/Fetchland, evaluador de capas `CR 613` en 1 pasada (`LayerEvaluator` / `BattlefieldLayerContext`) y reemplazos de daño `CR 616.1` (`DamageReplacementCalculator`).
-- **Tests:** `98/98` pruebas aprobadas en `MtgEngine.Tests`.
+- **Tests:** `114/114` pruebas aprobadas en `MtgEngine.Tests` (incluyendo fuzzer *Headless SelfPlay* 4P con validación de invariantes y privacidad de información oculta en `SelfPlayInvariantTests`).
 
 ---
 

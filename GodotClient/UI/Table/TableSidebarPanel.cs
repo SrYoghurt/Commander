@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GodotClient.Services;
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Views;
@@ -62,7 +63,7 @@ public partial class TableSidebarPanel : PanelContainer
     {
         _stackLabel.Text = state.Stack.Count == 0
             ? "(Vacía)"
-            : string.Join("\n", state.Stack.Reverse().Select((item, idx) => $"{idx + 1}. {item.CardName} (J{item.ControllerId + 1})"));
+            : string.Join("\n", state.Stack.Reverse().Select((item, idx) => FormatStackEntry(idx + 1, item)));
 
         var isHost = state.ViewerPlayerId == 0;
         var viewerLost = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId)?.HasLost == true;
@@ -85,39 +86,24 @@ public partial class TableSidebarPanel : PanelContainer
 
     private void AppendEvents(IReadOnlyList<GameEvent> events)
     {
-        foreach (var ev in events)
+        if (events.OfType<RefereeOverrideAppliedEvent>().Any(ro => ro.Description.Contains("reiniciada", StringComparison.OrdinalIgnoreCase)))
         {
-            if (ev is RefereeOverrideAppliedEvent ro && ro.Description.Contains("reiniciada", StringComparison.OrdinalIgnoreCase))
-                _logText.Clear();
-            _logText.AppendText($"• {FormatEvent(ev)}\n");
+            _logText.Clear();
+        }
+
+        foreach (var line in GameEventBurstLimiter.BuildLogLines(events, GameEventBurstLimiter.FormatEvent))
+        {
+            _logText.AppendText($"• {line}\n");
         }
     }
 
-    private static string FormatEvent(GameEvent ev) => ev switch
+    private static string FormatStackEntry(int position, StackItemView item)
     {
-        TurnStartedEvent t => $"Turno {t.TurnNumber} (Jugador {t.ActivePlayerId + 1})",
-        PhaseChangedEvent p => $"Paso: {p.Phase} / {p.Step}",
-        PriorityChangedEvent pr => $"Prioridad -> Jugador {pr.PlayerId + 1}",
-        CardDrawnEvent d => $"Jugador {d.PlayerId + 1} robó una carta",
-        SpellPutOnStackEvent s => $"En pila: carta #{s.CardInstanceId} (J{s.ControllerId + 1})",
-        PermanentEnteredBattlefieldEvent pe => $"Entró al campo: {pe.CardName} (J{pe.ControllerId + 1})",
-        DamageDealtEvent dm => $"Daño: {dm.Amount} -> #{dm.TargetId}{(dm.IsCommanderDamage ? " [CMDR]" : "")}",
-        LifeChangedEvent lc => $"Vida J{lc.PlayerId + 1}: {lc.OldLife} -> {lc.NewLife}",
-        PlayerLostEvent pl => $"J{pl.PlayerId + 1} perdió ({pl.Reason})",
-        RefereeOverrideAppliedEvent ro => $"[Árbitro] {ro.Description}",
-        MulliganPhaseStartedEvent => "Fase de Mulligan iniciada (1.º gratis)",
-        MulliganTakenEvent mt => $"Jugador {mt.PlayerId + 1} hizo Mulligan #{mt.MulliganCount}{(mt.IsFreeMulligan ? " (Gratis)" : "")}",
-        OpeningHandKeptEvent ok => $"Jugador {ok.PlayerId + 1} conservó mano{(ok.BottomedCardsCount > 0 ? $" ({ok.BottomedCardsCount} al fondo)" : "")}",
-        AbilityActivatedEvent aa => $"Habilidad en pila: {aa.AbilityLabel} (J{aa.ControllerId + 1})",
-        TriggerPutOnStackEvent tr => $"Disparo en pila: {tr.TriggerLabel} (J{tr.ControllerId + 1})",
-        PermanentSacrificedEvent ps => $"Sacrificado: {ps.CardName} (J{ps.ControllerId + 1})",
-        EquipmentAttachedEvent ea => $"Equipo #{ea.EquipmentId} anexado a #{ea.TargetCreatureId}",
-        PermanentTransformedEvent pt => $"Transformado: {pt.NewName}",
-        ManaUndoneEvent mu => $"J{mu.PlayerId + 1} deshizo agregar maná",
-        LibrarySearchRequestedEvent ls => $"J{ls.PlayerId + 1} busca en biblioteca ({ls.SourceName})",
-        LibrarySearchResolvedEvent lr => $"J{lr.PlayerId + 1} eligió {lr.SelectedCount} carta(s) y barajó",
-        _ => ev.GetType().Name
-    };
+        var targets = item.TargetIds.Count > 0
+            ? $" -> {string.Join(", ", item.TargetIds.Select(id => $"#{id}"))}"
+            : string.Empty;
+        return $"{position}. {item.CardName} (J{item.ControllerId + 1}){targets}";
+    }
 
     private void BindEvents(bool subscribe)
     {

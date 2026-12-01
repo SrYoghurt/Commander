@@ -24,7 +24,12 @@ public static class SpellCostCalculator
         return (additionalTax, reduction);
     }
 
-    public static int GetMaxAffordableX(GameState state, PlayerState caster, CardInstance card, Zone sourceZone)
+    public static int GetMaxAffordableX(
+        GameState state,
+        PlayerState caster,
+        CardInstance card,
+        Zone sourceZone,
+        int? maxLegalTargets = null)
     {
         var cost = ManaCostParser.Parse(card.Definition.ManaCost);
         if (cost.XCount <= 0)
@@ -39,6 +44,11 @@ public static class SpellCostCalculator
         }
 
         var maxUpper = (caster.ManaPool.Total + genericReduction) / cost.XCount + 1;
+        if (maxLegalTargets.HasValue)
+        {
+            maxUpper = Math.Min(maxUpper, Math.Max(0, maxLegalTargets.Value));
+        }
+
         var x = 0;
         while (x < maxUpper && ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, x + 1, genericReduction, caster.Life))
         {

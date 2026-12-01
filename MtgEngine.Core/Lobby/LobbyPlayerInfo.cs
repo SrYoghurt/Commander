@@ -15,4 +15,8 @@ public sealed record LobbyPlayerInfo
     public int TotalCards { get; init; }
     public bool CardsReady { get; init; }
     public bool IsReadyToPlay { get; init; }
+    public string ProtocolVersion { get; init; } = MatchProtocolInfo.CurrentProtocolVersion;
+    public string CatalogFingerprint { get; init; } = string.Empty;
+    public bool IsVersionCompatible { get; init; } = true;
+    public string CompatibilityWarning { get; init; } = string.Empty;
 }

@@ -140,4 +140,39 @@ public sealed class LobbyRoomStateTests
         Assert.Single(restoredPlayers);
         Assert.Equal("Kuja.txt", restoredPlayers[0].DeckName);
     }
+
+    [Fact]
+    public void TryUpdateSelection_ShouldBlockReadyAndStartWhenProtocolOrCatalogDiffersFromHost()
+    {
+        var room = new LobbyRoomState();
+        room.TryAddPlayer(1, "Host", isHost: true);
+        room.TryAddPlayer(2, "Guest", isHost: false);
+
+        room.TryUpdateSelection(1, new LobbyDeckSelection("Host", "Deck1.txt", ["Korvold"], [], 100, true, "1.1", "abc123def456"));
+        room.TrySetReady(1, true);
+
+        // Protocolo distinto -> incompatible y no puede marcarse listo
+        room.TryUpdateSelection(2, new LobbyDeckSelection("Guest", "Deck2.txt", ["Kuja"], [], 100, true, "1.0", "abc123def456"));
+        room.TrySetReady(2, true);
+        var guest = room.GetOrderedPlayers().Single(p => p.PeerId == 2);
+        Assert.False(guest.IsVersionCompatible);
+        Assert.Contains("Versión distinta", guest.CompatibilityWarning);
+        Assert.False(guest.IsReadyToPlay);
+        Assert.False(room.CanStartMatch());
+
+        // Catálogo distinto -> incompatible
+        room.TryUpdateSelection(2, new LobbyDeckSelection("Guest", "Deck2.txt", ["Kuja"], [], 100, true, "1.1", "ffffff000000"));
+        guest = room.GetOrderedPlayers().Single(p => p.PeerId == 2);
+        Assert.False(guest.IsVersionCompatible);
+        Assert.Contains("Catálogo distinto", guest.CompatibilityWarning);
+        Assert.False(room.CanStartMatch());
+
+        // Misma versión y catálogo -> compatible y listo para iniciar
+        room.TryUpdateSelection(2, new LobbyDeckSelection("Guest", "Deck2.txt", ["Kuja"], [], 100, true, "1.1", "abc123def456"));
+        room.TrySetReady(2, true);
+        guest = room.GetOrderedPlayers().Single(p => p.PeerId == 2);
+        Assert.True(guest.IsVersionCompatible);
+        Assert.True(guest.IsReadyToPlay);
+        Assert.True(room.CanStartMatch());
+    }
 }

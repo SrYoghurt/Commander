@@ -75,7 +75,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 
 ### 5.2 Animaciones y *Game Feel*
 - [ ] Curvas suaves con `Tween` al robar cartas, jugar permanentes, girar tierras (`90°`) y declarar ataques.
-- [ ] **Auto-tapper inteligente:** Al pasar el mouse sobre una carta en mano, resaltar las tierras que se girarán automáticamente para pagarla (permitiendo girar manualmente si el jugador prefiere otro maná).
+- [ ] **Auto-tapper inteligente:** Al pasar el mouse sobre una carta en mano, resaltar las tierras que se girarán automáticamente para pagarla (permitiendo girar manualmente si el jugador prefiere otro maná) *(base autoritativa CQS `AutoTapSolver` + `CardView.AutoTapPreviewIds` ya implementada en el motor; pendiente resaltado visual 3D)*.
 - [ ] Agrupamiento visual de tierras básicas idénticas y pilas limpias de tokens (`x4`).
 
 ### 5.3 Shaders, Partículas y Sonido

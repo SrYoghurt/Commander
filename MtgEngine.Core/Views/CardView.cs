@@ -63,6 +63,8 @@ public sealed record CardView
     public SpellAdditionalCostKind RequiredAdditionalCost { get; init; }
     public int XCount { get; init; }
     public int MaxAffordableX { get; init; }
+    public bool CanAffordWithAutoTap { get; init; }
+    public IReadOnlyList<int> AutoTapPreviewIds { get; init; } = [];
     public IReadOnlyList<SpellModeView> AvailableModes { get; init; } = [];
     public bool HasOptionalPayLifeOnEnter { get; init; }
     public bool IsTransformed { get; init; }

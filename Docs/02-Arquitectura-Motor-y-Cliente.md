@@ -67,8 +67,9 @@ Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejempl
 - `RefereeOverrideAppliedEvent(description)`
 
 ### Cómo esto habilita pasar de MTGO a Arena
-- **En modo MTGO (Etapa 1):** Al recibir `DamageDealtEvent`, el cliente 2D actualiza la etiqueta de vida de `40` a `37` y agrega una línea en el Log de partida.
+- **En modo MTGO (Etapa 1):** Al recibir `DamageDealtEvent`, el cliente 2D actualiza la etiqueta de vida de `40` a `37` y agrega una línea en el Log de partida (con limitador de ráfagas `GameEventBurstLimiter` para colapsar movimientos masivos mayores a 6 eventos).
 - **En modo Arena (Etapa 2):** Al recibir el **mismo** `DamageDealtEvent`, el cliente 3D dispara un proyectil de partículas desde la carta atacante hacia el retrato del jugador, reproduce un sonido de impacto, sacude la cámara y luego actualiza la vida.
+- **Auto-tapper autoritativo (CQS puro):** `AutoTapSolver` calcula en `MtgEngine.Core` qué permanentes enderezados se girarían para pagar el coste efectivo de un hechizo (respetando reducciones de coste, *Commander Tax* y tierras condicionales) y lo proyecta en `CardView` (`CanAffordWithAutoTap` y `AutoTapPreviewIds`) sin duplicar reglas en Godot.
 
 ---
 
@@ -78,7 +79,10 @@ Para 4 amigos, el modelo ideal es **Host Autoritativo (Cliente-Servidor en una d
 
 1. **El Host ejecuta el único `GameEngine` real.** Tiene el estado completo (incluyendo el orden de las 4 bibliotecas y las 4 manos).
 2. **Los 3 Clientes son terminales visuales.** Envían su `PlayerAction` por RPC al Host.
-3. **Proyección de información oculta (`PlayerViewState`):**
+3. **Handshake de compatibilidad en Lobby (`MatchProtocolInfo` + `CardCatalog.Fingerprint`):**
+   - Cada jugador envía su versión de protocolo y la huella SHA-256 determinista de su catálogo de cartas en `LobbyDeckSelection`.
+   - `LobbyRoomState` valida contra el Host antes de permitir marcar *Listo* o iniciar la partida, evitando desincronizaciones por builds o cachés desactualizados.
+4. **Proyección de información oculta (`PlayerViewState`):**
    - El Host **nunca** envía el estado completo crudo a todos los clientes.
    - Antes de transmitir, genera una vista filtrada por jugador:
      - Tus cartas en mano → con ID y definición completa.
@@ -87,9 +91,9 @@ Para 4 amigos, el modelo ideal es **Host Autoritativo (Cliente-Servidor en una d
 
 ---
 
-## 4. Herramientas de Mesa Casera (Vital para amigos)
+## 4. Herramientas de Mesa Casera y Pruebas Deterministas (Vital para amigos)
 
-En partidas reales de Commander siempre ocurren errores de clic o interacciones extremas que aún no están programadas. Para no arruinar una partida de 90 minutos:
+En partidas reales de Commander siempre ocurren errores de clic o interacciones extremas que aún no están programadas. Para no arruinar una partida de 90 minutos y acelerar pruebas:
 
 ### 4.1 Sistema de Snapshots (Undo / Deshacer)
 - Antes de ejecutar cada `PlayerAction` (o al inicio de cada cambio de prioridad relevante), el Host guarda un snapshot ligero en un historial (ej. los últimos 20 estados).
@@ -102,5 +106,9 @@ Un panel oculto bajo un botón de "Mesa / Árbitro" para que el Host pueda corre
 - Ajustar contadores (`+1/+1`, veneno, experiencia, *Commander Tax*, daño de comandante).
 - Crear un token genérico (ej. `Beast 3/3`, `Treasure`, `Servo 1/1`).
 - Mover una carta manualmente entre zonas (ej. Campo → Cementerio).
+
+### 4.3 Escenarios Deterministas (*Debug Rigs*) y *SelfPlay*
+- `DebugRigCatalog` expone escenarios prearmados con manos y mesas fijas (`combat-4p`, `stack-response`, `x-and-cost-reduction`, `tutor-shockland`) lanzables directamente desde el Lobby (**Probar Rig**) y verificables en xUnit sin jugar varios turnos al azar.
+- `SelfPlayInvariantTests` ejecuta simulaciones 4P deterministas por semilla verificando invariantes de estado y cero fugas de información oculta tras cada acción.
 
 > Tener estas dos válvulas de escape reduce drásticamente el estrés al probar las primeras versiones con tus amigos: si una carta rara tiene un bug, la resuelven manualmente en 5 segundos y siguen jugando.

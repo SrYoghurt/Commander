@@ -29,6 +29,15 @@ public partial class MatchRpcChannel : Node
         DispatchHostResult(senderPeerId: 1, result);
     }
 
+    public void StartHostedRigMatch(
+        string rigId,
+        IReadOnlyList<(long PeerId, string PlayerName)> seats,
+        CardCatalog catalog)
+    {
+        var result = _hostCoordinator.StartRigMatch(rigId, seats, catalog);
+        DispatchHostResult(senderPeerId: 1, result);
+    }
+
     public void SendPlayerAction(PlayerAction action)
     {
         ArgumentNullException.ThrowIfNull(action);

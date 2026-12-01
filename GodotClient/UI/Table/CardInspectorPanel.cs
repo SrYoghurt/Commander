@@ -29,10 +29,15 @@ public partial class CardInspectorPanel : PanelContainer
     {
         _zoomTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
         var stats = card.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase) ? $"\nF/R: {card.EffectivePower}/{card.EffectiveToughness} (Daño: {card.DamageMarked})" : string.Empty;
+        var tapHint = card.CanAffordWithAutoTap
+            ? card.AutoTapPreviewIds.Count == 0
+                ? "\nManá: Pagable con reserva actual"
+                : $"\nManá: Pagable (auto-tap sugerido: {card.AutoTapPreviewIds.Count} fuente(s))"
+            : string.Empty;
         var backInfo = card.BackFace is { } b && !card.IsTransformed
             ? $"\n\n--- Cara posterior ---\n{b.Name} {b.ManaCost}\n{b.TypeLine}\n{b.OracleText}"
             : string.Empty;
-        _detailsLabel.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}\n\n{card.OracleText}{backInfo}";
+        _detailsLabel.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}{tapHint}\n\n{card.OracleText}{backInfo}";
         _detailsScroll.ScrollVertical = 0;
     }
 

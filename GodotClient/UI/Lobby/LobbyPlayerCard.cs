@@ -47,7 +47,9 @@ public partial class LobbyPlayerCard : PanelContainer
     {
         var hostTag = player.IsHost ? " (Host)" : string.Empty;
         _seatLabel.Text = $"Asiento {player.SeatIndex + 1}{hostTag} — {player.PlayerName}";
-        _playerNameLabel.Text = player.IsReadyToPlay ? "LISTO" : "Preparando";
+        _playerNameLabel.Text = !player.IsVersionCompatible
+            ? "INCOMPATIBLE"
+            : player.IsReadyToPlay ? "LISTO" : "Preparando";
 
         var commanderTitle = player.CommanderNames.Count > 0
             ? string.Join(" // ", player.CommanderNames)
@@ -55,7 +57,9 @@ public partial class LobbyPlayerCard : PanelContainer
         _commanderNameLabel.Text = commanderTitle;
 
         var deckTitle = string.IsNullOrWhiteSpace(player.DeckName) ? "Sin mazo" : player.DeckName;
-        var cacheState = player.CardsReady ? "Caché OK" : "Revisar cartas";
+        var cacheState = !player.IsVersionCompatible
+            ? player.CompatibilityWarning
+            : player.CardsReady ? "Caché OK" : "Revisar cartas";
         _deckStatusLabel.Text = $"{deckTitle}\n{player.TotalCards} cartas • {cacheState}";
 
         BindCommanderPortrait(player, catalogService);

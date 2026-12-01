@@ -26,6 +26,7 @@ public partial class Main : Node
         _tableView.BindChannel(_matchChannel, _lobbyView.CatalogService);
 
         _lobbyView.StartMatchRequested += OnStartMatchRequested;
+        _lobbyView.StartRigRequested += OnStartRigRequested;
         _tableView.ExitMatchRequested += OnExitMatchRequested;
         _matchChannel.MatchStateReceived += OnMatchStateReceived;
         _matchChannel.ActionRejected += OnActionRejected;
@@ -34,6 +35,7 @@ public partial class Main : Node
     public override void _ExitTree()
     {
         _lobbyView.StartMatchRequested -= OnStartMatchRequested;
+        _lobbyView.StartRigRequested -= OnStartRigRequested;
         _tableView.ExitMatchRequested -= OnExitMatchRequested;
         _matchChannel.MatchStateReceived -= OnMatchStateReceived;
         _matchChannel.ActionRejected -= OnActionRejected;
@@ -47,6 +49,16 @@ public partial class Main : Node
     {
         var setups = MatchLaunchBuilder.BuildSeatSetups(players, catalogService, fillSoloSeats, targetPlayerCount);
         _matchChannel.StartHostedMatch(setups, catalogService.Catalog);
+    }
+
+    private void OnStartRigRequested(
+        string rigId,
+        IReadOnlyList<LobbyPlayerInfo> players,
+        DeckCatalogService catalogService)
+    {
+        var seats = new List<(long PeerId, string PlayerName)>();
+        foreach (var player in players) seats.Add((player.PeerId, player.PlayerName));
+        _matchChannel.StartHostedRigMatch(rigId, seats, catalogService.Catalog);
     }
 
     private void OnMatchStateReceived(PlayerViewState viewState, IReadOnlyList<GameEvent> events)
