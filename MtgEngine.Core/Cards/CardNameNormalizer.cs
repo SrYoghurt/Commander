@@ -87,6 +87,15 @@ public static class CardNameNormalizer
         return candidates;
     }
 
+    /// <summary>
+    /// Construye la ruta relativa canónica de imagen de token dentro de Data/cache/.
+    /// </summary>
+    public static string GetTokenImagePath(string tokenName)
+    {
+        var slug = tokenName.Trim().ToLowerInvariant().Replace(' ', '_');
+        return $"images/tokens/{slug}.jpg";
+    }
+
     private static void AddUnique(List<string> target, string folded)
     {
         if (!string.IsNullOrEmpty(folded) && !target.Contains(folded, StringComparer.Ordinal))

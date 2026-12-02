@@ -215,10 +215,7 @@ public static class InteractionEffectHandlers
         }
     }
 
-    public static bool IsBlueCard(CardDefinition definition) =>
-        definition.ManaCost.Contains("{U}", StringComparison.OrdinalIgnoreCase)
-        || definition.ManaCost.Contains("U}", StringComparison.OrdinalIgnoreCase)
-        || definition.ColorIdentity.Any(c => c.Equals("U", StringComparison.OrdinalIgnoreCase));
+    public static bool IsBlueCard(CardDefinition definition) => CardTypeHelper.HasColor(definition, "U");
 
     public static void ChaosWarpTarget(GameState state, StackItem item, List<GameEvent> events)
     {

@@ -1,5 +1,4 @@
 using MtgEngine.Core.Cards;
-using MtgEngine.Core.Effects;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Engine;
@@ -43,13 +42,13 @@ public static class LibrarySearchFilterEvaluator
         int maxNumericValue) => filterKind switch
     {
         LibrarySearchFilterKind.AnyCard => true,
-        LibrarySearchFilterKind.BasicLand => IsBasicLand(def),
-        LibrarySearchFilterKind.BasicLandWithSubtypes => IsBasicLand(def) && HasAnySubtype(def, allowedSubtypes),
+        LibrarySearchFilterKind.BasicLand => CardTypeHelper.IsBasicLand(def),
+        LibrarySearchFilterKind.BasicLandWithSubtypes => CardTypeHelper.IsBasicLand(def) && HasAnySubtype(def, allowedSubtypes),
         LibrarySearchFilterKind.LandWithSubtypes => CardTypeHelper.IsLand(def) && HasAnySubtype(def, allowedSubtypes),
         LibrarySearchFilterKind.AnyLand or LibrarySearchFilterKind.LandsInTopN => CardTypeHelper.IsLand(def),
         LibrarySearchFilterKind.InstantOrSorcery => CardTypeHelper.IsInstantOrSorcery(def),
         LibrarySearchFilterKind.InstantOrSorceryMaxManaValue => CardTypeHelper.IsInstantOrSorcery(def) && def.ManaValue <= maxNumericValue,
-        LibrarySearchFilterKind.BlueInstant => CardTypeHelper.HasType(def, "Instant") && InteractionEffectHandlers.IsBlueCard(def),
+        LibrarySearchFilterKind.BlueInstant => CardTypeHelper.HasType(def, "Instant") && CardTypeHelper.HasColor(def, "U"),
         LibrarySearchFilterKind.Sorcery => CardTypeHelper.HasType(def, "Sorcery"),
         LibrarySearchFilterKind.Artifact => CardTypeHelper.HasType(def, "Artifact"),
         LibrarySearchFilterKind.Enchantment => CardTypeHelper.HasType(def, "Enchantment"),
@@ -60,24 +59,15 @@ public static class LibrarySearchFilterEvaluator
         LibrarySearchFilterKind.CreatureMaxPower => CardTypeHelper.IsCreature(def) && ParseStat(def.BasePower) <= maxNumericValue,
         LibrarySearchFilterKind.CreatureMaxToughness => CardTypeHelper.IsCreature(def) && ParseStat(def.BaseToughness) <= maxNumericValue,
         LibrarySearchFilterKind.CreatureMaxManaValue => CardTypeHelper.IsCreature(def) && def.ManaValue <= maxNumericValue,
-        LibrarySearchFilterKind.GreenCreatureMaxManaValue => CardTypeHelper.IsCreature(def) && IsGreenCard(def) && def.ManaValue <= maxNumericValue,
+        LibrarySearchFilterKind.GreenCreatureMaxManaValue => CardTypeHelper.IsCreature(def) && CardTypeHelper.HasColor(def, "G") && def.ManaValue <= maxNumericValue,
         LibrarySearchFilterKind.CardWithSubtype => HasAnySubtype(def, allowedSubtypes),
         LibrarySearchFilterKind.HistoricInTopN => IsHistoric(def),
         _ => false
     };
 
-    private static bool IsBasicLand(CardDefinition def) =>
-        CardTypeHelper.IsLand(def)
-        && def.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
-
     private static bool HasAnySubtype(CardDefinition def, IReadOnlyList<string>? allowedSubtypes) =>
         allowedSubtypes is { Count: > 0 }
         && def.Subtypes.Any(st => allowedSubtypes.Contains(st, StringComparer.OrdinalIgnoreCase));
-
-    private static bool IsGreenCard(CardDefinition def) =>
-        def.ManaCost.Contains("{G}", StringComparison.OrdinalIgnoreCase)
-        || def.ManaCost.Contains("G}", StringComparison.OrdinalIgnoreCase)
-        || def.ColorIdentity.Any(c => c.Equals("G", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsHistoric(CardDefinition def) =>
         CardTypeHelper.HasType(def, "Artifact")

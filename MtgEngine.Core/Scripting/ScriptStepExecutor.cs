@@ -22,148 +22,109 @@ public static class ScriptStepExecutor
         {
             ExecuteSingle(state, item, sourceName, step, events);
             if (step.SubSteps.Count > 0)
-            {
                 ExecuteSteps(state, item, sourceName, step.SubSteps, events);
-            }
         }
     }
 
     private static void ExecuteSingle(
-        GameState state, StackItem item, string sourceName, ScriptStep step, List<GameEvent> events)
+        GameState state, StackItem originalItem, string sourceName, ScriptStep step, List<GameEvent> events)
     {
+        var amount = ScriptPermanentExecutor.ResolveAmount(state, originalItem, step);
+        var item = ScriptPermanentExecutor.ResolveEffectiveTargetItem(state, originalItem, step);
         switch (step.Verb)
         {
-            case ScriptVerb.DealDamage:
-                ExecuteDealDamage(state, item, step, events);
-                break;
-            case ScriptVerb.DamageAllCreatures:
-                InteractionEffectHandlers.DamageAllCreatures(state, item.SourceInstanceId, step.Amount, events);
-                break;
-            case ScriptVerb.DestroyTarget:
-                InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events);
-                break;
-            case ScriptVerb.DestroyAllCreatures:
-                InteractionEffectHandlers.DestroyAllMatching(state, CardFaceHelper.IsCreature, events);
-                break;
-            case ScriptVerb.ExileTarget:
-                InteractionEffectHandlers.ExileTarget(state, item, false, false, events);
-                break;
-            case ScriptVerb.BounceTarget:
-                DeckSpellHandlers.BounceTarget(state, item, 0, events);
-                break;
-            case ScriptVerb.CounterSpell:
-                InteractionEffectHandlers.CounterTargetSpell(state, item, 0, events);
-                break;
-            case ScriptVerb.DrawCards:
-                var drawTarget = ResolvePlayerTarget(item, step.TargetKind);
-                ResourceEffectHandlers.DrawCards(state, drawTarget, step.Amount, 0, events);
-                break;
-            case ScriptVerb.GainLife:
-                ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), step.Amount, events);
-                break;
-            case ScriptVerb.LoseLife:
-                ExecuteLoseLife(state, item, step, events);
-                break;
-            case ScriptVerb.AddMana:
-                ResourceEffectHandlers.AddMana(state, item.ControllerId, step.ManaColor, step.Amount, events);
-                break;
-            case ScriptVerb.MillCards:
-                PermanentLifecycleHelper.MillCards(state, ResolvePlayerTarget(item, step.TargetKind), step.Amount, events);
-                break;
-            case ScriptVerb.PumpTarget:
-                ExecutePump(state, item, step);
-                break;
-            case ScriptVerb.PutPlusOneCounter:
-                ExecutePutCounter(state, item, step.Amount);
-                break;
-            case ScriptVerb.CreateToken:
-                ExecuteCreateTokens(state, item, step, events);
-                break;
-            case ScriptVerb.SearchLibrary:
-                LibrarySearchManager.QueueSearch(
-                    state, item.ControllerId, sourceName, step.TargetPrompt,
-                    step.SearchFilterKind, step.SearchDestination, step.SearchMaxSelect, events,
-                    allowedSubtypes: step.SearchSubtypes.Count > 0 ? step.SearchSubtypes : null,
-                    maxNumericValue: step.SearchMaxNumericValue,
-                    requireDifferentNames: step.SearchRequireDifferentNames);
-                break;
-            case ScriptVerb.UntapLands:
-                DeckSpellHandlers.UntapControlledLands(state, item.ControllerId, step.Amount, events);
-                break;
-            case ScriptVerb.DiscardCards:
-                ExecuteDiscard(state, item.ControllerId, step.Amount, events);
-                break;
-            case ScriptVerb.ReanimateTarget:
-                DeckSpellHandlers.ReanimateCreature(state, item, loseLifeEqualToMv: false, events);
-                break;
-            case ScriptVerb.RegrowthTarget:
-                ExecuteRegrowth(state, item, events);
-                break;
-            case ScriptVerb.FightTarget:
-                ExecuteFight(state, item, events);
-                break;
-            case ScriptVerb.DigTopToHand:
-                ResourceEffectHandlers.DrawCards(state, item.ControllerId, Math.Max(1, step.SearchMaxSelect), 0, events);
-                break;
+            case ScriptVerb.DealDamage: ExecuteDealDamage(state, item, step, amount, events); break;
+            case ScriptVerb.DamageAllCreatures: InteractionEffectHandlers.DamageAllCreatures(state, item.SourceInstanceId, amount, events); break;
+            case ScriptVerb.DamageAllMatching: ScriptPermanentExecutor.ExecuteDamageAllMatching(state, item, step, events); break;
+            case ScriptVerb.DestroyTarget: InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events); break;
+            case ScriptVerb.DestroyAllCreatures: InteractionEffectHandlers.DestroyAllMatching(state, CardFaceHelper.IsCreature, events); break;
+            case ScriptVerb.DestroyAllMatching: InteractionEffectHandlers.DestroyAllMatching(state, c => ScriptPermanentExecutor.MatchesFilter(state, c, item.ControllerId, step.PermanentFilter), events); break;
+            case ScriptVerb.ExileTarget: InteractionEffectHandlers.ExileTarget(state, item, false, false, events); break;
+            case ScriptVerb.ExileFromGraveyard: ScriptZoneExecutor.ExecuteExileFromGraveyard(state, item, events); break;
+            case ScriptVerb.ExilePlayerGraveyard: ScriptZoneExecutor.ExecuteExilePlayerGraveyard(state, item, events); break;
+            case ScriptVerb.ExileAllMatching: ScriptZoneExecutor.ExecuteMoveAllMatching(state, item, step, Zone.Exile, events); break;
+            case ScriptVerb.BounceTarget: ScriptZoneExecutor.ExecuteBounceOrTuck(state, item, step, toLibrary: false, events); break;
+            case ScriptVerb.BounceSpellOnStack: ScriptZoneExecutor.ExecuteBounceSpellOnStack(state, item, events); break;
+            case ScriptVerb.BounceAllMatching: ScriptZoneExecutor.ExecuteMoveAllMatching(state, item, step, Zone.Hand, events); break;
+            case ScriptVerb.TuckTarget: ScriptZoneExecutor.ExecuteBounceOrTuck(state, item, step, toLibrary: true, events); break;
+            case ScriptVerb.CounterSpell: InteractionEffectHandlers.CounterTargetSpell(state, item, 0, events); break;
+            case ScriptVerb.DrawCards: ResourceEffectHandlers.DrawCards(state, ResolvePlayerTarget(item, step), amount, 0, events); break;
+            case ScriptVerb.GainLife: ResourceEffectHandlers.AdjustLife(state.GetPlayer(ResolvePlayerTarget(item, step)), amount, events); break;
+            case ScriptVerb.LoseLife: ExecuteLoseLife(state, item, step, amount, events); break;
+            case ScriptVerb.AddMana: if (amount > 0) ResourceEffectHandlers.AddMana(state, item.ControllerId, step.ManaColor, amount, events); break;
+            case ScriptVerb.MillCards: PermanentLifecycleHelper.MillCards(state, ResolvePlayerTarget(item, step), amount, events); break;
+            case ScriptVerb.PumpTarget: ScriptPermanentExecutor.ExecutePump(state, item, step); break;
+            case ScriptVerb.PumpAll: ScriptPermanentExecutor.ExecutePumpAll(state, item, step); break;
+            case ScriptVerb.PutPlusOneCounter or ScriptVerb.PutCounter: ScriptPermanentExecutor.ExecutePutCounter(state, item, step); break;
+            case ScriptVerb.CreateToken: ExecuteCreateTokens(state, item, step, amount, events); break;
+            case ScriptVerb.SearchLibrary: QueueSearch(state, item, sourceName, step, events); break;
+            case ScriptVerb.UntapLands: DeckSpellHandlers.UntapControlledLands(state, item.ControllerId, amount, events); break;
+            case ScriptVerb.UntapPermanent: ScriptPermanentExecutor.ExecuteTapOrUntap(state, item, step, tap: false, events); break;
+            case ScriptVerb.TapPermanent: ScriptPermanentExecutor.ExecuteTapOrUntap(state, item, step, tap: true, events); break;
+            case ScriptVerb.UntapAll: ScriptPermanentExecutor.ExecuteUntapAll(state, item, step, events); break;
+            case ScriptVerb.DiscardCards: ExecuteDiscard(state, ResolvePlayerTarget(item, step), amount, events); break;
+            case ScriptVerb.ReanimateTarget: DeckSpellHandlers.ReanimateCreature(state, item, loseLifeEqualToMv: false, events); break;
+            case ScriptVerb.RegrowthTarget: ExecuteRegrowth(state, item, events); break;
+            case ScriptVerb.ReturnAllLandsFromGraveyard: DeckSpellHandlers.ReturnAllLandsFromGraveyard(state, item.ControllerId, events); break;
+            case ScriptVerb.PutLandFromHand: ScriptZoneExecutor.ExecutePutLandFromHand(state, item, step.EntersTapped, events); break;
+            case ScriptVerb.FightTarget: ExecuteFight(state, item, events); break;
+            case ScriptVerb.DigTopToHand: ResourceEffectHandlers.DrawCards(state, item.ControllerId, Math.Max(1, step.SearchMaxSelect), 0, events); break;
+            case ScriptVerb.DigUntil: ScriptZoneExecutor.ExecuteDigUntil(state, item, step, events); break;
+            case ScriptVerb.SacrificeSelf: if (state.Cards.TryGetValue(item.SourceInstanceId, out var selfCard) && selfCard.CurrentZone == Zone.Battlefield) PermanentLifecycleHelper.SacrificePermanent(state, selfCard.InstanceId, events); break;
+            case ScriptVerb.GainControlTarget: ScriptPermanentExecutor.ExecuteGainControl(state, item, step, events); break;
+            case ScriptVerb.CopyPermanent: ScriptZoneExecutor.ExecuteCopyPermanent(state, item, step, events); break;
+            case ScriptVerb.CopySpell: ScriptZoneExecutor.ExecuteCopySpell(state, item, step, events); break;
+            case ScriptVerb.Surveil: ScriptZoneExecutor.ExecuteSurveil(state, item.ControllerId, amount, events); break;
+            case ScriptVerb.RegenerateTarget: ScriptPermanentExecutor.ExecutePump(state, item, step with { Keywords = ["Indestructible"] }); break;
+            case ScriptVerb.AddExtraTurn: for (var i = 0; i < Math.Max(1, amount); i++) state.ExtraTurnPlayerIds.Add(item.ControllerId); break;
+            case ScriptVerb.AnimateSelf: ScriptPermanentExecutor.ExecutePump(state, item, step with { TargetSelf = true }); break;
         }
     }
 
-    private static void ExecuteDealDamage(GameState state, StackItem item, ScriptStep step, List<GameEvent> events)
+    private static void ExecuteDealDamage(GameState state, StackItem item, ScriptStep step, int amount, List<GameEvent> events)
     {
+        if (amount <= 0) return;
         if (step.AffectsEachOpponent)
         {
-            TriggerHandlers.DamageEachOpponent(state, item.SourceInstanceId, item.ControllerId, step.Amount, events);
+            TriggerHandlers.DamageEachOpponent(state, item.SourceInstanceId, item.ControllerId, amount, events);
             return;
         }
-
-        InteractionEffectHandlers.DamageTarget(state, item, step.Amount, events);
-    }
-
-    private static void ExecuteLoseLife(GameState state, StackItem item, ScriptStep step, List<GameEvent> events)
-    {
-        if (!step.AffectsEachOpponent)
+        if (step.TargetTriggeredPlayer && item.TriggeredPlayerId is int trigPlayerId)
         {
-            ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), -step.Amount, events);
+            var dmgItem = item with { TargetIds = [trigPlayerId] };
+            InteractionEffectHandlers.DamageTarget(state, dmgItem, amount, events);
             return;
         }
-
-        foreach (var opp in state.Players.Where(p => p.PlayerId != item.ControllerId && !p.HasLost))
-        {
-            ResourceEffectHandlers.AdjustLife(opp, -step.Amount, events);
-        }
+        InteractionEffectHandlers.DamageTarget(state, item, amount, events);
     }
 
-    private static void ExecutePump(GameState state, StackItem item, ScriptStep step)
+    private static void ExecuteLoseLife(GameState state, StackItem item, ScriptStep step, int amount, List<GameEvent> events)
     {
-        if (item.TargetIds.Count == 0
-            || !state.Cards.TryGetValue(item.TargetIds[0], out var target)
-            || target.CurrentZone != Zone.Battlefield)
+        if (amount <= 0) return;
+        if (step.AffectsEachOpponent)
         {
+            foreach (var opp in state.Players.Where(p => p.PlayerId != item.ControllerId && !p.HasLost))
+                ResourceEffectHandlers.AdjustLife(opp, -amount, events);
             return;
         }
-
-        target.UntilEndOfTurnPowerBonus += step.PowerDelta;
-        target.UntilEndOfTurnToughnessBonus += step.ToughnessDelta;
-        foreach (var kw in step.Keywords) target.UntilEndOfTurnKeywords.Add(kw);
+        ResourceEffectHandlers.AdjustLife(state.GetPlayer(ResolvePlayerTarget(item, step)), -amount, events);
     }
 
-    private static void ExecutePutCounter(GameState state, StackItem item, int amount)
-    {
-        var targetId = item.TargetIds.Count > 0 ? item.TargetIds[0] : item.SourceInstanceId;
-        if (!state.Cards.TryGetValue(targetId, out var target) || target.CurrentZone != Zone.Battlefield) return;
-        target.Counters[CounterType.PlusOnePlusOne] = target.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + amount;
-    }
-
-    private static void ExecuteCreateTokens(GameState state, StackItem item, ScriptStep step, List<GameEvent> events)
+    private static void ExecuteCreateTokens(GameState state, StackItem item, ScriptStep step, int amount, List<GameEvent> events)
     {
         var name = string.IsNullOrWhiteSpace(step.TokenName) ? "Token" : step.TokenName;
         var kws = step.Keywords.Count > 0 ? step.Keywords.ToArray() : null;
-        for (var i = 0; i < step.Amount; i++)
-        {
-            ResourceEffectHandlers.CreateToken(
-                state, item.ControllerId, name, step.PowerDelta, step.ToughnessDelta, events, step.TokenTypeLine, kws);
-        }
+        for (var i = 0; i < amount; i++)
+            ResourceEffectHandlers.CreateToken(state, item.ControllerId, name, step.PowerDelta, step.ToughnessDelta, events, step.TokenTypeLine, kws);
     }
+
+    private static void QueueSearch(GameState state, StackItem item, string sourceName, ScriptStep step, List<GameEvent> events) =>
+        LibrarySearchManager.QueueSearch(
+            state, item.ControllerId, sourceName, step.TargetPrompt,
+            step.SearchFilterKind, step.SearchDestination, step.SearchMaxSelect, events,
+            allowedSubtypes: step.SearchSubtypes.Count > 0 ? step.SearchSubtypes : null,
+            maxNumericValue: step.SearchMaxNumericValue,
+            requireDifferentNames: step.SearchRequireDifferentNames);
 
     private static void ExecuteRegrowth(GameState state, StackItem item, List<GameEvent> events)
     {
@@ -197,6 +158,9 @@ public static class ScriptStepExecutor
         }
     }
 
-    private static int ResolvePlayerTarget(StackItem item, TargetKind targetKind) =>
-        targetKind == TargetKind.Player && item.TargetIds.Count > 0 ? item.TargetIds[0] : item.ControllerId;
+    private static int ResolvePlayerTarget(StackItem item, ScriptStep step)
+    {
+        if (step.TargetTriggeredPlayer && item.TriggeredPlayerId is int trigPlayer) return trigPlayer;
+        return step.TargetKind == TargetKind.Player && item.TargetIds.Count > 0 ? item.TargetIds[0] : item.ControllerId;
+    }
 }

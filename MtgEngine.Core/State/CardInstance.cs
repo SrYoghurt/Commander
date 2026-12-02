@@ -38,6 +38,7 @@ public sealed class CardInstance
         IsTransformed = source.IsTransformed;
         ExileIfDiesThisTurn = source.ExileIfDiesThisTurn;
         ReturnToBattlefieldTappedOnDie = source.ReturnToBattlefieldTappedOnDie;
+        ReturnControlAtEndOfTurnToPlayerId = source.ReturnControlAtEndOfTurnToPlayerId;
         AttachedToId = source.AttachedToId;
         Counters = new Dictionary<CounterType, int>(source.Counters);
         Attachments = [.. source.Attachments];
@@ -63,6 +64,7 @@ public sealed class CardInstance
     public bool IsTransformed { get; set; }
     public bool ExileIfDiesThisTurn { get; set; }
     public bool ReturnToBattlefieldTappedOnDie { get; set; }
+    public int? ReturnControlAtEndOfTurnToPlayerId { get; set; }
     public int? AttachedToId { get; set; }
     public Dictionary<CounterType, int> Counters { get; } = [];
     public List<int> Attachments { get; } = [];

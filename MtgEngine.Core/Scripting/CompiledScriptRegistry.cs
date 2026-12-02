@@ -1,6 +1,5 @@
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Effects;
-using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Scripting;
@@ -35,7 +34,9 @@ public static class CompiledScriptRegistry
             var key = CardNameNormalizer.Fold(script.CardName);
             if (string.IsNullOrEmpty(key)) continue;
 
-            if (script.SpellSteps.Count > 0) spells[key] = BuildSpellDef(script);
+            if (script.SpellModes.Count > 0) spells[key] = BuildModalSpellDef(script);
+            else if (script.SpellSteps.Count > 0) spells[key] = BuildSpellDef(script);
+
             if (script.ActivatedAbilities.Count > 0) abilities[key] = BuildAbilities(script);
             if (script.Triggers.Count > 0)
             {
@@ -88,6 +89,16 @@ public static class CompiledScriptRegistry
             (s, i, e) => ScriptStepExecutor.ExecuteSteps(s, i, script.CardName, script.SpellSteps, e));
     }
 
+    private static SpellEffectDefinition BuildModalSpellDef(CompiledCardScript script)
+    {
+        var modes = script.SpellModes.Select(m => new SpellModeDefinition(
+            m.Label,
+            m.TargetKind,
+            m.TargetPrompt,
+            (s, i, e) => ScriptStepExecutor.ExecuteSteps(s, i, script.CardName, m.Steps, e))).ToArray();
+        return new SpellEffectDefinition(TargetKind.None, string.Empty, (_, _, _) => { }, Modes: modes);
+    }
+
     private static IReadOnlyList<ActivatedAbilityDefinition> BuildAbilities(CompiledCardScript script) =>
         script.ActivatedAbilities.Select((ab, idx) => new ActivatedAbilityDefinition(
             idx,
@@ -96,7 +107,15 @@ public static class CompiledScriptRegistry
             RequiresTap: ab.RequiresTap,
             SacrificeSelf: ab.SacrificeSelf,
             LifeCost: ab.LifeCost,
+            LoyaltyDelta: ab.LoyaltyDelta,
+            SorcerySpeedOnly: ab.SorcerySpeedOnly,
             IsManaAbility: ab.IsManaAbility,
+            DiscardFromHandCount: ab.DiscardFromHandCount,
+            DiscardLandOnly: ab.DiscardLandOnly,
+            SacrificeControlledType: ab.SacrificeControlledType,
+            SacrificeCannotBeSelf: ab.SacrificeCannotBeSelf,
+            OncePerTurn: ab.OncePerTurn,
+            ExileSelf: ab.ExileSelf,
             TargetKind: ab.TargetKind,
             Resolve: (s, i, _, e) => ScriptStepExecutor.ExecuteSteps(s, i, script.CardName, ab.Steps, e)))
         .ToArray();
@@ -106,27 +125,7 @@ public static class CompiledScriptRegistry
             t.TriggerKey,
             t.Kind,
             t.Label,
-            BuildTriggerMatcher(t),
+            CompiledTriggerMatcher.Build(t),
             (s, i, e) => ScriptStepExecutor.ExecuteSteps(s, i, script.CardName, t.Steps, e)))
         .ToArray();
-
-    private static Func<GameState, CardInstance, GameEvent, bool> BuildTriggerMatcher(CompiledTrigger t) => t.Kind switch
-    {
-        TriggerKind.EntersBattlefield => (_, self, ev) =>
-            ev is PermanentEnteredBattlefieldEvent pe && (!t.SelfOnly || pe.PermanentId == self.InstanceId),
-        TriggerKind.Dies => (_, self, ev) =>
-            ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc && (!t.SelfOnly || zc.CardInstanceId == self.InstanceId),
-        TriggerKind.Landfall => (s, self, ev) =>
-            ev is PermanentEnteredBattlefieldEvent pe && pe.ControllerId == self.ControllerId && CardFaceHelper.IsLand(s.GetCard(pe.PermanentId)),
-        TriggerKind.SpellCast => (s, self, ev) =>
-            ev is SpellPutOnStackEvent sp && sp.ControllerId == self.ControllerId
-            && (!t.OwnInstantOrSorceryOnly || CardTypeHelper.IsInstantOrSorcery(s.GetCard(sp.CardInstanceId).Definition)),
-        TriggerKind.Attacks => (_, self, ev) =>
-            ev is AttackersDeclaredEvent ad && ad.AttackerToDefenderMap.ContainsKey(self.InstanceId),
-        TriggerKind.Upkeep => (s, self, ev) =>
-            ev is PhaseChangedEvent { Step: TurnStep.Upkeep } && s.Players[s.ActivePlayerIndex].PlayerId == self.ControllerId,
-        TriggerKind.EndStep => (s, self, ev) =>
-            ev is PhaseChangedEvent { Step: TurnStep.EndStep } && s.Players[s.ActivePlayerIndex].PlayerId == self.ControllerId,
-        _ => (_, _, _) => false
-    };
 }

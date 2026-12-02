@@ -35,6 +35,7 @@ public sealed class GameState
         PendingCommanderReplacements = [];
         PendingLibrarySearches = [];
         PendingDieReturnIds = [];
+        ExtraTurnPlayerIds = [];
         TurnNumber = 1;
         CurrentPhase = TurnPhase.Beginning;
         CurrentStep = TurnStep.Untap;
@@ -50,6 +51,7 @@ public sealed class GameState
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
         PendingLibrarySearches = [.. source.PendingLibrarySearches];
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
+        ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
         ActivePlayerIndex = source.ActivePlayerIndex;
@@ -79,6 +81,7 @@ public sealed class GameState
     public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
     public List<PendingLibrarySearch> PendingLibrarySearches { get; }
     public List<int> PendingDieReturnIds { get; }
+    public List<int> ExtraTurnPlayerIds { get; }
 
     public PlayerState GetPlayer(int playerId) =>
         _players.FirstOrDefault(p => p.PlayerId == playerId)
@@ -160,6 +163,7 @@ public sealed class GameState
         card.IsTransformed = false;
         card.ExileIfDiesThisTurn = false;
         card.ReturnToBattlefieldTappedOnDie = false;
+        card.ReturnControlAtEndOfTurnToPlayerId = null;
         card.UntilEndOfTurnPowerBonus = 0;
         card.UntilEndOfTurnToughnessBonus = 0;
         card.UntilEndOfTurnKeywords.Clear();

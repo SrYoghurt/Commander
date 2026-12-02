@@ -199,8 +199,7 @@ public static class ScryfallCardMapper
             var name = GetString(part, "name");
             var uri = GetString(part, "uri");
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(uri)) continue;
-            var slug = name.Trim().ToLowerInvariant().Replace(' ', '_');
-            list.Add(new TokenPartReference(name, uri, $"images/tokens/{slug}.jpg"));
+            list.Add(new TokenPartReference(name, uri, CardNameNormalizer.GetTokenImagePath(name)));
         }
         return list;
     }

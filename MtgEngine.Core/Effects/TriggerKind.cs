@@ -16,5 +16,9 @@ public enum TriggerKind
     OpponentLostLife = 8,
     LandToGraveyard = 9,
     CombatDamageToPlayer = 10,
-    PrecombatMain = 11
+    PrecombatMain = 11,
+    CardDrawn = 12,
+    BeginningOfCombat = 13,
+    DamageDealt = 14,
+    LandTappedForMana = 15
 }

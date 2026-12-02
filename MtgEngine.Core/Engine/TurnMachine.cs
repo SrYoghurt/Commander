@@ -140,15 +140,38 @@ public sealed class TurnMachine
             perm.DamageMarked = 0;
             perm.ExileIfDiesThisTurn = false;
             perm.ReturnToBattlefieldTappedOnDie = false;
+            if (perm.ReturnControlAtEndOfTurnToPlayerId is int prevOwner)
+            {
+                perm.ControllerId = prevOwner;
+                perm.ReturnControlAtEndOfTurnToPlayerId = null;
+            }
             perm.UntilEndOfTurnPowerBonus = 0;
             perm.UntilEndOfTurnToughnessBonus = 0;
             perm.UntilEndOfTurnKeywords.Clear();
         }
 
         EmptyAllManaPools(state);
-        state.ActivePlayerIndex = _priority.FindNextAlivePlayerIndex(state, state.ActivePlayerIndex);
+        state.ActivePlayerIndex = ResolveNextActivePlayerIndex(state);
         state.TurnNumber++;
         StartTurn(state, events);
+    }
+
+    private int ResolveNextActivePlayerIndex(GameState state)
+    {
+        while (state.ExtraTurnPlayerIds.Count > 0)
+        {
+            var extraPlayerId = state.ExtraTurnPlayerIds[^1];
+            state.ExtraTurnPlayerIds.RemoveAt(state.ExtraTurnPlayerIds.Count - 1);
+            for (var i = 0; i < state.Players.Count; i++)
+            {
+                if (state.Players[i].PlayerId == extraPlayerId && !state.Players[i].HasLost)
+                {
+                    return i;
+                }
+            }
+        }
+
+        return _priority.FindNextAlivePlayerIndex(state, state.ActivePlayerIndex);
     }
 
     private static void DrawTurnCard(GameState state, List<GameEvent> events)

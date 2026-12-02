@@ -81,7 +81,6 @@ public static class ResourceEffectHandlers
         string[]? supertypes = null)
     {
         var isCreature = typeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase);
-        var slug = name.Trim().ToLowerInvariant().Replace(' ', '_');
         var tokenDef = new CardDefinition
         {
             OracleId = $"token:{name.ToLowerInvariant()}",
@@ -94,11 +93,11 @@ public static class ResourceEffectHandlers
             Keywords = keywords ?? [],
             BasePower = isCreature ? power.ToString() : null,
             BaseToughness = isCreature ? toughness.ToString() : null,
-            ImagePath = $"images/tokens/{slug}.jpg"
+            ImagePath = CardNameNormalizer.GetTokenImagePath(name)
         };
 
         var token = state.CreateCardInstance(tokenDef, controllerId, Zone.Battlefield, isToken: true);
-        token.HasSummoningSickness = isCreature;
+        token.HasSummoningSickness = isCreature && !CardCharacteristicEvaluator.HasKeyword(token, "Haste");
         events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
     }
 

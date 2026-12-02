@@ -113,7 +113,7 @@ public static class CommanderLegalityRules
     }
 
     private static bool AllowsMultipleCopies(CardDefinition def) =>
-        (CardTypeHelper.IsLand(def) && def.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)))
+        CardTypeHelper.IsBasicLand(def)
         || def.OracleText.Contains("A deck can have any number of cards named", StringComparison.OrdinalIgnoreCase);
 
     private static bool HasPlainPartner(CardDefinition card) =>

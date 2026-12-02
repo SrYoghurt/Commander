@@ -47,8 +47,5 @@ public static class DamageReplacementCalculator
         return (baseAmount * multiplier) + additive;
     }
 
-    public static bool IsRedCard(CardDefinition definition) =>
-        definition.ManaCost.Contains("{R}", StringComparison.OrdinalIgnoreCase)
-        || definition.ManaCost.Contains("R}", StringComparison.OrdinalIgnoreCase)
-        || definition.ColorIdentity.Any(c => c.Equals("R", StringComparison.OrdinalIgnoreCase));
+    public static bool IsRedCard(CardDefinition definition) => CardTypeHelper.HasColor(definition, "R");
 }

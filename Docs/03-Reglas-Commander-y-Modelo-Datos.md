@@ -29,7 +29,7 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
 - `IsTapped` (`bool`), `HasSummoningSickness` (`bool`)
 - `DamageMarked` (`int`)
 - `Counters` (`Dictionary<CounterType, int>`)
-- `AttachedToId` (para Auras y Equipos) y `Attachments` (lista de IDs anexados)
+- `AttachedToId` (para Auras y Equipos), `Attachments` (lista de IDs anexados) y `ReturnControlAtEndOfTurnToPlayerId` (retorno de control temporal al finalizar el turno)
 
 ### 1.3 `PlayerState` (Estado de cada uno de los 4 jugadores)
 - `PlayerId` (0..3), `Name`
@@ -48,6 +48,7 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
 - `Players[2..4]` (`MinPlayerCount = 2`, `MaxPlayerCount = 4`)
 - `Battlefield` (lista de permanentes activos)
 - `Stack` (pila LIFO de `StackItem`: hechizos o habilidades en espera de resolverse)
+- `ExtraTurnPlayerIds` (cola LIFO de turnos extra concedidos por efectos como `AddTurn`)
 - `ConsecutivePasses` (cuando todos los jugadores vivos en orden de prioridad pasan sin agregar nada a la pila, se resuelve el tope o avanza al siguiente paso/fase)
 
 ---
@@ -113,5 +114,5 @@ Para trabajar rápido y sin saturar la API ni programar cartas simples a mano:
 2. **Validación oficial Commander (`CommanderLegalityRules`):**
    - Evalúa comandante legal, parejas *Partner* / *Partner with* / *Choose a Background* / *Friends forever* / *Doctor's companion*, identidad de color, singleton y banlist (Scryfall + banlist JSON estilo MTGJSON).
 3. **Scripting declarativo desde Forge (`Tools/ForgeScriptImporter` + `MtgEngine.Core/Scripting/`):**
-   - Traduce scripts `.txt` de `Card-Forge/forge` (`SP$`, `AB$`, `T:Mode$`, `SVar:DB$` y `tokenscripts/`) a `Data/cache/card_scripts.json`, ejecutados como respaldo no invasivo detrás de los registros manuales en C#.
+   - Traduce scripts `.txt` de `Card-Forge/forge` (`SP$`, `SP$ Charm` modales, `AB$` con costes de maná/tap/vida/lealtad/descarte/sacrificio, `T:Mode$` incluyendo `ChangesZone`, `Drawn`, `SpellCast`, `Phase`, `Sacrificed`, `DamageDone`, `LifeLostAll`, `TapsForMana`, fórmulas dinámicas `SVar:X:Count$...` y `tokenscripts/`) a `Data/cache/card_scripts.json`, ejecutados como respaldo no invasivo detrás de los registros manuales en C#.
 4. Godot lee exclusivamente desde `Data/cache/` y `GodotClient/Assets/` (incluyendo **Mana Font** y shaders locales), permitiendo jugar incluso **sin conexión a internet** si están en LAN.

@@ -29,4 +29,13 @@ public static class CardTypeHelper
     public static bool IsLegendary(CardDefinition definition) =>
         definition.Supertypes.Any(s => s.Equals("Legendary", StringComparison.OrdinalIgnoreCase))
         || definition.TypeLine.Contains("Legendary", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsBasicLand(CardDefinition definition) =>
+        IsLand(definition)
+        && definition.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
+
+    public static bool HasColor(CardDefinition definition, string colorCode) =>
+        definition.ManaCost.Contains($"{{{colorCode}}}", StringComparison.OrdinalIgnoreCase)
+        || definition.ManaCost.Contains($"{colorCode}}}", StringComparison.OrdinalIgnoreCase)
+        || definition.ColorIdentity.Any(c => c.Equals(colorCode, StringComparison.OrdinalIgnoreCase));
 }

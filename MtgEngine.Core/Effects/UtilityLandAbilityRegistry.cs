@@ -120,9 +120,7 @@ internal static class UtilityLandAbilityRegistry
         state.Battlefield.Count(id =>
         {
             var c = state.GetCard(id);
-            return c.ControllerId == controllerId
-                && (c.Definition.ManaCost.Contains("{B}", StringComparison.OrdinalIgnoreCase)
-                    || c.Definition.ManaCost.Contains("B}", StringComparison.OrdinalIgnoreCase));
+            return c.ControllerId == controllerId && CardTypeHelper.HasColor(c.Definition, "B");
         });
 
     private static void RegisterFilterLand(

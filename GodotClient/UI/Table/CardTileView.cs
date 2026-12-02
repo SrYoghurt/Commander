@@ -11,10 +11,8 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class CardTileView : Control
 {
-    private static readonly Shader? PlayableGlowShader = ResourceLoader.Exists("res://Shaders/PlayableGlow.gdshader")
-        ? GD.Load<Shader>("res://Shaders/PlayableGlow.gdshader") : null;
-    private static readonly Shader? CommanderFoilShader = ResourceLoader.Exists("res://Shaders/CommanderFoil.gdshader")
-        ? GD.Load<Shader>("res://Shaders/CommanderFoil.gdshader") : null;
+    private static readonly ShaderMaterial? PlayableGlowMaterial = CreateSharedMaterial("res://Shaders/PlayableGlow.gdshader");
+    private static readonly ShaderMaterial? CommanderFoilMaterial = CreateSharedMaterial("res://Shaders/CommanderFoil.gdshader");
 
     private PanelContainer _visualRoot = null!;
     private TextureRect _artTexture = null!;
@@ -60,11 +58,13 @@ public partial class CardTileView : Control
 
     private void ApplyCardShader(CardView card)
     {
-        var shader = card.CanAffordWithAutoTap && card.CurrentZone is MtgEngine.Core.State.Zone.Hand or MtgEngine.Core.State.Zone.Command
-            ? PlayableGlowShader
-            : card.IsCommander ? CommanderFoilShader : null;
-        _artTexture.Material = shader is null ? null : new ShaderMaterial { Shader = shader };
+        _artTexture.Material = card.CanAffordWithAutoTap && card.CurrentZone is MtgEngine.Core.State.Zone.Hand or MtgEngine.Core.State.Zone.Command
+            ? PlayableGlowMaterial
+            : card.IsCommander ? CommanderFoilMaterial : null;
     }
+
+    private static ShaderMaterial? CreateSharedMaterial(string shaderPath) =>
+        ResourceLoader.Exists(shaderPath) ? new ShaderMaterial { Shader = GD.Load<Shader>(shaderPath) } : null;
 
     private void ApplyTapVisual(int instanceId, bool isTapped, Color targetModulate)
     {

@@ -8,6 +8,7 @@ using MtgEngine.Core.State;
 
 namespace MtgEngine.Tests.Scripting;
 
+[Collection("CompiledScriptRegistry")]
 public sealed class ForgeScriptEngineTests : IDisposable
 {
     public void Dispose() => CompiledScriptRegistry.Clear();

@@ -1,7 +1,3 @@
-using System.Text.RegularExpressions;
-using MtgEngine.Core.Cards;
-using MtgEngine.Core.Effects;
-
 namespace MtgEngine.Core.Scripting;
 
 /// <summary>
@@ -15,14 +11,8 @@ public sealed record ForgeParseResult(
 /// Parsea scripts declarativos de Card-Forge/forge (Name, A:SP$, A:AB$, T:Mode$, SVar:DB$)
 /// en modelos declarativos ejecutables por <see cref="ScriptStepExecutor"/>.
 /// </summary>
-public static partial class ForgeScriptParser
+public static class ForgeScriptParser
 {
-    [GeneratedRegex(@"^PayLife<(\d+)>$", RegexOptions.IgnoreCase)]
-    private static partial Regex PayLifeRegex();
-
-    [GeneratedRegex(@"^([0-9]+|[WUBRGC]|(?:[WUBRG]/[WUBRGP2]))$", RegexOptions.IgnoreCase)]
-    private static partial Regex ManaCostTokenRegex();
-
     public static ForgeParseResult Parse(string scriptText, string? fallbackCardName = null)
     {
         if (string.IsNullOrWhiteSpace(scriptText)) return new(null, []);
@@ -46,19 +36,21 @@ public static partial class ForgeScriptParser
 
         var unsupported = new List<string>();
         var spellSteps = new List<ScriptStep>();
+        var spellModes = new List<CompiledSpellMode>();
         var activated = new List<CompiledActivatedAbility>();
         var triggers = new List<CompiledTrigger>();
 
         foreach (var ab in abilityLines)
-            ParseAbilityLine(ab, svars, spellSteps, activated, unsupported);
+            ParseAbilityLine(ab, svars, spellSteps, spellModes, activated, unsupported);
 
         for (var i = 0; i < triggerLines.Count; i++)
-            if (ParseTriggerLine(cardName, i, triggerLines[i], svars, unsupported) is { } trig) triggers.Add(trig);
+            if (ForgeTriggerMapper.ParseTriggerLine(cardName, i, triggerLines[i], svars, unsupported) is { } trig) triggers.Add(trig);
 
         var script = new CompiledCardScript
         {
             CardName = cardName,
             SpellSteps = spellSteps,
+            SpellModes = spellModes,
             ActivatedAbilities = activated,
             Triggers = triggers
         };
@@ -80,6 +72,7 @@ public static partial class ForgeScriptParser
         string line,
         Dictionary<string, string> svars,
         List<ScriptStep> spellSteps,
+        List<CompiledSpellMode> spellModes,
         List<CompiledActivatedAbility> activated,
         List<string> unsupported)
     {
@@ -88,111 +81,69 @@ public static partial class ForgeScriptParser
 
         if (prefix.Equals("SP$", StringComparison.OrdinalIgnoreCase))
         {
-            if (ForgeStepMapper.MapStep(verb, p, svars, [], unsupported) is { } step) spellSteps.Add(step);
+            if (verb.Equals("Charm", StringComparison.OrdinalIgnoreCase))
+                ParseCharmModes(p, svars, spellModes, unsupported);
+            else if (ForgeStepMapper.MapStep(verb, p, svars, [], unsupported) is { } step)
+                spellSteps.Add(step);
             return;
         }
 
         if (!prefix.Equals("AB$", StringComparison.OrdinalIgnoreCase)) return;
-        if (!TryParseCost(p.GetValueOrDefault("Cost", ""), out var manaCost, out var tap, out var sacSelf, out var lifeCost)) return;
+        if (!ForgeCostParser.TryParse(p, out var cost)) return;
         if (ForgeStepMapper.MapStep(verb, p, svars, [], unsupported) is not { } abStep) return;
 
         var label = p.TryGetValue("SpellDescription", out var desc) && !string.IsNullOrWhiteSpace(desc)
             ? desc.Replace("CARDNAME", "esta carta", StringComparison.Ordinal)
-            : $"{verb}";
+            : verb;
         activated.Add(new CompiledActivatedAbility
         {
             Label = label.Length > 64 ? label[..64] : label,
-            ManaCost = manaCost,
-            RequiresTap = tap,
-            SacrificeSelf = sacSelf,
-            LifeCost = lifeCost,
+            ManaCost = cost.ManaCost,
+            RequiresTap = cost.RequiresTap,
+            SacrificeSelf = cost.SacrificeSelf,
+            LifeCost = cost.LifeCost,
+            LoyaltyDelta = cost.LoyaltyDelta,
+            SorcerySpeedOnly = cost.SorcerySpeedOnly,
+            OncePerTurn = cost.OncePerTurn,
+            DiscardFromHandCount = cost.DiscardCount,
+            DiscardLandOnly = cost.DiscardLandOnly,
+            SacrificeControlledType = cost.SacrificeType,
+            SacrificeCannotBeSelf = cost.SacrificeNotSelf,
+            ExileSelf = cost.ExileSelf,
             IsManaAbility = abStep.Verb == ScriptVerb.AddMana,
             TargetKind = abStep.TargetKind,
             Steps = [abStep]
         });
     }
 
-    private static CompiledTrigger? ParseTriggerLine(
-        string cardName, int index, string line,
-        Dictionary<string, string> svars, List<string> unsupported)
+    private static void ParseCharmModes(
+        Dictionary<string, string> p,
+        Dictionary<string, string> svars,
+        List<CompiledSpellMode> spellModes,
+        List<string> unsupported)
     {
-        var p = ParsePipeParams(line);
-        if (!p.TryGetValue("Mode", out var mode) || !p.TryGetValue("Execute", out var execKey)) return null;
-        if (!svars.TryGetValue(execKey, out var dbLine)) return null;
+        if (!p.TryGetValue("Choices", out var rawChoices)) { unsupported.Add("Charm"); return; }
 
-        var (kind, selfOnly, ownLand, ownSpell) = MapTriggerMode(mode, p);
-        if (kind is null) return null;
-
-        var step = ParseDbLine(dbLine, svars, [execKey], unsupported);
-        if (step is null) return null;
-
-        var label = p.GetValueOrDefault("TriggerDescription", $"{kind}");
-        return new CompiledTrigger
+        var parsed = new List<CompiledSpellMode>();
+        foreach (var key in rawChoices.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            TriggerKey = $"forge:{CardNameNormalizer.Fold(cardName)}:{index}",
-            Kind = kind.Value,
-            Label = label.Length > 64 ? label[..64] : label,
-            SelfOnly = selfOnly,
-            OwnLandOnly = ownLand,
-            OwnInstantOrSorceryOnly = ownSpell,
-            Steps = [step]
-        };
-    }
+            if (!svars.TryGetValue(key, out var dbLine)) continue;
+            var (_, _, cp) = SplitActionTokens(dbLine);
+            var step = ParseDbLine(dbLine, svars, [key], unsupported);
+            if (step is null) continue;
 
-    private static (TriggerKind? Kind, bool SelfOnly, bool OwnLand, bool OwnSpell) MapTriggerMode(
-        string mode, Dictionary<string, string> p)
-    {
-        if (mode.Equals("ChangesZone", StringComparison.OrdinalIgnoreCase))
-        {
-            var validCard = p.GetValueOrDefault("ValidCard", "");
-            var origin = p.GetValueOrDefault("Origin", "");
-            var dest = p.GetValueOrDefault("Destination", "");
-            if (dest.Equals("Battlefield", StringComparison.OrdinalIgnoreCase) && validCard.Contains("Card.Self", StringComparison.OrdinalIgnoreCase))
-                return (TriggerKind.EntersBattlefield, true, false, false);
-            if (dest.Equals("Battlefield", StringComparison.OrdinalIgnoreCase) && validCard.Contains("Land.YouCtrl", StringComparison.OrdinalIgnoreCase))
-                return (TriggerKind.Landfall, false, true, false);
-            if (origin.Equals("Battlefield", StringComparison.OrdinalIgnoreCase) && dest.Equals("Graveyard", StringComparison.OrdinalIgnoreCase)
-                && validCard.Contains("Card.Self", StringComparison.OrdinalIgnoreCase))
-                return (TriggerKind.Dies, true, false, false);
+            var label = cp.GetValueOrDefault("SpellDescription", key);
+            parsed.Add(new CompiledSpellMode
+            {
+                Label = label.Length > 64 ? label[..64] : label,
+                TargetKind = step.TargetKind,
+                TargetPrompt = step.TargetPrompt,
+                Steps = [step]
+            });
         }
 
-        if (mode.Equals("SpellCast", StringComparison.OrdinalIgnoreCase)
-            && p.GetValueOrDefault("ValidActivatingPlayer", "").Equals("You", StringComparison.OrdinalIgnoreCase)
-            && p.GetValueOrDefault("ValidCard", "").Contains("Instant", StringComparison.OrdinalIgnoreCase))
-            return (TriggerKind.SpellCast, false, false, true);
-
-        if (mode.Equals("Attacks", StringComparison.OrdinalIgnoreCase)
-            && p.GetValueOrDefault("ValidCard", "").Contains("Card.Self", StringComparison.OrdinalIgnoreCase))
-            return (TriggerKind.Attacks, true, false, false);
-
-        if (mode.Equals("Phase", StringComparison.OrdinalIgnoreCase))
-        {
-            var phase = p.GetValueOrDefault("Phase", "");
-            if (phase.Equals("Upkeep", StringComparison.OrdinalIgnoreCase)) return (TriggerKind.Upkeep, true, false, false);
-            if (phase.Contains("End", StringComparison.OrdinalIgnoreCase)) return (TriggerKind.EndStep, true, false, false);
-        }
-
-        return (null, false, false, false);
-    }
-
-    private static bool TryParseCost(
-        string rawCost, out string manaCost, out bool requiresTap, out bool sacrificeSelf, out int lifeCost)
-    {
-        manaCost = string.Empty; requiresTap = false; sacrificeSelf = false; lifeCost = 0;
-        if (string.IsNullOrWhiteSpace(rawCost)) return true;
-
-        var manaParts = new List<string>();
-        foreach (var token in rawCost.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (token.Equals("T", StringComparison.OrdinalIgnoreCase)) { requiresTap = true; continue; }
-            if (token.Equals("Sac<1/CARDNAME>", StringComparison.OrdinalIgnoreCase)) { sacrificeSelf = true; continue; }
-            if (PayLifeRegex().Match(token) is { Success: true } lifeMatch) { lifeCost += int.Parse(lifeMatch.Groups[1].Value); continue; }
-            if (ManaCostTokenRegex().IsMatch(token)) { manaParts.Add($"{{{token.ToUpperInvariant()}}}"); continue; }
-            return false; // Coste complejo no soportado aún (ej. descartar/exiliar específico)
-        }
-
-        manaCost = string.Concat(manaParts);
-        return true;
+        if (parsed.Count > 0) spellModes.AddRange(parsed);
+        else unsupported.Add("Charm");
     }
 
     private static void AddSvar(string body, Dictionary<string, string> svars)
@@ -202,7 +153,7 @@ public static partial class ForgeScriptParser
         svars[body[..colon].Trim()] = body[(colon + 1)..].Trim();
     }
 
-    private static (string Prefix, string Verb, Dictionary<string, string> Params) SplitActionTokens(string line)
+    internal static (string Prefix, string Verb, Dictionary<string, string> Params) SplitActionTokens(string line)
     {
         var parts = line.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length == 0) return (string.Empty, string.Empty, new());
@@ -220,7 +171,7 @@ public static partial class ForgeScriptParser
         return (prefix, verb, map);
     }
 
-    private static Dictionary<string, string> ParsePipeParams(string line)
+    internal static Dictionary<string, string> ParsePipeParams(string line)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var part in line.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
