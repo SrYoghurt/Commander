@@ -1,6 +1,8 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
+using MtgEngine.Core.Scripting;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Effects;
@@ -20,12 +22,20 @@ public static class ActivatedAbilityRegistry
         return card.Definition.BackFace is null ? GetAbilities(card.Definition) : [];
     }
 
+    public static bool HasManualAbilities(string cardName) => Registry.ContainsKey(cardName);
+
     public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (Registry.TryGetValue(definition.Name, out var list))
         {
             return list;
+        }
+
+        var scripted = CompiledScriptRegistry.GetActivatedAbilities(definition.Name);
+        if (scripted.Count > 0)
+        {
+            return scripted;
         }
 
         return PlaneswalkerAndEquipHandlers.TryGetEquipAbility(definition, out var equip)
@@ -126,6 +136,7 @@ public static class ActivatedAbilityRegistry
         map["Commander's Sphere"] = [new ActivatedAbilityDefinition(0, "Sacrificar: Robar 1 carta", SacrificeSelf: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))];
         map["Mind Stone"] = [new ActivatedAbilityDefinition(0, "{1}, {T}, Sacrificar: Robar 1 carta", ManaCost: "{1}", RequiresTap: true, SacrificeSelf: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))];
         map["Wayfarer's Bauble"] = [new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar: Buscar básica girada", ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, "Wayfarer's Bauble"))];
+        map["Expedition Map"] = [new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar: Buscar tierra a mano", ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true, Resolve: (s, i, _, e) => LibrarySearchManager.QueueSearch(s, i.ControllerId, "Expedition Map", "Elige hasta 1 tierra cualquiera (va a tu mano)", LibrarySearchFilterKind.AnyLand, LibrarySearchDestination.Hand, 1, e))];
         map["Rakdos Locket"] = [new ActivatedAbilityDefinition(0, "{4}, {T}, Sacrificar: Robar 2 cartas", ManaCost: "{4}", RequiresTap: true, SacrificeSelf: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e))];
         map["Seer's Lantern"] = [new ActivatedAbilityDefinition(0, "{2}, {T}: Scry 1", ManaCost: "{2}", RequiresTap: true, Resolve: (_, _, _, _) => { })];
         map["Rakdos Signet"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +1 {B}{R}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); })];

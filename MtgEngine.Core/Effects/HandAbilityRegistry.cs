@@ -1,19 +1,28 @@
 using System.Text.RegularExpressions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Effects;
 
 /// <summary>
-/// Registro de habilidades activadas desde la mano con coste de descarte (Cycling, Basic landcycling, Channel).
+/// Registro de habilidades activadas desde la mano con coste de descarte (Cycling, Typecycling, Channel).
 /// </summary>
 public static partial class HandAbilityRegistry
 {
+    private static readonly HashSet<string> BasicLandSubtypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Plains", "Island", "Swamp", "Mountain", "Forest"
+    };
+
     [GeneratedRegex(@"Basic landcycling\s+(\{[^\r\n\(\)]+\})", RegexOptions.IgnoreCase)]
     private static partial Regex BasicLandcyclingRegex();
 
-    [GeneratedRegex(@"(?<!land)Cycling\s+(\{[^\r\n\(\)]+\})", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<type>[A-Za-z]+)cycling\s+(?<cost>\{[^\r\n\(\)]+\})", RegexOptions.IgnoreCase)]
+    private static partial Regex TypecyclingRegex();
+
+    [GeneratedRegex(@"(?<![A-Za-z])Cycling\s+(\{[^\r\n\(\)]+\})", RegexOptions.IgnoreCase)]
     private static partial Regex CyclingRegex();
 
     public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(CardDefinition definition)
@@ -124,12 +133,41 @@ public static partial class HandAbilityRegistry
             return true;
         }
 
+        var typeMatch = TypecyclingRegex().Match(definition.OracleText);
+        if (typeMatch.Success)
+        {
+            ability = BuildTypecyclingAbility(definition.Name, typeMatch.Groups["type"].Value.Trim(), typeMatch.Groups["cost"].Value.Trim());
+            return true;
+        }
+
         var cycMatch = CyclingRegex().Match(definition.OracleText);
         if (!cycMatch.Success) return false;
         var cycCost = cycMatch.Groups[1].Value.Trim();
         ability = new ActivatedAbilityDefinition(0, $"Cycling {cycCost}: Descartar y robar 1", ManaCost: cycCost,
             Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e));
         return true;
+    }
+
+    private static ActivatedAbilityDefinition BuildTypecyclingAbility(string cardName, string rawType, string cost)
+    {
+        if (rawType.Equals("Land", StringComparison.OrdinalIgnoreCase))
+        {
+            return new(0, $"Landcycling {cost}: Buscar tierra a mano", ManaCost: cost,
+                Resolve: (s, i, _, e) => LibrarySearchManager.QueueSearch(
+                    s, i.ControllerId, cardName, "Elige hasta 1 tierra cualquiera (va a tu mano)",
+                    LibrarySearchFilterKind.AnyLand, LibrarySearchDestination.Hand, 1, e));
+        }
+
+        if (BasicLandSubtypes.Contains(rawType))
+        {
+            return new(0, $"{rawType}cycling {cost}: Buscar {rawType} a mano", ManaCost: cost,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 0, 1, false, [rawType], e, cardName));
+        }
+
+        return new(0, $"{rawType}cycling {cost}: Buscar {rawType} a mano", ManaCost: cost,
+            Resolve: (s, i, _, e) => LibrarySearchManager.QueueSearch(
+                s, i.ControllerId, cardName, $"Elige hasta 1 carta con subtipo {rawType} (va a tu mano)",
+                LibrarySearchFilterKind.CardWithSubtype, LibrarySearchDestination.Hand, 1, e, allowedSubtypes: [rawType]));
     }
 
     private static ActivatedAbilityDefinition BuildBoseijuChannel() =>

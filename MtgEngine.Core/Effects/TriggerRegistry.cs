@@ -1,5 +1,6 @@
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Events;
+using MtgEngine.Core.Scripting;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Effects;
@@ -11,10 +12,14 @@ public static class TriggerRegistry
 {
     private static readonly Dictionary<string, IReadOnlyList<TriggerDefinition>> Registry = BuildRegistry();
 
+    public static bool HasManualTriggers(string cardName) => Registry.ContainsKey(cardName);
+
     public static IReadOnlyList<TriggerDefinition> GetTriggers(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return Registry.TryGetValue(definition.Name, out var list) ? list : [];
+        return Registry.TryGetValue(definition.Name, out var list)
+            ? list
+            : CompiledScriptRegistry.GetTriggers(definition.Name);
     }
 
     public static TriggerDefinition? FindByKey(string triggerKey)
@@ -33,7 +38,7 @@ public static class TriggerRegistry
             }
         }
 
-        return null;
+        return CompiledScriptRegistry.FindTriggerByKey(triggerKey);
     }
 
     private static Dictionary<string, IReadOnlyList<TriggerDefinition>> BuildRegistry()

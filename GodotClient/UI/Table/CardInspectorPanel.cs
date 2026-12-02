@@ -14,14 +14,14 @@ public partial class CardInspectorPanel : PanelContainer
 {
     private TextureRect _zoomTexture = null!;
     private ScrollContainer _detailsScroll = null!;
-    private Label _detailsLabel = null!;
+    private RichTextLabel _detailsLabel = null!;
     private Label _commanderInfoLabel = null!;
 
     public override void _Ready()
     {
         _zoomTexture = GetNode<TextureRect>("Margin/VBox/ZoomTexture");
         _detailsScroll = GetNode<ScrollContainer>("Margin/VBox/DetailsScroll");
-        _detailsLabel = GetNode<Label>("Margin/VBox/DetailsScroll/CardDetailsLabel");
+        _detailsLabel = GetNode<RichTextLabel>("Margin/VBox/DetailsScroll/CardDetailsLabel");
         _commanderInfoLabel = GetNode<Label>("Margin/VBox/CommanderScroll/CommanderInfoLabel");
     }
 
@@ -37,7 +37,8 @@ public partial class CardInspectorPanel : PanelContainer
         var backInfo = card.BackFace is { } b && !card.IsTransformed
             ? $"\n\n--- Cara posterior ---\n{b.Name} {b.ManaCost}\n{b.TypeLine}\n{b.OracleText}"
             : string.Empty;
-        _detailsLabel.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}{tapHint}\n\n{card.OracleText}{backInfo}";
+        var plain = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}{tapHint}\n\n{card.OracleText}{backInfo}";
+        _detailsLabel.Text = ManaSymbolFormatter.ToBbCode(plain, ResourceLoader.Exists(ManaSymbolFormatter.ManaFontResourcePath));
         _detailsScroll.ScrollVertical = 0;
     }
 

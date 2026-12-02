@@ -43,10 +43,15 @@ public static class ScryfallCardMapper
             Keywords = GetStringArray(element, "keywords"),
             ImagePath = string.IsNullOrWhiteSpace(scryfallId) ? string.Empty : $"images/{scryfallId}.jpg",
             Layout = layout,
+            CommanderLegality = ExtractCommanderLegality(element),
             BackFace = backFace
         };
 
-        return new MatchedScryfallCard(definition, ExtractImageUrl(element, frontFace), backImageUrl);
+        return new MatchedScryfallCard(
+            definition,
+            ExtractImageUrl(element, frontFace),
+            backImageUrl,
+            ExtractTokenParts(element));
     }
 
     private static CardFaceDefinition? MapBackFace(JsonElement? backFaceElement, string scryfallId, out string? backImageUrl)
@@ -176,6 +181,28 @@ public static class ScryfallCardMapper
         }
 
         return prop.TryGetDecimal(out var value) ? value : 0m;
+    }
+
+    private static string ExtractCommanderLegality(JsonElement element)
+    {
+        if (!element.TryGetProperty("legalities", out var leg) || leg.ValueKind != JsonValueKind.Object) return "legal";
+        return GetOptionalString(leg, "commander") ?? "legal";
+    }
+
+    private static IReadOnlyList<TokenPartReference> ExtractTokenParts(JsonElement element)
+    {
+        if (!element.TryGetProperty("all_parts", out var parts) || parts.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<TokenPartReference>();
+        foreach (var part in parts.EnumerateArray())
+        {
+            if (!string.Equals(GetOptionalString(part, "component"), "token", StringComparison.OrdinalIgnoreCase)) continue;
+            var name = GetString(part, "name");
+            var uri = GetString(part, "uri");
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(uri)) continue;
+            var slug = name.Trim().ToLowerInvariant().Replace(' ', '_');
+            list.Add(new TokenPartReference(name, uri, $"images/tokens/{slug}.jpg"));
+        }
+        return list;
     }
 
     private static IReadOnlyList<string> GetStringArray(JsonElement element, string propertyName)

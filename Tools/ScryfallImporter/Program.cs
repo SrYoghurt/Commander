@@ -13,6 +13,12 @@ var pipeline = new ImportPipeline(apiClient);
 
 try
 {
+    if (!string.IsNullOrWhiteSpace(options.DeckUrl))
+    {
+        var saved = await OnlineDeckFetcher.FetchAndSaveDeckAsync(httpClient, options.DeckUrl, options.DecksDirectory);
+        Console.WriteLine($"Mazo descargado desde URL -> {saved}");
+    }
+
     var summary = await pipeline.RunAsync(options);
     PrintSummary(summary, options);
     return summary.MissingCardNames.Count > 0 ? 2 : 0;
@@ -34,8 +40,10 @@ static void PrintHelp()
     Console.WriteLine("  --decks <ruta>    Carpeta con archivos .txt (default: Data/decks)");
     Console.WriteLine("  --cache <ruta>    Carpeta de salida en caché (default: Data/cache)");
     Console.WriteLine("  --delay-ms <ms>   Pausa entre descargas de imágenes (default: 100)");
-    Console.WriteLine("  --refresh-bulk    Re-descarga oracle-cards.json aunque exista en caché");
-    Console.WriteLine("  --skip-images     Genera solo cards_pool.json sin descargar imágenes");
+    Console.WriteLine("  --refresh-bulk      Re-descarga oracle-cards.json aunque exista en caché");
+    Console.WriteLine("  --skip-images       Genera solo cards_pool.json sin descargar imágenes");
+    Console.WriteLine("  --fetch-symbology   Descarga Data/cache/symbology.json desde Scryfall");
+    Console.WriteLine("  --deck-url <url>    Descarga un mazo público de Archidekt o Moxfield a Data/decks/");
 }
 
 static void PrintSummary(ImportSummary summary, ImporterOptions options)

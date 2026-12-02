@@ -20,6 +20,7 @@ public sealed class LocalDataPaths
     public string DecksDirectory => Path.Combine(DataRoot, "decks");
     public string CacheDirectory => Path.Combine(DataRoot, "cache");
     public string CardsPoolPath => Path.Combine(CacheDirectory, "cards_pool.json");
+    public string CardScriptsPath => Path.Combine(CacheDirectory, "card_scripts.json");
 
     /// <summary>
     /// Convierte una ruta relativa de cards_pool.json en ruta absoluta dentro de Data/cache/.

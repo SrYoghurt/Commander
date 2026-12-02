@@ -17,5 +17,6 @@ public enum CounterType
     Ice,
     Fire,
     Kick,
-    Finality
+    Finality,
+    Lore
 }

@@ -15,5 +15,6 @@ public enum TriggerKind
     Landfall = 7,
     OpponentLostLife = 8,
     LandToGraveyard = 9,
-    CombatDamageToPlayer = 10
+    CombatDamageToPlayer = 10,
+    PrecombatMain = 11
 }

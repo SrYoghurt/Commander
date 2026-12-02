@@ -67,4 +67,5 @@ public sealed record PendingLibrarySearchView(
     int MaxSelect,
     bool SupportsShocklandLifePay,
     bool RequireDifferentNames,
-    IReadOnlyList<CardView> Options);
+    IReadOnlyList<CardView> Options,
+    bool IsSplitBattlefieldAndHand = false);

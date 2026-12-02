@@ -125,6 +125,18 @@ internal static class CreatureAbilityRegistry
                 Resolve: (s, i, _, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 2, e))
         ];
 
+        map["Sakura-Tribe Elder"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar: Buscar tierra básica girada", SacrificeSelf: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, "Sakura-Tribe Elder"))
+        ];
+
+        map["Burnished Hart"] =
+        [
+            new ActivatedAbilityDefinition(0, "{3}, Sacrificar: Buscar hasta 2 básicas giradas", ManaCost: "{3}", SacrificeSelf: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, entersTapped: true, null, e, "Burnished Hart"))
+        ];
+
         RegisterDiscardAndSacrificeCreatures(map);
     }
 

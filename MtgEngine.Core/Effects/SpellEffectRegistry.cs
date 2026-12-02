@@ -1,6 +1,7 @@
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
+using MtgEngine.Core.Scripting;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Effects;
@@ -12,18 +13,21 @@ public static class SpellEffectRegistry
 {
     private static readonly Dictionary<string, SpellEffectDefinition> Registry = BuildRegistry();
 
+    public static bool HasManualDefinition(string cardName) => Registry.ContainsKey(cardName);
+
     public static SpellEffectDefinition? GetDefinition(string cardName) =>
-        Registry.TryGetValue(cardName, out var def) ? def : null;
+        Registry.TryGetValue(cardName, out var def) ? def : CompiledScriptRegistry.TryGetSpellDefinition(cardName);
 
     public static TargetKind GetTargetKind(string cardName) =>
-        Registry.TryGetValue(cardName, out var def) ? def.TargetKind : TargetKind.None;
+        GetDefinition(cardName)?.TargetKind ?? TargetKind.None;
 
     public static string GetTargetPrompt(string cardName) =>
-        Registry.TryGetValue(cardName, out var def) ? def.TargetPrompt : string.Empty;
+        GetDefinition(cardName)?.TargetPrompt ?? string.Empty;
 
     public static bool TryResolve(GameState state, StackItem item, string cardName, List<GameEvent> events)
     {
-        if (!Registry.TryGetValue(cardName, out var def))
+        var def = GetDefinition(cardName);
+        if (def is null)
         {
             return false;
         }
@@ -72,8 +76,8 @@ public static class SpellEffectRegistry
         map["Kodama's Reach"] = NoTarget((s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 1, true, null, e, "Kodama's Reach"));
         map["Harrow"] = new(TargetKind.None, string.Empty, (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, false, null, e, "Harrow"),
             ExtraCastCheck: (s, p, _) => SpellCastRules.RequireControlledLands(s, p, 1), AdditionalCost: SpellAdditionalCostKind.SacrificeLand);
-        map["Roiling Regrowth"] = NoTarget((s, i, e) => DeckSpellHandlers.SacrificeLandsAndRamp(s, i.ControllerId, 1, 2, true, e));
-        map["Planar Engineering"] = NoTarget((s, i, e) => DeckSpellHandlers.SacrificeLandsAndRamp(s, i.ControllerId, 2, 4, true, e));
+        map["Roiling Regrowth"] = NoTarget((s, i, e) => DeckSpellHandlers.SacrificeLandsAndRamp(s, i.ControllerId, 1, 2, true, e, "Roiling Regrowth"));
+        map["Planar Engineering"] = NoTarget((s, i, e) => DeckSpellHandlers.SacrificeLandsAndRamp(s, i.ControllerId, 2, 4, true, e, "Planar Engineering"));
         map["Splendid Reclamation"] = NoTarget((s, i, e) => DeckSpellHandlers.ReturnAllLandsFromGraveyard(s, i.ControllerId, e));
         map["Summer Bloom"] = NoTarget((s, i, _) => s.GetPlayer(i.ControllerId).BonusLandsThisTurn += 3);
         map["Dark Ritual"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 3, e));

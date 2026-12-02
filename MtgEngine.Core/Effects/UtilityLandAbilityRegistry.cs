@@ -19,13 +19,28 @@ internal static class UtilityLandAbilityRegistry
 
     private static void RegisterFetchlands(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)
     {
+        map["Arid Mesa"] = [FetchAbility("Arid Mesa", "{T}, Pagar 1 vida, Sacrificar: Buscar Mountain/Plains", 1, ["Mountain", "Plains"])];
         map["Bloodstained Mire"] = [FetchAbility("Bloodstained Mire", "{T}, Pagar 1 vida, Sacrificar: Buscar Swamp/Mountain", 1, ["Swamp", "Mountain"])];
-        map["Polluted Delta"] = [FetchAbility("Polluted Delta", "{T}, Pagar 1 vida, Sacrificar: Buscar Island/Swamp", 1, ["Island", "Swamp"])];
-        map["Verdant Catacombs"] = [FetchAbility("Verdant Catacombs", "{T}, Pagar 1 vida, Sacrificar: Buscar Swamp/Forest", 1, ["Swamp", "Forest"])];
-        map["Wooded Foothills"] = [FetchAbility("Wooded Foothills", "{T}, Pagar 1 vida, Sacrificar: Buscar Mountain/Forest", 1, ["Mountain", "Forest"])];
         map["Flooded Strand"] = [FetchAbility("Flooded Strand", "{T}, Pagar 1 vida, Sacrificar: Buscar Plains/Island", 1, ["Plains", "Island"])];
-        map["Rocky Tar Pit"] = [FetchAbility("Rocky Tar Pit", "{T}, Sacrificar: Buscar Swamp/Mountain", 0, ["Swamp", "Mountain"])];
+        map["Marsh Flats"] = [FetchAbility("Marsh Flats", "{T}, Pagar 1 vida, Sacrificar: Buscar Plains/Swamp", 1, ["Plains", "Swamp"])];
+        map["Misty Rainforest"] = [FetchAbility("Misty Rainforest", "{T}, Pagar 1 vida, Sacrificar: Buscar Forest/Island", 1, ["Forest", "Island"])];
+        map["Polluted Delta"] = [FetchAbility("Polluted Delta", "{T}, Pagar 1 vida, Sacrificar: Buscar Island/Swamp", 1, ["Island", "Swamp"])];
+        map["Scalding Tarn"] = [FetchAbility("Scalding Tarn", "{T}, Pagar 1 vida, Sacrificar: Buscar Island/Mountain", 1, ["Island", "Mountain"])];
+        map["Verdant Catacombs"] = [FetchAbility("Verdant Catacombs", "{T}, Pagar 1 vida, Sacrificar: Buscar Swamp/Forest", 1, ["Swamp", "Forest"])];
+        map["Windswept Heath"] = [FetchAbility("Windswept Heath", "{T}, Pagar 1 vida, Sacrificar: Buscar Forest/Plains", 1, ["Forest", "Plains"])];
+        map["Wooded Foothills"] = [FetchAbility("Wooded Foothills", "{T}, Pagar 1 vida, Sacrificar: Buscar Mountain/Forest", 1, ["Mountain", "Forest"])];
+
+        map["Bad River"] = [FetchAbility("Bad River", "{T}, Sacrificar: Buscar Island/Swamp", 0, ["Island", "Swamp"])];
+        map["Flood Plain"] = [FetchAbility("Flood Plain", "{T}, Sacrificar: Buscar Plains/Island", 0, ["Plains", "Island"])];
+        map["Grasslands"] = [FetchAbility("Grasslands", "{T}, Sacrificar: Buscar Forest/Plains", 0, ["Forest", "Plains"])];
         map["Mountain Valley"] = [FetchAbility("Mountain Valley", "{T}, Sacrificar: Buscar Mountain/Forest", 0, ["Mountain", "Forest"])];
+        map["Rocky Tar Pit"] = [FetchAbility("Rocky Tar Pit", "{T}, Sacrificar: Buscar Swamp/Mountain", 0, ["Swamp", "Mountain"])];
+
+        map["Prismatic Vista"] =
+        [
+            new ActivatedAbilityDefinition(0, "{T}, Pagar 1 vida, Sacrificar: Buscar tierra básica", RequiresTap: true, SacrificeSelf: true, LifeCost: 1,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: false, null, e, "Prismatic Vista"))
+        ];
 
         map["Fabled Passage"] =
         [
@@ -39,18 +54,22 @@ internal static class UtilityLandAbilityRegistry
                     1, e))
         ];
 
-        map["Terramorphic Expanse"] =
+        map["Evolving Wilds"] = [BasicTappedFetch("Evolving Wilds")];
+        map["Terramorphic Expanse"] = [BasicTappedFetch("Terramorphic Expanse")];
+        map["Myriad Landscape"] =
         [
-            new ActivatedAbilityDefinition(
-                0, "{T}, Sacrificar: Buscar tierra básica girada", RequiresTap: true, SacrificeSelf: true,
-                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, "Terramorphic Expanse"))
+            new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar: Buscar hasta 2 básicas giradas", ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, entersTapped: true, null, e, "Myriad Landscape"))
+        ];
+        map["Krosan Verge"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar: Buscar Forest/Plains giradas", ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 2, 0, entersTapped: true, ["Forest", "Plains"], e, "Krosan Verge"))
         ];
 
         map["Escape Tunnel"] =
         [
-            new ActivatedAbilityDefinition(
-                0, "{T}, Sacrificar: Buscar tierra básica girada", RequiresTap: true, SacrificeSelf: true,
-                Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, "Escape Tunnel")),
+            BasicTappedFetch("Escape Tunnel"),
             new ActivatedAbilityDefinition(
                 1, "{T}, Sacrificar: Criatura fuerza <= 2 imbloqueable", RequiresTap: true, SacrificeSelf: true,
                 TargetKind: TargetKind.Creature, Resolve: (_, _, _, _) => { })
@@ -124,4 +143,8 @@ internal static class UtilityLandAbilityRegistry
     private static ActivatedAbilityDefinition FetchAbility(string cardName, string label, int lifeCost, string[] subtypes) =>
         new(0, label, RequiresTap: true, SacrificeSelf: true, LifeCost: lifeCost,
             Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: false, subtypes, e, cardName));
+
+    private static ActivatedAbilityDefinition BasicTappedFetch(string cardName) =>
+        new(0, "{T}, Sacrificar: Buscar tierra básica girada", RequiresTap: true, SacrificeSelf: true,
+            Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, cardName));
 }

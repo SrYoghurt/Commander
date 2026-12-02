@@ -9,8 +9,10 @@ public sealed record DeckValidationResult(
     int TotalMainAndCommanders,
     IReadOnlyList<string> MissingDefinitions,
     IReadOnlyList<string> MissingImages,
-    IReadOnlyList<string> ParseWarnings)
+    IReadOnlyList<string> ParseWarnings,
+    IReadOnlyList<string>? LegalityWarnings = null)
 {
+    public IReadOnlyList<string> CommanderLegalityWarnings => LegalityWarnings ?? [];
     /// <summary>
     /// Indica si todas las cartas del mazo existen en el catálogo y tienen su imagen en caché.
     /// </summary>

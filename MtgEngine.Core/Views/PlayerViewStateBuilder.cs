@@ -89,7 +89,8 @@ public static class PlayerViewStateBuilder
             pending.MaxSelect,
             pending.Destination == LibrarySearchDestination.BattlefieldUntapped,
             pending.RequireDifferentNames,
-            options);
+            options,
+            pending.Destination == LibrarySearchDestination.SplitBattlefieldTappedAndHand);
     }
 
     private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player, BattlefieldLayerContext layerCtx) => new()

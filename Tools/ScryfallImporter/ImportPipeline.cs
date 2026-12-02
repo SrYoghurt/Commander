@@ -54,12 +54,19 @@ public sealed class ImportPipeline
         await CardsPoolSerializer.SaveAsync(options.CardsPoolPath, definitions, cancellationToken);
 
         var (downloaded, skipped) = await DownloadMissingImagesAsync(filterResult.MatchedCards, options, cancellationToken);
+        var (tokenDl, tokenSk) = await DownloadMissingTokenImagesAsync(filterResult.MatchedCards, options, cancellationToken);
+        if (options.FetchSymbology)
+        {
+            await _apiClient.DownloadSymbologyAsync(options.SymbologyPath, cancellationToken);
+            _output.WriteLine($"Catálogo de símbolos guardado en: {options.SymbologyPath}");
+        }
+
         return new ImportSummary(
             deckCount,
             uniqueNames.Count,
             definitions.Length,
-            downloaded,
-            skipped,
+            downloaded + tokenDl,
+            skipped + tokenSk,
             filterResult.MissingCardNames,
             warnings);
     }
@@ -133,6 +140,32 @@ public sealed class ImportPipeline
                 downloaded += bdl;
                 skipped += bsk;
             }
+        }
+
+        return (downloaded, skipped);
+    }
+
+    private async Task<(int Downloaded, int Skipped)> DownloadMissingTokenImagesAsync(
+        IReadOnlyList<MatchedScryfallCard> cards,
+        ImporterOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (options.SkipImages) return (0, 0);
+        var seenTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var downloaded = 0;
+        var skipped = 0;
+
+        foreach (var token in cards.SelectMany(c => c.TokenParts ?? []))
+        {
+            if (!seenTokens.Add(token.RelativeImagePath)) continue;
+            var targetPath = Path.Combine(options.CacheDirectory, token.RelativeImagePath);
+            if (File.Exists(targetPath)) { skipped++; continue; }
+
+            var imageUrl = await _apiClient.FetchCardImageUrlAsync(token.ScryfallUri, cancellationToken);
+            if (string.IsNullOrWhiteSpace(imageUrl)) continue;
+            await _apiClient.DownloadImageAsync(imageUrl, targetPath, cancellationToken);
+            downloaded++;
+            if (options.DownloadDelayMs > 0) await Task.Delay(options.DownloadDelayMs, cancellationToken);
         }
 
         return (downloaded, skipped);

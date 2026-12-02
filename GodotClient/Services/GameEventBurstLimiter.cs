@@ -81,7 +81,9 @@ public static class GameEventBurstLimiter
         PermanentTransformedEvent pt => $"Transformado: {pt.NewName}",
         ManaUndoneEvent mu => $"J{mu.PlayerId + 1} deshizo agregar maná",
         LibrarySearchRequestedEvent ls => $"J{ls.PlayerId + 1} busca en biblioteca ({ls.SourceName})",
-        LibrarySearchResolvedEvent lr => $"J{lr.PlayerId + 1} eligió {lr.SelectedCount} carta(s) y barajó",
+        LibrarySearchResolvedEvent lr => lr.SelectedCount == 0
+            ? $"J{lr.PlayerId + 1} finalizó búsqueda sin seleccionar cartas y barajó"
+            : $"J{lr.PlayerId + 1} eligió {lr.SelectedCount} carta(s) y barajó",
         _ => ev.GetType().Name
     };
 }

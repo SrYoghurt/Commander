@@ -18,6 +18,25 @@ internal static class LandTriggerRegistry
         map["Cabaretti Courtyard"] = [SncFetchTrigger("cabaretti_etb", "Cabaretti Courtyard", ["Mountain", "Forest", "Plains"])];
         map["Maestros Theater"] = [SncFetchTrigger("maestros_etb", "Maestros Theater", ["Island", "Swamp", "Mountain"])];
         map["Riveteers Overlook"] = [SncFetchTrigger("riveteers_etb", "Riveteers Overlook", ["Swamp", "Mountain", "Forest"])];
+        map["Brokers Hideout"] = [SncFetchTrigger("brokers_etb", "Brokers Hideout", ["Forest", "Plains", "Island"])];
+        map["Obscura Storefront"] = [SncFetchTrigger("obscura_etb", "Obscura Storefront", ["Plains", "Island", "Swamp"])];
+
+        map["Horizon Explorer"] =
+        [
+            new TriggerDefinition("horizon_explorer_atk", TriggerKind.Attacks, "Ataque: Crear token Lander",
+                (s, self, ev) => ev is AttackersDeclaredEvent && s.Players[s.ActivePlayerIndex].PlayerId == self.ControllerId,
+                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Lander", 0, 0, e, "Artifact Token — Lander"))
+        ];
+
+        map["Binding the Old Gods"] =
+        [
+            new TriggerDefinition("binding_saga_i", TriggerKind.EntersBattlefield, "Cap. I: Destruir no-tierra rival",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+                ResolveBindingChapterOne),
+            new TriggerDefinition("binding_saga_step", TriggerKind.PrecombatMain, "Saga: Avanzar capítulo (II: Buscar Forest / III: Deathtouch)",
+                (s, self, ev) => ev is PhaseChangedEvent { Step: TurnStep.Main1 } && s.Players[s.ActivePlayerIndex].PlayerId == self.ControllerId,
+                ResolveBindingNextChapter)
+        ];
 
         map["Bloodfell Caves"] =
         [
@@ -56,15 +75,48 @@ internal static class LandTriggerRegistry
 
         map["Imperial Recruiter"] =
         [
-            new TriggerDefinition("imperial_recruiter_etb", TriggerKind.EntersBattlefield, "ETB: Buscar criatura fuerza <= 2",
+            EtbSearch("imperial_recruiter_etb", "Imperial Recruiter", "ETB: Buscar criatura fuerza <= 2",
+                "Elige hasta 1 criatura con fuerza <= 2 (va a tu mano)", LibrarySearchFilterKind.CreatureMaxPower, LibrarySearchDestination.Hand, maxNumericValue: 2)
+        ];
+        map["Recruiter of the Guard"] =
+        [
+            EtbSearch("recruiter_guard_etb", "Recruiter of the Guard", "ETB: Buscar criatura resistencia <= 2",
+                "Elige hasta 1 criatura con resistencia <= 2 (va a tu mano)", LibrarySearchFilterKind.CreatureMaxToughness, LibrarySearchDestination.Hand, maxNumericValue: 2)
+        ];
+        map["Spellseeker"] =
+        [
+            EtbSearch("spellseeker_etb", "Spellseeker", "ETB: Buscar instant/conjuro MV <= 2",
+                "Elige hasta 1 Instantáneo o Conjuro con MV <= 2 (va a tu mano)", LibrarySearchFilterKind.InstantOrSorceryMaxManaValue, LibrarySearchDestination.Hand, maxNumericValue: 2)
+        ];
+        map["Trinket Mage"] =
+        [
+            EtbSearch("trinket_mage_etb", "Trinket Mage", "ETB: Buscar artefacto MV <= 1",
+                "Elige hasta 1 Artefacto con MV <= 1 (va a tu mano)", LibrarySearchFilterKind.ArtifactMaxManaValue, LibrarySearchDestination.Hand, maxNumericValue: 1)
+        ];
+        map["Tribute Mage"] =
+        [
+            EtbSearch("tribute_mage_etb", "Tribute Mage", "ETB: Buscar artefacto MV = 2",
+                "Elige hasta 1 Artefacto con MV exacto 2 (va a tu mano)", LibrarySearchFilterKind.ArtifactExactManaValue, LibrarySearchDestination.Hand, maxNumericValue: 2)
+        ];
+        map["Trophy Mage"] =
+        [
+            EtbSearch("trophy_mage_etb", "Trophy Mage", "ETB: Buscar artefacto MV = 3",
+                "Elige hasta 1 Artefacto con MV exacto 3 (va a tu mano)", LibrarySearchFilterKind.ArtifactExactManaValue, LibrarySearchDestination.Hand, maxNumericValue: 3)
+        ];
+        map["Wood Elves"] =
+        [
+            new TriggerDefinition("wood_elves_etb", TriggerKind.EntersBattlefield, "ETB: Buscar Forest al campo",
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-                (s, i, e) => LibrarySearchManager.QueueSearch(
-                    s, i.ControllerId, "Imperial Recruiter",
-                    "Elige hasta 1 criatura con fuerza <= 2 (va a tu mano)",
-                    LibrarySearchFilterKind.CreatureMaxPower, LibrarySearchDestination.Hand, 1, e,
-                    maxNumericValue: 2))
+                (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: false, ["Forest"], e, "Wood Elves"))
         ];
     }
+
+    private static TriggerDefinition EtbSearch(
+        string key, string cardName, string label, string prompt,
+        LibrarySearchFilterKind filterKind, LibrarySearchDestination dest, int maxNumericValue = 0) =>
+        new(key, TriggerKind.EntersBattlefield, label,
+            (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+            (s, i, e) => LibrarySearchManager.QueueSearch(s, i.ControllerId, cardName, prompt, filterKind, dest, 1, e, maxNumericValue: maxNumericValue));
 
     private static Func<GameState, CardInstance, GameEvent, bool> IsOwnOtherSubtypeLandEntered(string subtype, int minOthers) =>
         (s, self, ev) =>
@@ -80,6 +132,48 @@ internal static class LandTriggerRegistry
                 && CardCharacteristicEvaluator.GetEffectiveSubtypes(s, s.GetCard(id)).Any(st => st.Equals(subtype, StringComparison.OrdinalIgnoreCase)));
             return otherCount >= minOthers;
         };
+
+    private static void ResolveBindingChapterOne(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (state.Cards.TryGetValue(item.SourceInstanceId, out var saga) && saga.CurrentZone == Zone.Battlefield)
+            saga.Counters[CounterType.Lore] = 1;
+
+        var targetId = state.Battlefield.FirstOrDefault(id =>
+        {
+            var c = state.GetCard(id);
+            return c.ControllerId != item.ControllerId && !CardFaceHelper.IsLand(c)
+                && !CardCharacteristicEvaluator.HasKeyword(state, c, "Hexproof")
+                && !CardCharacteristicEvaluator.HasKeyword(state, c, "Shroud")
+                && !CardCharacteristicEvaluator.HasKeyword(state, c, "Indestructible");
+        });
+        if (targetId != 0)
+        {
+            state.MoveCardZone(targetId, Zone.Graveyard);
+            events.Add(new ZoneChangedEvent(targetId, Zone.Battlefield, Zone.Graveyard));
+        }
+    }
+
+    private static void ResolveBindingNextChapter(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (!state.Cards.TryGetValue(item.SourceInstanceId, out var saga) || saga.CurrentZone != Zone.Battlefield) return;
+        var nextLore = saga.Counters.GetValueOrDefault(CounterType.Lore, 1) + 1;
+        saga.Counters[CounterType.Lore] = nextLore;
+
+        if (nextLore == 2)
+        {
+            ResourceEffectHandlers.RampLands(state, item.ControllerId, 1, 0, entersTapped: true, ["Forest"], events, "Binding the Old Gods");
+            return;
+        }
+
+        if (nextLore < 3) return;
+        foreach (var id in state.Battlefield)
+        {
+            var c = state.GetCard(id);
+            if (c.ControllerId == item.ControllerId && CardCharacteristicEvaluator.IsCreature(state, c))
+                c.UntilEndOfTurnKeywords.Add("Deathtouch");
+        }
+        PermanentLifecycleHelper.SacrificePermanent(state, saga.InstanceId, events);
+    }
 
     private static void ResolveBojukaBogEtb(GameState state, StackItem item, List<GameEvent> events)
     {

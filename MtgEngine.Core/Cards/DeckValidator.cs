@@ -40,6 +40,7 @@ public sealed class DeckValidator
         ValidateUniqueCardAssets(deck, missingDefinitions, missingImages);
 
         var totalCards = deck.Commanders.Sum(e => e.Quantity) + deck.Mainboard.Sum(e => e.Quantity);
+        var legalityWarnings = CommanderLegalityRules.ValidateDeckLegality(deck, _catalog);
 
         return new DeckValidationResult(
             deck.SourceName,
@@ -47,7 +48,8 @@ public sealed class DeckValidator
             totalCards,
             missingDefinitions,
             missingImages,
-            deck.Warnings);
+            deck.Warnings,
+            legalityWarnings);
     }
 
     private List<CardDefinition> ResolveCommanders(DeckList deck)

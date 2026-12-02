@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Scripting;
 
 namespace GodotClient.Services;
 
@@ -46,6 +47,8 @@ public sealed class DeckCatalogService
     {
         var cards = await CardsPoolSerializer.LoadAsync(_paths.CardsPoolPath);
         _catalog = new CardCatalog(cards);
+        var scripts = await CardScriptsSerializer.LoadAsync(_paths.CardScriptsPath);
+        if (scripts.Count > 0) CompiledScriptRegistry.Load(scripts);
         return _catalog.Count;
     }
 

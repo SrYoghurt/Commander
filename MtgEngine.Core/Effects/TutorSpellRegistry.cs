@@ -15,6 +15,7 @@ internal static class TutorSpellRegistry
         RegisterGenericTutors(map);
         RegisterFilteredTutors(map);
         RegisterLandTutors(map);
+        StapleTutorRegistry.Register(map);
     }
 
     private static void RegisterGenericTutors(Dictionary<string, SpellEffectDefinition> map)
@@ -64,6 +65,23 @@ internal static class TutorSpellRegistry
                 new("Jugador objetivo roba 3 cartas y pierde 3 vidas", TargetKind.Player, "Elige jugador objetivo",
                     (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.TargetIds[0], 3, 3, e))
             ]);
+
+        map["Scheming Symmetry"] = new(
+            TargetKind.Player, "Elige el otro jugador para Scheming Symmetry",
+            (s, i, e) =>
+            {
+                LibrarySearchManager.QueueSearch(
+                    s, i.ControllerId, "Scheming Symmetry",
+                    "Elige 1 carta de tu mazo (baraja y va al tope)",
+                    LibrarySearchFilterKind.AnyCard, LibrarySearchDestination.TopOfLibrary, 1, e);
+                if (i.TargetIds.Count > 0 && i.TargetIds[0] != i.ControllerId)
+                {
+                    LibrarySearchManager.QueueSearch(
+                        s, i.TargetIds[0], "Scheming Symmetry",
+                        "Elige 1 carta de tu mazo (baraja y va al tope)",
+                        LibrarySearchFilterKind.AnyCard, LibrarySearchDestination.TopOfLibrary, 1, e);
+                }
+            });
     }
 
     private static void RegisterFilteredTutors(Dictionary<string, SpellEffectDefinition> map)

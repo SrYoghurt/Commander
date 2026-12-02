@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -48,17 +49,11 @@ internal static class CombatDamageTriggerRegistry
         [
             new TriggerDefinition("weatherlight_dmg", TriggerKind.CombatDamageToPlayer, "Daño de combate: Buscar histórica en top 5",
                 IsOwnCombatDamageEvent,
-                (s, i, e) =>
-                {
-                    var player = s.GetPlayer(i.ControllerId);
-                    var hit = player.Library.TakeLast(5).Reverse().FirstOrDefault(id =>
-                    {
-                        var def = s.GetCard(id).Definition;
-                        return CardTypeHelper.HasType(def, "Artifact") || CardTypeHelper.IsLegendary(def) || def.Subtypes.Any(st => st.Equals("Saga", StringComparison.OrdinalIgnoreCase));
-                    });
-                    if (hit != 0) { s.MoveCardZone(hit, Zone.Hand); e.Add(new ZoneChangedEvent(hit, Zone.Library, Zone.Hand)); }
-                    ResourceEffectHandlers.ShuffleList(player.Library);
-                })
+                (s, i, e) => LibrarySearchManager.QueueSearch(
+                    s, i.ControllerId, "Weatherlight",
+                    "Elige hasta 1 carta histórica (Artefacto, Legendaria o Saga) del top 5 (va a tu mano)",
+                    LibrarySearchFilterKind.HistoricInTopN, LibrarySearchDestination.Hand, 1, e,
+                    maxNumericValue: 5))
         ];
 
         map["N'Yami-Class Mother Ship"] =

@@ -22,5 +22,6 @@ public sealed record CardDefinition
     public IReadOnlyList<string> Keywords { get; init; } = [];
     public string ImagePath { get; init; } = string.Empty;
     public string Layout { get; init; } = "normal";
+    public string CommanderLegality { get; init; } = "legal";
     public CardFaceDefinition? BackFace { get; init; }
 }

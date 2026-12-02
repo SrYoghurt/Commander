@@ -11,7 +11,8 @@ namespace MtgEngine.Core.Effects;
 public static class DeckSpellHandlers
 {
     public static void SacrificeLandsAndRamp(
-        GameState state, int controllerId, int sacCount, int searchCount, bool entersTapped, List<GameEvent> events)
+        GameState state, int controllerId, int sacCount, int searchCount, bool entersTapped, List<GameEvent> events,
+        string sourceName = "Búsqueda de tierras")
     {
         for (var i = 0; i < sacCount; i++)
         {
@@ -20,7 +21,7 @@ public static class DeckSpellHandlers
             if (landId == 0) break;
             PermanentLifecycleHelper.SacrificePermanent(state, landId, events);
         }
-        ResourceEffectHandlers.RampLands(state, controllerId, searchCount, 0, entersTapped, null, events);
+        ResourceEffectHandlers.RampLands(state, controllerId, searchCount, 0, entersTapped, null, events, sourceName);
     }
 
     public static void ReturnAllLandsFromGraveyard(GameState state, int controllerId, List<GameEvent> events)

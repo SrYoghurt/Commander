@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -53,21 +54,11 @@ internal static class DeckInteractionSpellRegistry
             }
         });
 
-        map["Through the Forest Gate"] = NoTarget((s, i, e) =>
-        {
-            var player = s.GetPlayer(i.ControllerId);
-            foreach (var cardId in player.Library.TakeLast(20).Where(id => CardTypeHelper.IsLand(s.GetCard(id).Definition)).ToArray())
-            {
-                var c = s.GetCard(cardId);
-                s.MoveCardZone(cardId, Zone.Battlefield);
-                c.ControllerId = player.PlayerId;
-                c.IsTapped = true;
-                e.Add(new ZoneChangedEvent(cardId, Zone.Library, Zone.Battlefield));
-                e.Add(new PermanentEnteredBattlefieldEvent(cardId, c.Definition.Name, c.ControllerId, true));
-            }
-            ResourceEffectHandlers.ShuffleList(player.Library);
-            ResourceEffectHandlers.AdjustLife(player, 8, e);
-        });
+        map["Through the Forest Gate"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
+            s, i.ControllerId, "Through the Forest Gate",
+            "Elige cualquier cantidad de tierras del top 20 (entran giradas; ganas 8 vidas)",
+            LibrarySearchFilterKind.LandsInTopN, LibrarySearchDestination.BattlefieldTapped, 20, e,
+            maxNumericValue: 20, postResolveLifeDelta: 8));
 
         var malakir = new SpellEffectDefinition(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) =>
         {

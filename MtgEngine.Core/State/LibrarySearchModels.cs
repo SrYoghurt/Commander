@@ -11,11 +11,22 @@ public enum LibrarySearchFilterKind
     LandWithSubtypes,
     AnyLand,
     InstantOrSorcery,
+    InstantOrSorceryMaxManaValue,
     BlueInstant,
+    Sorcery,
+    Artifact,
+    Enchantment,
     ArtifactOrEnchantment,
     ArtifactMaxManaValue,
+    ArtifactExactManaValue,
+    Creature,
     CreatureMaxPower,
-    CreatureMaxManaValue
+    CreatureMaxToughness,
+    CreatureMaxManaValue,
+    GreenCreatureMaxManaValue,
+    CardWithSubtype,
+    LandsInTopN,
+    HistoricInTopN
 }
 
 /// <summary>
@@ -28,11 +39,14 @@ public enum LibrarySearchDestination
     BattlefieldUntapped,
     BattlefieldTappedThenUntapIfFourLands,
     TopOfLibrary,
-    SplitBattlefieldTappedAndHand
+    SplitBattlefieldTappedAndHand,
+    Graveyard,
+    Exile
 }
 
 /// <summary>
-/// Solicitud pendiente de búsqueda interactiva en la biblioteca de un jugador (CQS / Host-autoritativo).
+/// Solicitud pendiente de búsqueda interactiva en biblioteca (CQS / Host-autoritativo).
+/// PlayerId es quien elige en el prompt; LibraryOwnerId es el dueño de la biblioteca (difieren con Opposition Agent).
 /// </summary>
 public sealed record PendingLibrarySearch(
     int SearchId,
@@ -49,4 +63,8 @@ public sealed record PendingLibrarySearch(
     bool ShuffleAfter,
     int PostResolveLifeDelta,
     int PostResolveBonusBlackMana,
-    IReadOnlyList<int> EligibleCardInstanceIds);
+    IReadOnlyList<int> EligibleCardInstanceIds,
+    int LibraryOwnerId = -1)
+{
+    public int EffectiveLibraryOwnerId => LibraryOwnerId >= 0 ? LibraryOwnerId : PlayerId;
+}

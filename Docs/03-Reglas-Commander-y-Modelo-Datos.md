@@ -16,7 +16,7 @@ Representa la carta impresa (inmutable y compartida):
 - `BasePower`, `BaseToughness`, `BaseLoyalty`
 - `ColorIdentity` (para validación de mazos Commander)
 - `OracleText`, `Keywords` (`Flying`, `Trample`, etc.)
-- `ImagePath` (ruta local en `Data/cache/`), `Layout` y `BackFace` (`CardFaceDefinition?` para cartas de doble cara)
+- `ImagePath` (ruta local en `Data/cache/`), `Layout`, `CommanderLegality` (`legal`/`banned`/`not_legal`) y `BackFace` (`CardFaceDefinition?` para cartas de doble cara)
 
 ### 1.2 `CardInstance` (Carta viva dentro de una partida)
 Cada una de las 400 cartas en la mesa (4 mazos × 100):
@@ -104,10 +104,14 @@ No programes cartas sueltas sin estructura. Agrupa efectos reutilizables en scri
 
 ---
 
-## 4. Pipeline de Datos con Scryfall
+## 4. Pipeline de Datos con Scryfall, Forge Scripts y URLs de Mazos
 
-Para trabajar rápido y sin saturar la API:
-1. Descarga una sola vez el archivo **`Oracle Cards`** desde `https://scryfall.com/docs/api/bulk-data` (contiene 1 entrada JSON por carta única de Magic).
-2. Un script en `Tools/` lee todos los `.txt` de `Data/decks/`, extrae los nombres únicos de cartas y filtra ese JSON gigante dejando un único archivo ligero `Data/cache/cards_pool.json` (~500 cartas).
-3. El mismo script descarga la imagen de cada carta en `Data/cache/images/<scryfall_id>.jpg` respetando un retardo de ~100ms entre descargas.
-4. Godot lee exclusivamente desde `Data/cache/`, permitiendo jugar incluso **sin conexión a internet** si están en LAN.
+Para trabajar rápido y sin saturar la API ni programar cartas simples a mano:
+1. **Importación de mazos (`Tools/ScryfallImporter`):**
+   - Lee todos los `.txt` de `Data/decks/` (o importa directamente mazos públicos desde **Archidekt / Moxfield** mediante `--deck-url <url>` con `OnlineDeckFetcher`).
+   - Descarga `Oracle Cards` desde `https://scryfall.com/docs/api/bulk-data`, filtra `Data/cache/cards_pool.json` (incluyendo `legalities.commander` y `all_parts`), descarga las imágenes de cartas + arte oficial de **tokens** (`Data/cache/images/tokens/<slug>.jpg`) y opcionalmente `/symbology` (`--fetch-symbology`).
+2. **Validación oficial Commander (`CommanderLegalityRules`):**
+   - Evalúa comandante legal, parejas *Partner* / *Partner with* / *Choose a Background* / *Friends forever* / *Doctor's companion*, identidad de color, singleton y banlist (Scryfall + banlist JSON estilo MTGJSON).
+3. **Scripting declarativo desde Forge (`Tools/ForgeScriptImporter` + `MtgEngine.Core/Scripting/`):**
+   - Traduce scripts `.txt` de `Card-Forge/forge` (`SP$`, `AB$`, `T:Mode$`, `SVar:DB$` y `tokenscripts/`) a `Data/cache/card_scripts.json`, ejecutados como respaldo no invasivo detrás de los registros manuales en C#.
+4. Godot lee exclusivamente desde `Data/cache/` y `GodotClient/Assets/` (incluyendo **Mana Font** y shaders locales), permitiendo jugar incluso **sin conexión a internet** si están en LAN.

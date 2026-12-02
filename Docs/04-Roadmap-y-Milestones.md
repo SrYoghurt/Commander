@@ -79,7 +79,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 - [ ] Agrupamiento visual de tierras básicas idénticas y pilas limpias de tokens (`x4`).
 
 ### 5.3 Shaders, Partículas y Sonido
-- [ ] Shader de borde luminoso para cartas jugables con prioridad activa.
-- [ ] Shader *foil* / holográfico para comandantes.
+- [x] Shader de borde luminoso para cartas jugables con prioridad activa *(base 2D `PlayableGlow.gdshader` conectada a `CanAffordWithAutoTap` en `CardTileView`)*.
+- [x] Shader *foil* / holográfico para comandantes *(base 2D `CommanderFoil.gdshader` conectada en `CardTileView`, más `CardDissolve.gdshader` listo para destrucción/exilio)*.
 - [ ] `GPUParticles3D` conectados a `GameEvent` (proyectiles de daño, disolución al destruir/exiliar, invocación del comandante).
-- [ ] Banco de efectos de sonido cortos (`AudioStreamPlayer`: robar, barajar, girar, golpe de combate, counterspell, cambio de turno).
+- [ ] Banco de efectos de sonido cortos (`AudioStreamPlayer`: robar, barajar, girar, golpe de combate, counterspell, cambio de turno) *(servicio `GameAudioCuePlayer` con control de ráfagas ya conectado a `TableView`; pendiente añadir archivos `.wav`/`.ogg` CC0 en `GodotClient/Assets/Audio/`)*.

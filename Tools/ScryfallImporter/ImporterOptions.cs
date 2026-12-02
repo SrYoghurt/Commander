@@ -9,11 +9,14 @@ public sealed record ImporterOptions(
     int DownloadDelayMs = 100,
     bool ForceRefreshBulk = false,
     bool SkipImages = false,
-    bool ShowHelp = false)
+    bool ShowHelp = false,
+    bool FetchSymbology = false,
+    string? DeckUrl = null)
 {
     public string BulkDataPath => Path.Combine(CacheDirectory, "oracle-cards.json");
     public string CardsPoolPath => Path.Combine(CacheDirectory, "cards_pool.json");
     public string ImagesDirectory => Path.Combine(CacheDirectory, "images");
+    public string SymbologyPath => Path.Combine(CacheDirectory, "symbology.json");
 
     /// <summary>
     /// Construye las opciones a partir de argumentos de línea de comandos.
@@ -27,13 +30,15 @@ public sealed record ImporterOptions(
         var refreshBulk = false;
         var skipImages = false;
         var showHelp = false;
+        var fetchSymbology = false;
+        string? deckUrl = null;
 
         for (var i = 0; i < args.Length; i++)
         {
-            ApplyArgument(args, ref i, ref decksDir, ref cacheDir, ref delayMs, ref refreshBulk, ref skipImages, ref showHelp);
+            ApplyArgument(args, ref i, ref decksDir, ref cacheDir, ref delayMs, ref refreshBulk, ref skipImages, ref showHelp, ref fetchSymbology, ref deckUrl);
         }
 
-        return new ImporterOptions(decksDir, cacheDir, delayMs, refreshBulk, skipImages, showHelp);
+        return new ImporterOptions(decksDir, cacheDir, delayMs, refreshBulk, skipImages, showHelp, fetchSymbology, deckUrl);
     }
 
     private static void ApplyArgument(
@@ -44,7 +49,9 @@ public sealed record ImporterOptions(
         ref int delayMs,
         ref bool refreshBulk,
         ref bool skipImages,
-        ref bool showHelp)
+        ref bool showHelp,
+        ref bool fetchSymbology,
+        ref string? deckUrl)
     {
         switch (args[index])
         {
@@ -63,6 +70,12 @@ public sealed record ImporterOptions(
                 break;
             case "--skip-images":
                 skipImages = true;
+                break;
+            case "--fetch-symbology":
+                fetchSymbology = true;
+                break;
+            case "--deck-url" when index + 1 < args.Length:
+                deckUrl = args[++index];
                 break;
             case "-h":
             case "--help":

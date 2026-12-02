@@ -11,6 +11,11 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class CardTileView : Control
 {
+    private static readonly Shader? PlayableGlowShader = ResourceLoader.Exists("res://Shaders/PlayableGlow.gdshader")
+        ? GD.Load<Shader>("res://Shaders/PlayableGlow.gdshader") : null;
+    private static readonly Shader? CommanderFoilShader = ResourceLoader.Exists("res://Shaders/CommanderFoil.gdshader")
+        ? GD.Load<Shader>("res://Shaders/CommanderFoil.gdshader") : null;
+
     private PanelContainer _visualRoot = null!;
     private TextureRect _artTexture = null!;
     private Label _nameLabel = null!;
@@ -48,8 +53,17 @@ public partial class CardTileView : Control
 
         var tint = card.IsTapped ? new Color(0.68f, 0.70f, 0.76f) : Colors.White;
         var targetModulate = isSelected ? new Color(1.0f, 0.85f, 0.35f) : tint;
+        ApplyCardShader(card);
         ApplyTapVisual(card.InstanceId, card.IsTapped, targetModulate);
         TooltipText = $"{card.Name} {card.ManaCost}\n{card.TypeLine}\n{card.OracleText}";
+    }
+
+    private void ApplyCardShader(CardView card)
+    {
+        var shader = card.CanAffordWithAutoTap && card.CurrentZone is MtgEngine.Core.State.Zone.Hand or MtgEngine.Core.State.Zone.Command
+            ? PlayableGlowShader
+            : card.IsCommander ? CommanderFoilShader : null;
+        _artTexture.Material = shader is null ? null : new ShaderMaterial { Shader = shader };
     }
 
     private void ApplyTapVisual(int instanceId, bool isTapped, Color targetModulate)

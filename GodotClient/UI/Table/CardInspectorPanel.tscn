@@ -35,11 +35,13 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="CardDetailsLabel" type="Label" parent="Margin/VBox/DetailsScroll"]
+[node name="CardDetailsLabel" type="RichTextLabel" parent="Margin/VBox/DetailsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+theme_override_font_sizes/normal_font_size = 12
 text = "Pasa el mouse sobre una carta."
 
 [node name="HSeparator" type="HSeparator" parent="Margin/VBox"]

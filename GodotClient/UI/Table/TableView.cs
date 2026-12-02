@@ -15,6 +15,7 @@ namespace GodotClient.UI.Table;
 public partial class TableView : Control
 {
     private readonly TableInteractionController _interaction = new();
+    private readonly GameAudioCuePlayer _audio = new() { Name = "GameAudioCuePlayer" };
     private MatchRpcChannel? _channel;
     private DeckCatalogService _catalog = null!;
     private PlayerViewState? _state;
@@ -37,7 +38,7 @@ public partial class TableView : Control
 
     public event System.Action? ExitMatchRequested;
 
-    public override void _Ready() { _catalog = new DeckCatalogService(new LocalDataPaths()); BindNodes(); BindEvents(true); }
+    public override void _Ready() { _catalog = new DeckCatalogService(new LocalDataPaths()); AddChild(_audio); BindNodes(); BindEvents(true); }
 
     public override void _ExitTree() => BindEvents(false);
 
@@ -63,6 +64,7 @@ public partial class TableView : Control
         _librarySearchDialog.SyncState(state, _catalog);
         _inspector.UpdateCommanderSummary(state);
         _sidebar.UpdateState(state, events);
+        _audio.PlayForEvents(events);
     }
 
     public void AppendSystemMessage(string message) => _sidebar.AppendWarning(message);

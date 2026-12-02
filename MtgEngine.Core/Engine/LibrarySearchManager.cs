@@ -8,60 +8,46 @@ using MtgEngine.Core.State;
 namespace MtgEngine.Core.Engine;
 
 /// <summary>
-/// Gestiona búsquedas interactivas en biblioteca (tutores y ramp) respetando CR 701.19 y reglas de entrada de tierras.
+/// Gestiona búsquedas interactivas en biblioteca (tutores y ramp) respetando CR 701.19,
+/// reglas de entrada de tierras e intercepción de Opposition Agent.
 /// </summary>
 public sealed class LibrarySearchManager
 {
     public static void QueueSearch(
-        GameState state,
-        int playerId,
-        string sourceName,
-        string promptText,
-        LibrarySearchFilterKind filterKind,
-        LibrarySearchDestination destination,
-        int maxSelect,
-        List<GameEvent> events,
-        IReadOnlyList<string>? allowedSubtypes = null,
-        int maxNumericValue = 0,
-        bool requireDifferentNames = false,
-        bool shuffleAfter = true,
-        int postResolveLifeDelta = 0,
-        int postResolveBonusBlackMana = 0,
-        bool? allowFailToFind = null)
+        GameState state, int playerId, string sourceName, string promptText,
+        LibrarySearchFilterKind filterKind, LibrarySearchDestination destination, int maxSelect,
+        List<GameEvent> events, IReadOnlyList<string>? allowedSubtypes = null, int maxNumericValue = 0,
+        bool requireDifferentNames = false, bool shuffleAfter = true,
+        int postResolveLifeDelta = 0, int postResolveBonusBlackMana = 0, bool? allowFailToFind = null)
     {
-        var player = state.GetPlayer(playerId);
-        var eligible = LibrarySearchFilterEvaluator.GetEligibleCardIds(state, player, filterKind, allowedSubtypes, maxNumericValue);
+        var libraryOwner = state.GetPlayer(playerId);
+        var eligible = LibrarySearchFilterEvaluator.GetEligibleCardIds(state, libraryOwner, filterKind, allowedSubtypes, maxNumericValue);
         if (eligible.Count == 0 || maxSelect <= 0)
         {
-            FinishEmptySearch(state, player, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana, events);
+            FinishEmptySearch(libraryOwner, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana, events);
             return;
         }
 
-        // CR 701.19b: si busca cartas con una cualidad específica puede fallar en encontrar (MinSelect=0);
-        // si busca "a card" sin restricción y hay cartas en biblioteca, debe elegir al menos 1.
-        var canFail = allowFailToFind ?? (filterKind != LibrarySearchFilterKind.AnyCard);
+        var chooserId = FindOppositionAgentController(state, playerId, filterKind) ?? playerId;
+        var isIntercepted = chooserId != playerId;
+        var effectiveDest = isIntercepted ? LibrarySearchDestination.Exile : destination;
+        var effectivePrompt = isIntercepted
+            ? $"[Opposition Agent] Elige hasta {Math.Min(maxSelect, eligible.Count)} carta(s) de la biblioteca de {libraryOwner.Name} (se exilian)"
+            : promptText;
+
+        // CR 701.19b: si busca con cualidad específica puede fallar (MinSelect=0); "a card" sin restricción exige 1.
+        var canFail = allowFailToFind ?? (filterKind != LibrarySearchFilterKind.AnyCard || isIntercepted);
         var effectiveMax = Math.Min(maxSelect, eligible.Count);
         var minSelect = canFail ? 0 : Math.Min(1, effectiveMax);
 
         var search = new PendingLibrarySearch(
-            state.AllocateSearchId(),
-            playerId,
-            sourceName,
-            promptText,
-            filterKind,
-            allowedSubtypes ?? [],
-            maxNumericValue,
-            minSelect,
-            effectiveMax,
-            destination,
-            requireDifferentNames,
-            shuffleAfter,
-            postResolveLifeDelta,
-            postResolveBonusBlackMana,
-            eligible);
+            state.AllocateSearchId(), chooserId, sourceName, effectivePrompt, filterKind,
+            allowedSubtypes ?? [], maxNumericValue, minSelect, effectiveMax, effectiveDest,
+            requireDifferentNames, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana,
+            eligible, LibraryOwnerId: playerId);
 
         state.PendingLibrarySearches.Add(search);
-        events.Add(new LibrarySearchRequestedEvent(playerId, search.SearchId, sourceName, effectiveMax));
+        events.Add(new LibrarySearchRequestedEvent(chooserId, search.SearchId, sourceName, effectiveMax));
     }
 
     public static string? Validate(GameState state, ResolveLibrarySearchAction action)
@@ -84,8 +70,8 @@ public sealed class LibrarySearchManager
                 return "Selección inválida o duplicada para esta búsqueda en biblioteca.";
 
             var card = state.GetCard(cardId);
-            if (card.CurrentZone != Zone.Library || card.OwnerId != action.PlayerId)
-                return "La carta seleccionada ya no está en tu biblioteca.";
+            if (card.CurrentZone != Zone.Library || card.OwnerId != pending.EffectiveLibraryOwnerId)
+                return "La carta seleccionada ya no está en la biblioteca objetivo.";
 
             if (pending.RequireDifferentNames && !seenNames.Add(card.Definition.Name))
                 return "Debes elegir cartas con nombres diferentes.";
@@ -95,7 +81,7 @@ public sealed class LibrarySearchManager
                 shocklandCount++;
         }
 
-        if (shocklandCount > 0 && state.GetPlayer(action.PlayerId).Life < shocklandCount * LandEntryRules.ShocklandLifeCost)
+        if (shocklandCount > 0 && state.GetPlayer(pending.EffectiveLibraryOwnerId).Life < shocklandCount * LandEntryRules.ShocklandLifeCost)
             return "Vida insuficiente para pagar 2 vidas por Shockland.";
 
         return null;
@@ -106,49 +92,59 @@ public sealed class LibrarySearchManager
         var pending = state.PendingLibrarySearches.First(s => s.SearchId == action.SearchId && s.PlayerId == action.PlayerId);
         state.PendingLibrarySearches.Remove(pending);
 
-        var player = state.GetPlayer(action.PlayerId);
+        var libraryOwner = state.GetPlayer(pending.EffectiveLibraryOwnerId);
         var selected = action.SelectedCardIds ?? [];
 
         if (pending.Destination == LibrarySearchDestination.TopOfLibrary)
         {
-            ResolveTopOfLibrary(state, player, pending, selected, events);
+            ResolveTopOfLibrary(libraryOwner, pending, selected);
         }
         else
         {
-            var enteredIds = MoveSelectedCards(state, player, pending, selected, action.PayLifeForShocklands, events);
-            if (pending.ShuffleAfter) ResourceEffectHandlers.ShuffleList(player.Library);
-            ApplyFabledPassageUntapIfEligible(state, player, pending, enteredIds, events);
+            var enteredIds = MoveSelectedCards(state, libraryOwner, pending, selected, action.PayLifeForShocklands, events);
+            if (pending.ShuffleAfter) ResourceEffectHandlers.ShuffleList(libraryOwner.Library);
+            ApplyFabledPassageUntapIfEligible(state, libraryOwner, pending, enteredIds, events);
         }
 
-        ApplyPostResolveEffects(player, pending.PostResolveLifeDelta, pending.PostResolveBonusBlackMana, events);
-        events.Add(new LibrarySearchResolvedEvent(player.PlayerId, pending.SearchId, selected.Count));
+        ApplyPostResolveEffects(libraryOwner, pending.PostResolveLifeDelta, pending.PostResolveBonusBlackMana, events);
+        events.Add(new LibrarySearchResolvedEvent(action.PlayerId, pending.SearchId, selected.Count));
+    }
+
+    private static int? FindOppositionAgentController(GameState state, int searchingPlayerId, LibrarySearchFilterKind filterKind)
+    {
+        if (LibrarySearchFilterEvaluator.IsTopNLookFilter(filterKind)) return null;
+        foreach (var id in state.Battlefield)
+        {
+            var perm = state.GetCard(id);
+            if (perm.ControllerId != searchingPlayerId
+                && !state.GetPlayer(perm.ControllerId).HasLost
+                && CardFaceHelper.GetName(perm).Equals("Opposition Agent", StringComparison.OrdinalIgnoreCase))
+            {
+                return perm.ControllerId;
+            }
+        }
+
+        return null;
     }
 
     private static void FinishEmptySearch(
-        GameState state, PlayerState player, bool shuffleAfter, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
+        PlayerState player, bool shuffleAfter, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
     {
         if (shuffleAfter) ResourceEffectHandlers.ShuffleList(player.Library);
         ApplyPostResolveEffects(player, lifeDelta, bonusBlackMana, events);
-        _ = state;
+        events.Add(new LibrarySearchResolvedEvent(player.PlayerId, 0, 0));
     }
 
-    private static void ResolveTopOfLibrary(
-        GameState state, PlayerState player, PendingLibrarySearch pending, IReadOnlyList<int> selected, List<GameEvent> events)
+    private static void ResolveTopOfLibrary(PlayerState player, PendingLibrarySearch pending, IReadOnlyList<int> selected)
     {
         foreach (var id in selected) player.Library.Remove(id);
         if (pending.ShuffleAfter) ResourceEffectHandlers.ShuffleList(player.Library);
         foreach (var id in selected) player.Library.Add(id);
-        _ = state;
-        _ = events;
     }
 
     private static List<int> MoveSelectedCards(
-        GameState state,
-        PlayerState player,
-        PendingLibrarySearch pending,
-        IReadOnlyList<int> selected,
-        bool payLifeForShocklands,
-        List<GameEvent> events)
+        GameState state, PlayerState player, PendingLibrarySearch pending,
+        IReadOnlyList<int> selected, bool payLifeForShocklands, List<GameEvent> events)
     {
         var enteredBattlefield = new List<int>();
         for (var i = 0; i < selected.Count; i++)
@@ -173,16 +169,14 @@ public sealed class LibrarySearchManager
         LibrarySearchDestination.BattlefieldTappedThenUntapIfFourLands => (Zone.Battlefield, true),
         LibrarySearchDestination.BattlefieldUntapped => (Zone.Battlefield, false),
         LibrarySearchDestination.SplitBattlefieldTappedAndHand => index == 0 ? (Zone.Battlefield, true) : (Zone.Hand, false),
+        LibrarySearchDestination.Graveyard => (Zone.Graveyard, false),
+        LibrarySearchDestination.Exile => (Zone.Exile, false),
         _ => (Zone.Hand, false)
     };
 
     private static void EnterPermanentFromLibrary(
-        GameState state,
-        PlayerState player,
-        CardInstance card,
-        bool forceTapped,
-        bool payLifeForShocklands,
-        List<GameEvent> events)
+        GameState state, PlayerState player, CardInstance card,
+        bool forceTapped, bool payLifeForShocklands, List<GameEvent> events)
     {
         card.ControllerId = player.PlayerId;
         var hasUntapOverride = LandEntryRules.HasUntapOverrideOnBattlefield(state, player.PlayerId);
@@ -222,10 +216,8 @@ public sealed class LibrarySearchManager
     private static void ApplyPostResolveEffects(PlayerState player, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
     {
         if (lifeDelta != 0) ResourceEffectHandlers.AdjustLife(player, lifeDelta, events);
-        if (bonusBlackMana > 0)
-        {
-            player.ManaPool.Add(ManaColor.Black, bonusBlackMana);
-            events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Black, bonusBlackMana));
-        }
+        if (bonusBlackMana <= 0) return;
+        player.ManaPool.Add(ManaColor.Black, bonusBlackMana);
+        events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Black, bonusBlackMana));
     }
 }

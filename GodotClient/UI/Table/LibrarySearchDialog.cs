@@ -37,22 +37,14 @@ public partial class LibrarySearchDialog : PanelContainer
     public override void _Ready()
     {
         const string vb = "Margin/VBox";
-        _titleLabel = GetNode<Label>($"{vb}/TitleLabel");
-        _promptLabel = GetNode<Label>($"{vb}/PromptLabel");
-        _filterEdit = GetNode<LineEdit>($"{vb}/FilterEdit");
-        _cardsGrid = GetNode<GridContainer>($"{vb}/CardsScroll/CardsGrid");
-        _shocklandCheck = GetNode<CheckBox>($"{vb}/ShocklandCheck");
-        _summaryLabel = GetNode<Label>($"{vb}/ButtonsRow/SelectionSummaryLabel");
-        _failToFindButton = GetNode<Button>($"{vb}/ButtonsRow/FailToFindButton");
-        _confirmButton = GetNode<Button>($"{vb}/ButtonsRow/ConfirmButton");
+        _titleLabel = GetNode<Label>($"{vb}/TitleLabel"); _promptLabel = GetNode<Label>($"{vb}/PromptLabel");
+        _filterEdit = GetNode<LineEdit>($"{vb}/FilterEdit"); _cardsGrid = GetNode<GridContainer>($"{vb}/CardsScroll/CardsGrid");
+        _shocklandCheck = GetNode<CheckBox>($"{vb}/ShocklandCheck"); _summaryLabel = GetNode<Label>($"{vb}/ButtonsRow/SelectionSummaryLabel");
+        _failToFindButton = GetNode<Button>($"{vb}/ButtonsRow/FailToFindButton"); _confirmButton = GetNode<Button>($"{vb}/ButtonsRow/ConfirmButton");
         BindEvents(true);
     }
 
-    public override void _ExitTree()
-    {
-        BindEvents(false);
-        ClearTiles();
-    }
+    public override void _ExitTree() { BindEvents(false); ClearTiles(); }
 
     public void SyncState(PlayerViewState state, DeckCatalogService catalog)
     {
@@ -114,7 +106,7 @@ public partial class LibrarySearchDialog : PanelContainer
     {
         if (_search is null) return;
         var names = _selectedIds
-            .Select(id => _search.Options.FirstOrDefault(c => c.InstanceId == id)?.Name)
+            .Select((id, idx) => FormatSelectedLabel(id, idx))
             .Where(n => !string.IsNullOrEmpty(n)).ToArray();
         _summaryLabel.Text = names.Length == 0
             ? $"Seleccionadas: 0 / {_search.MaxSelect}"
@@ -125,6 +117,13 @@ public partial class LibrarySearchDialog : PanelContainer
         if (!hasShock) _shocklandCheck.ButtonPressed = false;
         _failToFindButton.Visible = _search.MinSelect == 0;
         _confirmButton.Disabled = _selectedIds.Count < _search.MinSelect || _selectedIds.Count > _search.MaxSelect;
+    }
+
+    private string FormatSelectedLabel(int cardId, int index)
+    {
+        var name = _search?.Options.FirstOrDefault(c => c.InstanceId == cardId)?.Name ?? string.Empty;
+        if (string.IsNullOrEmpty(name) || _search?.IsSplitBattlefieldAndHand != true) return name;
+        return index == 0 ? $"{name} [Campo girada]" : $"{name} [Mano]";
     }
 
     private void ClearTiles()

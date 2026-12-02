@@ -147,7 +147,8 @@ public partial class LobbyView : Control
         var imagePath = result.Commanders.Count > 0 ? result.Commanders[0].ImagePath : string.Empty;
         _localCommanderTexture.Texture = _catalogService.LoadCardTexture(imagePath);
         var status = result.IsReady ? "OK para jugar" : "Incompleto";
-        _localValidationLabel.Text = $"Comandante:\n{cmdrNames}\n\nCartas: {result.TotalMainAndCommanders}/100\nFaltan defs: {result.MissingDefinitions.Count}\nFaltan imgs: {result.MissingImages.Count}\nEstado: {status}";
+        var legNote = result.CommanderLegalityWarnings.Count > 0 ? $"\nAvisos EDH: {result.CommanderLegalityWarnings.Count}" : string.Empty;
+        _localValidationLabel.Text = $"Comandante:\n{cmdrNames}\n\nCartas: {result.TotalMainAndCommanders}/100\nFaltan defs: {result.MissingDefinitions.Count}\nFaltan imgs: {result.MissingImages.Count}\nEstado: {status}{legNote}";
     }
 
     private void RenderSeats(IReadOnlyList<LobbyPlayerInfo> players)

@@ -102,6 +102,7 @@ public sealed class TriggerManager
         AttackersDeclaredEvent => [TriggerKind.Attacks],
         SpellPutOnStackEvent => [TriggerKind.SpellCast],
         PhaseChangedEvent { Step: TurnStep.Upkeep } => [TriggerKind.Upkeep],
+        PhaseChangedEvent { Step: TurnStep.Main1 } => [TriggerKind.PrecombatMain],
         PhaseChangedEvent { Step: TurnStep.EndStep } => [TriggerKind.EndStep],
         LifeChangedEvent lc when lc.NewLife < lc.OldLife => [TriggerKind.OpponentLostLife],
         DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } dd when state.Players.Any(p => p.PlayerId == dd.TargetId) => [TriggerKind.CombatDamageToPlayer],

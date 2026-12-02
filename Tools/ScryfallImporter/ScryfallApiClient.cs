@@ -10,6 +10,7 @@ namespace ScryfallImporter;
 public sealed class ScryfallApiClient
 {
     private const string OracleBulkMetadataUrl = "https://api.scryfall.com/bulk-data/oracle-cards";
+    private const string SymbologyUrl = "https://api.scryfall.com/symbology";
     private readonly HttpClient _httpClient;
 
     public ScryfallApiClient(HttpClient httpClient)
@@ -42,6 +43,31 @@ public sealed class ScryfallApiClient
 
         await DownloadStreamToFileAsync(imageUrl, destinationPath, cancellationToken);
     }
+
+    /// <summary>
+    /// Resuelve la URL de imagen normal de un objeto/token de Scryfall a partir de su URI de API.
+    /// </summary>
+    public async Task<string?> FetchCardImageUrlAsync(string cardApiUri, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(cardApiUri)) return null;
+        using var response = await _httpClient.GetAsync(cardApiUri, cancellationToken);
+        if (!response.IsSuccessStatusCode) return null;
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        var root = doc.RootElement;
+        if (root.TryGetProperty("image_uris", out var uris) && uris.ValueKind == JsonValueKind.Object)
+        {
+            if (uris.TryGetProperty("normal", out var n) && n.ValueKind == JsonValueKind.String) return n.GetString();
+            if (uris.TryGetProperty("large", out var l) && l.ValueKind == JsonValueKind.String) return l.GetString();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Descarga el catálogo oficial de símbolos de maná (/symbology) para uso offline en el cliente.
+    /// </summary>
+    public Task DownloadSymbologyAsync(string destinationPath, CancellationToken cancellationToken = default) =>
+        DownloadStreamToFileAsync(SymbologyUrl, destinationPath, cancellationToken);
 
     private async Task<string> FetchBulkDownloadUriAsync(CancellationToken cancellationToken)
     {
