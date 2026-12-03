@@ -11,18 +11,19 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static class DeckSpellHandlers
 {
+    /// <summary>
+    /// El jugador elige qué tierras sacrificar al resolver y, después, se abre la búsqueda de básicas.
+    /// Si no controla tierras suficientes se sacrifican las que pueda y la búsqueda ocurre igual.
+    /// </summary>
     public static void SacrificeLandsAndRamp(
         GameState state, int controllerId, int sacCount, int searchCount, bool entersTapped, List<GameEvent> events,
         string sourceName = "Búsqueda de tierras")
     {
-        for (var i = 0; i < sacCount; i++)
-        {
-            var landId = state.Battlefield.FirstOrDefault(id =>
-                state.GetCard(id).ControllerId == controllerId && CardTypeHelper.IsLand(state.GetCard(id).Definition));
-            if (landId == 0) break;
-            PermanentLifecycleHelper.SacrificePermanent(state, landId, events);
-        }
-        ResourceEffectHandlers.RampLands(state, controllerId, searchCount, 0, entersTapped, null, events, sourceName);
+        CardChoiceManager.Queue(
+            state, controllerId, sourceName, $"Elige {sacCount} tierra(s) que controles para sacrificar",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.Sacrifice, sacCount, sacCount, events,
+            CardChoiceContinuations.RampLandSearchFor(controllerId, searchCount, entersTapped));
     }
 
     public static void ReturnAllLandsFromGraveyard(GameState state, int controllerId, List<GameEvent> events)
@@ -134,16 +135,17 @@ public static class DeckSpellHandlers
         if (destroyed > 0) ResourceEffectHandlers.AddMana(state, item.ControllerId, ManaColor.Black, destroyed, events);
     }
 
+    /// <summary>
+    /// El controlador elige qué criatura suya vuelve a la mano y, justo después, se destruyen todas las criaturas.
+    /// Sin criaturas propias, simplemente se destruyen todas.
+    /// </summary>
     public static void TimeWipeEffect(GameState state, StackItem item, List<GameEvent> events)
     {
-        var ownCreatureId = state.Battlefield.FirstOrDefault(id => state.GetCard(id).ControllerId == item.ControllerId && CardFaceHelper.IsCreature(state.GetCard(id)));
-        if (ownCreatureId != 0)
-        {
-            state.MoveCardZone(ownCreatureId, Zone.Hand);
-            events.Add(new ZoneChangedEvent(ownCreatureId, Zone.Battlefield, Zone.Hand));
-        }
-
-        InteractionEffectHandlers.DestroyAllMatching(state, CardFaceHelper.IsCreature, events);
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Time Wipe", "Elige una criatura que controles para devolverla a la mano de su dueño",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Creature"]),
+            CardChoiceOperation.ReturnToHand, 1, 1, events,
+            CardChoiceContinuations.DestroyAllCreaturesFor(item.ControllerId));
     }
 
     public static void WorldsoulsRageEffect(GameState state, StackItem item, List<GameEvent> events)

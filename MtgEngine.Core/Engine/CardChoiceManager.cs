@@ -8,29 +8,32 @@ namespace MtgEngine.Core.Engine;
 /// <summary>
 /// Gestiona elecciones de cartas pendientes en zonas públicas (cementerio, mano, exilio o campo de batalla).
 /// Si la elección es forzosa (hay que elegir todas las elegibles) se aplica de inmediato, sin prompt.
+/// La continuación opcional se ejecuta tras la elección, incluso si no había cartas elegibles.
 /// </summary>
 public static class CardChoiceManager
 {
     public static void Queue(
         GameState state, int chooserId, string sourceName, string promptText,
         Zone sourceZone, CardChoiceScope scope, CardChoiceFilter filter, CardChoiceOperation operation,
-        int minSelect, int maxSelect, List<GameEvent> events)
+        int minSelect, int maxSelect, List<GameEvent> events, CardChoiceContinuation? then = null)
     {
         EnsureOperationMatchesZone(operation, sourceZone);
         var eligible = CardChoiceFilterEvaluator.GetEligibleCardIds(state, chooserId, sourceZone, scope, filter);
         var effectiveMax = Math.Min(maxSelect, eligible.Count);
         if (effectiveMax <= 0)
         {
+            CardChoiceContinuations.Run(then, state, sourceName, [], events);
             return;
         }
 
         var choice = new PendingCardChoice(
             state.AllocateChoiceId(), chooserId, sourceName, promptText, sourceZone, scope, filter, operation,
-            Math.Clamp(minSelect, 0, effectiveMax), effectiveMax, eligible);
+            Math.Clamp(minSelect, 0, effectiveMax), effectiveMax, eligible, then);
 
         if (choice.MinSelect == eligible.Count)
         {
             Apply(state, choice, eligible, events);
+            CardChoiceContinuations.Run(then, state, sourceName, eligible, events);
             return;
         }
 
@@ -64,7 +67,10 @@ public static class CardChoiceManager
         var pending = Find(state, action.ChoiceId, action.PlayerId)
             ?? throw new InvalidOperationException("Elección de cartas pendiente inexistente.");
         state.PendingCardChoices.Remove(pending);
-        Apply(state, pending, action.SelectedCardIds ?? [], events);
+
+        var selected = action.SelectedCardIds ?? [];
+        Apply(state, pending, selected, events);
+        CardChoiceContinuations.Run(pending.Then, state, pending.SourceName, selected, events);
     }
 
     private static PendingCardChoice? Find(GameState state, int choiceId, int playerId) =>

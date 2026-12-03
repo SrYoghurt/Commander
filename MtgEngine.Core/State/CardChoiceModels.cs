@@ -31,8 +31,19 @@ public sealed record CardChoiceFilter(
     decimal? MaxManaValue = null);
 
 /// <summary>
+/// Resto de un efecto que debe ejecutarse justo después de resolver una elección de cartas.
+/// Es solo datos (clave + enteros) para que los snapshots de Undo no capturen el GameState original;
+/// el comportamiento vive en CardChoiceContinuations.
+/// </summary>
+public sealed record CardChoiceContinuation(
+    string Key,
+    int ControllerId,
+    IReadOnlyList<int> Args);
+
+/// <summary>
 /// Decisión pendiente de elegir cartas de una zona (CQS / Host-autoritativo).
 /// PlayerId es quien elige; las cartas elegibles se calculan al encolar la decisión.
+/// Then, si existe, se ejecuta inmediatamente después de aplicar la operación elegida.
 /// </summary>
 public sealed record PendingCardChoice(
     int ChoiceId,
@@ -45,4 +56,5 @@ public sealed record PendingCardChoice(
     CardChoiceOperation Operation,
     int MinSelect,
     int MaxSelect,
-    IReadOnlyList<int> EligibleCardInstanceIds);
+    IReadOnlyList<int> EligibleCardInstanceIds,
+    CardChoiceContinuation? Then = null);

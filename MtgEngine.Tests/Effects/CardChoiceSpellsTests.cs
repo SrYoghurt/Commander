@@ -173,17 +173,23 @@ public sealed class CardChoiceSpellsTests
         }
     }
 
-    private static CardDefinition Def(string id, string name, string manaCost, string[] types) => new()
+    private static CardDefinition Def(string id, string name, string manaCost, string[] types)
     {
-        OracleId = id,
-        ScryfallId = id,
-        Name = name,
-        ManaCost = manaCost,
-        TypeLine = string.Join(" ", types),
-        Types = types,
-        Subtypes = [],
-        Supertypes = [],
-        Keywords = [],
-        OracleText = string.Empty
-    };
+        var isCreature = types.Contains("Creature");
+        return new CardDefinition
+        {
+            OracleId = id,
+            ScryfallId = id,
+            Name = name,
+            ManaCost = manaCost,
+            TypeLine = string.Join(" ", types),
+            Types = types,
+            Subtypes = [],
+            Supertypes = [],
+            Keywords = [],
+            OracleText = string.Empty,
+            BasePower = isCreature ? "2" : null,
+            BaseToughness = isCreature ? "2" : null
+        };
+    }
 }
