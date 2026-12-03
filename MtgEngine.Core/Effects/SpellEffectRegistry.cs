@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.Scripting;
@@ -123,8 +124,8 @@ public static class SpellEffectRegistry
             ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e);
             if (i.DiscardedNonlandCard) TriggerHandlers.DamageEachOpponent(s, i.SourceInstanceId, i.ControllerId, 2, e);
         });
-        map["Faithful Mending"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 2, 0, e));
-        map["Frantic Search"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 0, 3, e));
+        map["Faithful Mending"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 2, 0, e, "Faithful Mending"));
+        map["Frantic Search"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 0, 3, e, "Frantic Search"));
         map["Windfall"] = NoTarget((s, i, e) => DeckSpellHandlers.WindfallEffect(s, i.ControllerId, e));
         map["Circle of Power"] = NoTarget((s, i, e) =>
         {
@@ -146,15 +147,10 @@ public static class SpellEffectRegistry
         });
         map["Reanimate"] = Target(TargetKind.CreatureInGraveyard, "Elige criatura en cementerio", (s, i, e) => DeckSpellHandlers.ReanimateCreature(s, i, true, e));
         map["Unearth"] = Target(TargetKind.CreatureInGraveyard, "Elige criatura MV<=3 en tu cementerio", (s, i, e) => DeckSpellHandlers.ReanimateCreature(s, i, false, e), (s, c, t) => SpellCastRules.RequireOwnGraveyardCreatureMaxMv(s, c, t, 3));
-        map["Life from the Loam"] = NoTarget((s, i, e) =>
-        {
-            var p = s.GetPlayer(i.ControllerId);
-            foreach (var id in p.Graveyard.Where(gid => CardTypeHelper.IsLand(s.GetCard(gid).Definition)).Take(3).ToArray())
-            {
-                s.MoveCardZone(id, Zone.Hand);
-                e.Add(new ZoneChangedEvent(id, Zone.Graveyard, Zone.Hand));
-            }
-        });
+        map["Life from the Loam"] = NoTarget((s, i, e) => CardChoiceManager.Queue(
+            s, i.ControllerId, "Life from the Loam", "Elige hasta 3 tierras de tu cementerio para devolverlas a tu mano",
+            Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.ReturnToHand, 0, 3, e));
         map["Veil of Summer"] = NoTarget((s, i, e) => { ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e); foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (c.ControllerId == i.ControllerId) c.UntilEndOfTurnKeywords.Add("Hexproof"); } });
     }
 

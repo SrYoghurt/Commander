@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -56,6 +57,10 @@ public static class DeckSpellHandlers
         }
     }
 
+    /// <summary>
+    /// Roba, aplica vida y endereza tierras primero (no dependen de lo descartado) y luego el jugador elige qué descartar.
+    /// Si debe descartar toda su mano, el descarte se aplica de inmediato sin prompt.
+    /// </summary>
     public static void DrawThenDiscard(
         GameState state,
         int controllerId,
@@ -63,18 +68,18 @@ public static class DeckSpellHandlers
         int discardCount,
         int lifeGain,
         int untapLandCount,
-        List<GameEvent> events)
+        List<GameEvent> events,
+        string sourceName = "Descarte")
     {
         var player = state.GetPlayer(controllerId);
         if (lifeGain != 0) ResourceEffectHandlers.AdjustLife(player, lifeGain, events);
         ResourceEffectHandlers.DrawCards(state, controllerId, drawCount, 0, events);
-        for (var i = 0; i < discardCount && player.Hand.Count > 0; i++)
-        {
-            var cardId = player.Hand[^1];
-            state.MoveCardZone(cardId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Graveyard));
-        }
         UntapControlledLands(state, controllerId, untapLandCount, events);
+
+        CardChoiceManager.Queue(
+            state, controllerId, sourceName, $"Elige {discardCount} carta(s) de tu mano para descartar",
+            Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
+            CardChoiceOperation.Discard, discardCount, discardCount, events);
     }
 
     public static void WindfallEffect(GameState state, int controllerId, List<GameEvent> events)
