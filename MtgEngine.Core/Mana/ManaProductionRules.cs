@@ -18,6 +18,17 @@ public static partial class ManaProductionRules
         ["Forest"] = ManaColor.Green
     };
 
+    private static readonly Dictionary<string, Func<ManaColor, int>> TapLifeCostRules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Nurturing Peatland"] = choice => choice is ManaColor.Black or ManaColor.Green ? 1 : 0,
+        ["Great Hall of the Biblioplex"] = choice => choice != ManaColor.Colorless ? 1 : 0
+    };
+
+    private static readonly Dictionary<string, int> AnyChoiceTapSelfDamageRules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["City of Brass"] = 1
+    };
+
     private static readonly ManaColor[] AllManaColors =
     [
         ManaColor.White,
@@ -103,40 +114,21 @@ public static partial class ManaProductionRules
         return [(choice, single)];
     }
 
-    public static int GetTapLifeCost(CardDefinition definition, ManaColor choice)
-    {
-        if (string.IsNullOrWhiteSpace(definition.OracleText)) return 0;
-        if (definition.Name.Equals("Nurturing Peatland", StringComparison.OrdinalIgnoreCase))
-            return choice is ManaColor.Black or ManaColor.Green ? 1 : 0;
-        if (definition.Name.Equals("Great Hall of the Biblioplex", StringComparison.OrdinalIgnoreCase))
-            return choice != ManaColor.Colorless ? 1 : 0;
-        return 0;
-    }
+    public static int GetTapLifeCost(CardDefinition definition, ManaColor choice) =>
+        !string.IsNullOrWhiteSpace(definition.OracleText) && TapLifeCostRules.TryGetValue(definition.Name, out var rule)
+            ? rule(choice)
+            : 0;
 
     public static int GetTapSelfDamage(CardDefinition definition, ManaColor choice)
     {
-        if (string.IsNullOrWhiteSpace(definition.OracleText))
-        {
-            return 0;
-        }
+        if (string.IsNullOrWhiteSpace(definition.OracleText)) return 0;
+        if (definition.OracleText.Contains("This land deals 2 damage to you.", StringComparison.OrdinalIgnoreCase)) return 2;
+        if (AnyChoiceTapSelfDamageRules.TryGetValue(definition.Name, out var fixedDamage)) return fixedDamage;
 
-        if (definition.OracleText.Contains("This land deals 2 damage to you.", StringComparison.OrdinalIgnoreCase))
-        {
-            return 2;
-        }
-
-        if (definition.Name.Equals("City of Brass", StringComparison.OrdinalIgnoreCase))
-        {
-            return 1;
-        }
-
-        if (choice != ManaColor.Colorless
-            && definition.OracleText.Contains("This land deals 1 damage to you.", StringComparison.OrdinalIgnoreCase))
-        {
-            return 1;
-        }
-
-        return 0;
+        return choice != ManaColor.Colorless
+            && definition.OracleText.Contains("This land deals 1 damage to you.", StringComparison.OrdinalIgnoreCase)
+            ? 1
+            : 0;
     }
 
     private static ManaColor? MapSymbol(string symbol) => symbol.ToUpperInvariant() switch

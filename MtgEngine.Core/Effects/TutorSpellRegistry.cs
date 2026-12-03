@@ -116,7 +116,7 @@ internal static class TutorSpellRegistry
             TargetKind.None, string.Empty,
             (s, i, e) =>
             {
-                var maxMv = Math.Max(0, i.TriggerValue) + 2;
+                var maxMv = Math.Max(0, i.SacrificedManaValue) + 2;
                 LibrarySearchManager.QueueSearch(
                     s, i.ControllerId, "Eldritch Evolution",
                     $"Elige 1 Criatura con MV <= {maxMv} (al campo)",
@@ -124,7 +124,8 @@ internal static class TutorSpellRegistry
                     maxNumericValue: maxMv);
             },
             ExtraCastCheck: (s, p, _) => SpellCastRules.RequireControlledCreature(s, p),
-            AdditionalCost: SpellAdditionalCostKind.SacrificeCreature);
+            AdditionalCost: SpellAdditionalCostKind.SacrificeCreature,
+            ExileOnResolve: true);
     }
 
     private static void RegisterLandTutors(Dictionary<string, SpellEffectDefinition> map)

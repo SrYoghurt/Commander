@@ -73,7 +73,7 @@ public sealed record CardView
 }
 
 /// <summary>
-/// Proyección de un elemento en la pila LIFO.
+/// Proyección de un elemento en la pila LIFO (hechizo, habilidad activada o disparada).
 /// </summary>
 public sealed record StackItemView(
     int StackItemId,
@@ -82,7 +82,13 @@ public sealed record StackItemView(
     string ImagePath,
     int ControllerId,
     bool IsSpell,
-    IReadOnlyList<int> TargetIds);
+    IReadOnlyList<int> TargetIds,
+    string? AbilityText = null,
+    bool IsTriggeredAbility = false,
+    string? TargetSummary = null,
+    string ManaCost = "",
+    string TypeLine = "",
+    string OracleText = "");
 
 /// <summary>
 /// Reserva de maná visible del jugador local.

@@ -3,12 +3,13 @@ using System.Collections.Generic;
 using Godot;
 using GodotClient.Services;
 using MtgEngine.Core.Actions;
+using MtgEngine.Core.Mana;
 using MtgEngine.Core.Views;
 
 namespace GodotClient.UI.Table;
 
 /// <summary>
-/// Barra dinámica para maná, shocklands, habilidades, costes, modos, {X} y objetivos.
+/// Barra dinámica para maná con color MTG, shocklands, habilidades, costes, modos, {X} y objetivos.
 /// </summary>
 public partial class ActionPromptBar : PanelContainer
 {
@@ -60,21 +61,36 @@ public partial class ActionPromptBar : PanelContainer
     private void AddOptionButton(PromptOption option)
     {
         var button = new Button { Text = option.Text, Disabled = option.Disabled };
+        button.AddThemeFontSizeOverride("font_size", 12);
+        if (option.AccentMana is ManaColor manaColor)
+        {
+            ApplyManaButtonStyle(button, manaColor);
+        }
+
         Action handler = () => OptionTriggered?.Invoke(option.Execute());
         button.Pressed += handler;
         _optionsRow.AddChild(button);
         _dynamicButtons.Add((button, handler));
     }
 
+    private static void ApplyManaButtonStyle(Button button, ManaColor color)
+    {
+        var palette = ManaVisualPalette.Get(color);
+        button.AddThemeStyleboxOverride("normal", ManaVisualPalette.CreateButtonStyle(color));
+        button.AddThemeStyleboxOverride("hover", ManaVisualPalette.CreateButtonStyle(color, hover: true));
+        button.AddThemeStyleboxOverride("pressed", ManaVisualPalette.CreateButtonStyle(color));
+        button.AddThemeColorOverride("font_color", palette.TextColor);
+        button.AddThemeColorOverride("font_hover_color", palette.TextColor);
+        button.AddThemeColorOverride("font_pressed_color", palette.TextColor);
+    }
+
     private void ClearOptionButtons()
     {
         foreach (var (btn, handler) in _dynamicButtons)
         {
-            if (IsInstanceValid(btn))
-            {
-                btn.Pressed -= handler;
-                btn.QueueFree();
-            }
+            if (!IsInstanceValid(btn)) continue;
+            btn.Pressed -= handler;
+            btn.QueueFree();
         }
 
         _dynamicButtons.Clear();

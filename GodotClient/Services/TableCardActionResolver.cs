@@ -27,9 +27,10 @@ public static class TableCardActionResolver
             return new CastSpellAction(viewerId, card.InstanceId);
         }
 
-        if (card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerId && !card.IsTapped)
+        if (card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerId
+            && !card.IsTapped && card.AvailableTapManaColors.Count > 0)
         {
-            return new TapPermanentForManaAction(viewerId, card.InstanceId, GuessPrimaryManaColor(card));
+            return new TapPermanentForManaAction(viewerId, card.InstanceId, card.AvailableTapManaColors[0]);
         }
 
         return null;

@@ -99,12 +99,12 @@ public static class TableTargetFilter
 
     public static string FormatManaLabel(ManaColor color) => color switch
     {
-        ManaColor.White => "{W} Blanco",
-        ManaColor.Blue => "{U} Azul",
-        ManaColor.Black => "{B} Negro",
-        ManaColor.Red => "{R} Rojo",
-        ManaColor.Green => "{G} Verde",
-        _ => "{C} Incoloro"
+        ManaColor.White => "Blanco",
+        ManaColor.Blue => "Azul",
+        ManaColor.Black => "Negro",
+        ManaColor.Red => "Rojo",
+        ManaColor.Green => "Verde",
+        _ => "Incoloro"
     };
 
     private static bool HasType(CardView card, string typeName) =>

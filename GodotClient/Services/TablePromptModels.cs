@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Effects;
+using MtgEngine.Core.Mana;
 using MtgEngine.Core.Views;
 
 namespace GodotClient.Services;
@@ -36,7 +37,8 @@ public sealed record PendingSpellCastPrompt(
 public sealed record PromptOption(
     string Text,
     Func<PlayerAction?> Execute,
-    bool Disabled = false);
+    bool Disabled = false,
+    ManaColor? AccentMana = null);
 
 public sealed record ActionPromptContent(
     string Title,

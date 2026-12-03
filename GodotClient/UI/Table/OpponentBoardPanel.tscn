@@ -2,10 +2,23 @@
 
 [ext_resource type="Script" path="res://UI/Table/OpponentBoardPanel.cs" id="1_opp"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opp"]
+bg_color = Color(0.09, 0.11, 0.16, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.27, 0.36, 0.90)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="OpponentBoardPanel" type="PanelContainer"]
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 142)
+custom_minimum_size = Vector2(0, 144)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_opp")
 script = ExtResource("1_opp")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -26,12 +39,14 @@ theme_override_constants/separation = 6
 [node name="NameLabel" type="Label" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.95, 0.99, 1)
 theme_override_font_sizes/font_size = 13
 text = "Oponente"
 clip_text = true
 
 [node name="LifeLabel" type="Label" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.92, 0.62, 1)
 theme_override_font_sizes/font_size = 14
 text = "40 HP"
 
@@ -47,6 +62,7 @@ text = "Zoom"
 
 [node name="StatsLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.72, 0.82, 1)
 theme_override_font_sizes/font_size = 11
 text = "Mano: 7 | Bib: 92 | Cem: 0"
 

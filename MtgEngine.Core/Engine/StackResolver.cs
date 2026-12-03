@@ -43,9 +43,8 @@ public sealed class StackResolver
             SourceInstanceId = card.InstanceId,
             ControllerId = player.PlayerId,
             IsSpell = true,
-            TriggerValue = card.Definition.Name.Equals("Eldritch Evolution", StringComparison.OrdinalIgnoreCase)
-                ? sacMv
-                : (nonlandDiscard ? 1 : 0),
+            SacrificedManaValue = sacMv,
+            DiscardedNonlandCard = nonlandDiscard,
             TargetIds = targets,
             SelectedModes = action.SelectedModes ?? [],
             XValue = action.XValue
@@ -164,9 +163,18 @@ public sealed class StackResolver
         }
 
         var isNonland = !CardTypeHelper.IsLand(costCard.Definition);
-        state.MoveCardZone(id, Zone.Graveyard);
-        events.Add(new ZoneChangedEvent(id, Zone.Hand, Zone.Graveyard));
+        MoveToGraveyardAsCost(state, id, events);
         return (isNonland, 0);
+    }
+
+    /// <summary>
+    /// Descarta/mueve al cementerio una carta pagada como coste, emitiendo su zona de origen real.
+    /// </summary>
+    private static void MoveToGraveyardAsCost(GameState state, int cardId, List<GameEvent> events)
+    {
+        var fromZone = state.GetCard(cardId).CurrentZone;
+        state.MoveCardZone(cardId, Zone.Graveyard);
+        events.Add(new ZoneChangedEvent(cardId, fromZone, Zone.Graveyard));
     }
 
     private static void PayAbilityCosts(
@@ -200,7 +208,7 @@ public sealed class StackResolver
         foreach (var costId in costCardIds)
         {
             if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType)) PermanentLifecycleHelper.SacrificePermanent(state, costId, events);
-            else { state.MoveCardZone(costId, Zone.Graveyard); events.Add(new ZoneChangedEvent(costId, Zone.Hand, Zone.Graveyard)); }
+            else MoveToGraveyardAsCost(state, costId, events);
         }
     }
 
@@ -218,7 +226,7 @@ public sealed class StackResolver
     {
         var card = state.GetCard(topItem.SourceInstanceId);
         var entersBattlefield = !CardTypeHelper.IsInstantOrSorcery(card.Definition);
-        var exilesSelf = card.Definition.Name.Equals("Eldritch Evolution", StringComparison.OrdinalIgnoreCase);
+        var exilesSelf = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.ExileOnResolve == true;
         var destination = entersBattlefield ? Zone.Battlefield : (exilesSelf ? Zone.Exile : Zone.Graveyard);
 
         state.MoveCardZone(card.InstanceId, destination);
@@ -227,7 +235,7 @@ public sealed class StackResolver
             card.ControllerId = topItem.ControllerId;
             card.HasSummoningSickness = CardTypeHelper.IsCreature(card.Definition)
                 && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
-            PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card);
+            PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card, topItem.XValue, state);
         }
 
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Stack, destination));

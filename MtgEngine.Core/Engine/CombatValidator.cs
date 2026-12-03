@@ -1,5 +1,6 @@
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Engine;
@@ -28,6 +29,16 @@ public sealed class CombatValidator
             if (error is not null)
             {
                 return error;
+            }
+        }
+
+        var attackTax = StaticPermissionRules.GetAttackTaxCost(state, action.AttackerToDefenderMap);
+        if (attackTax > 0)
+        {
+            var attacker = state.GetPlayer(action.PlayerId);
+            if (!ManaPaymentSolver.CanPay(attacker.ManaPool, new ManaCost { Generic = attackTax }))
+            {
+                return $"Maná insuficiente para pagar el impuesto de ataque ({{{attackTax}}}).";
             }
         }
 

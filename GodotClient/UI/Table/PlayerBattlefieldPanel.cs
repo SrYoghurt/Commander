@@ -11,7 +11,7 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class PlayerBattlefieldPanel : VBoxContainer
 {
-    private VBoxContainer _attackersLane = null!;
+    private PanelContainer _attackersLane = null!;
     private CardRowContainer _attackersRow = null!;
     private CardRowContainer _creaturesRow = null!;
     private CardRowContainer _landsRow = null!;
@@ -22,11 +22,11 @@ public partial class PlayerBattlefieldPanel : VBoxContainer
 
     public override void _Ready()
     {
-        _attackersLane = GetNode<VBoxContainer>("AttackersLane");
-        _attackersRow = GetNode<CardRowContainer>("AttackersLane/AttackersRow");
-        _creaturesRow = GetNode<CardRowContainer>("CreaturesLane/CreaturesRow");
-        _landsRow = GetNode<CardRowContainer>("BottomSupportSplit/LandsLane/LandsRow");
-        _supportRow = GetNode<CardRowContainer>("BottomSupportSplit/SupportLane/SupportRow");
+        _attackersLane = GetNode<PanelContainer>("AttackersLane");
+        _attackersRow = GetNode<CardRowContainer>("AttackersLane/VBox/AttackersRow");
+        _creaturesRow = GetNode<CardRowContainer>("CreaturesLane/VBox/CreaturesRow");
+        _landsRow = GetNode<CardRowContainer>("BottomSupportSplit/LandsLane/VBox/LandsRow");
+        _supportRow = GetNode<CardRowContainer>("BottomSupportSplit/SupportLane/VBox/SupportRow");
         SubscribeRows(true);
     }
 

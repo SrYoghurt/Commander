@@ -53,6 +53,7 @@ public sealed record PlayerViewState
     public IReadOnlyList<PendingCommanderReplacement> PendingCommanderReplacements { get; init; } = [];
     public PendingLibrarySearchView? PendingLibrarySearch { get; init; }
     public string? WaitingForLibrarySearchPlayerName { get; init; }
+    public CardView? ViewerTopLibraryCard { get; init; }
     public int UndoCount { get; init; }
 }
 

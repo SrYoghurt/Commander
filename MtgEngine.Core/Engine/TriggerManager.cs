@@ -153,25 +153,22 @@ public sealed class TriggerManager
         }
     }
 
-    private static int GetTriggerMultiplier(GameState state, CardInstance source, TriggerKind kind)
-    {
-        if (kind == TriggerKind.Landfall && ControlsCard(state, source.ControllerId, "Ancient Greenwarden"))
-        {
-            return 2;
-        }
+    private sealed record TriggerDoublerRule(string DoublerCardName, Func<CardInstance, TriggerKind, bool> AppliesTo);
 
-        var isWizardOrShaman = source.Definition.Subtypes.Any(st =>
-            st.Equals("Wizard", StringComparison.OrdinalIgnoreCase)
-            || st.Equals("Shaman", StringComparison.OrdinalIgnoreCase));
-        if (isWizardOrShaman
-            && !source.Definition.Name.Equals("Harmonic Prodigy", StringComparison.OrdinalIgnoreCase)
-            && ControlsCard(state, source.ControllerId, "Harmonic Prodigy"))
-        {
-            return 2;
-        }
+    private static readonly TriggerDoublerRule[] TriggerDoublers =
+    [
+        new("Ancient Greenwarden", (_, kind) => kind == TriggerKind.Landfall),
+        new("Harmonic Prodigy", (source, _) =>
+            !source.Definition.Name.Equals("Harmonic Prodigy", StringComparison.OrdinalIgnoreCase)
+            && source.Definition.Subtypes.Any(st =>
+                st.Equals("Wizard", StringComparison.OrdinalIgnoreCase)
+                || st.Equals("Shaman", StringComparison.OrdinalIgnoreCase)))
+    ];
 
-        return 1;
-    }
+    private static int GetTriggerMultiplier(GameState state, CardInstance source, TriggerKind kind) =>
+        TriggerDoublers.Any(rule => rule.AppliesTo(source, kind) && ControlsCard(state, source.ControllerId, rule.DoublerCardName))
+            ? 2
+            : 1;
 
     private static bool ControlsCard(GameState state, int controllerId, string name) =>
         state.Battlefield.Any(id =>

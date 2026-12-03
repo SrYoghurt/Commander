@@ -18,4 +18,14 @@ public sealed record StackItem
     public IReadOnlyList<int> TargetIds { get; init; } = [];
     public IReadOnlyList<int> SelectedModes { get; init; } = [];
     public int XValue { get; init; }
+
+    /// <summary>
+    /// Valor de maná del permanente sacrificado como coste adicional del hechizo (ej. Eldritch Evolution).
+    /// </summary>
+    public int SacrificedManaValue { get; init; }
+
+    /// <summary>
+    /// Indica si el coste adicional del hechizo descartó una carta que no es tierra (ej. Grab the Prize).
+    /// </summary>
+    public bool DiscardedNonlandCard { get; init; }
 }

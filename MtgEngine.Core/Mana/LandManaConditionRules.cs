@@ -4,10 +4,24 @@ using MtgEngine.Core.State;
 namespace MtgEngine.Core.Mana;
 
 /// <summary>
-/// Evalúa reglas contextuales (CQS) de producción de maná para tierras condicionales y de identidad Commander.
+/// Evalúa reglas contextuales (CQS) de producción de maná para tierras condicionales y de identidad Commander
+/// mediante tabla de despacho declarativa.
 /// </summary>
 internal static class LandManaConditionRules
 {
+    private delegate int ContextualTapRule(GameState state, CardInstance card, ManaColor choice, bool allowRecursion);
+
+    private static readonly Dictionary<string, ContextualTapRule> Rules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Command Tower"] = (s, c, ch, _) => IsInCommanderColorIdentity(s, c.ControllerId, ch) ? 1 : 0,
+        ["Path of Ancestry"] = (s, c, ch, _) => IsInCommanderColorIdentity(s, c.ControllerId, ch) ? 1 : 0,
+        ["Exotic Orchard"] = (s, c, ch, allow) => allow && CanOpponentLandProduceColor(s, c.ControllerId, ch) ? 1 : 0,
+        ["Temple of the False God"] = (s, c, ch, _) => ch == ManaColor.Colorless && CountControlledLands(s, c.ControllerId) >= 5 ? 2 : 0,
+        ["Tainted Peak"] = (s, c, ch, _) => EvaluateTaintedPeak(s, c.ControllerId, ch),
+        ["Thornspire Verge"] = (s, c, ch, _) => EvaluateThornspireVerge(s, c.ControllerId, ch),
+        ["Nimbus Maze"] = (s, c, ch, _) => EvaluateNimbusMaze(s, c.ControllerId, ch)
+    };
+
     public static bool TryGetContextualTapAmount(
         GameState state,
         CardInstance card,
@@ -15,49 +29,22 @@ internal static class LandManaConditionRules
         bool allowExoticOrchardRecursion,
         out int amount)
     {
-        var name = CardFaceHelper.GetName(card);
-        if (name.Equals("Command Tower", StringComparison.OrdinalIgnoreCase)
-            || name.Equals("Path of Ancestry", StringComparison.OrdinalIgnoreCase))
+        if (!Rules.TryGetValue(CardFaceHelper.GetName(card), out var rule))
         {
-            amount = IsInCommanderColorIdentity(state, card.ControllerId, choice) ? 1 : 0;
-            return true;
+            amount = 0;
+            return false;
         }
 
-        if (name.Equals("Exotic Orchard", StringComparison.OrdinalIgnoreCase))
-        {
-            amount = allowExoticOrchardRecursion && CanOpponentLandProduceColor(state, card.ControllerId, choice) ? 1 : 0;
-            return true;
-        }
-
-        if (name.Equals("Temple of the False God", StringComparison.OrdinalIgnoreCase))
-        {
-            var landCount = state.Battlefield.Count(id =>
-                state.GetCard(id).ControllerId == card.ControllerId && CardFaceHelper.IsLand(state.GetCard(id)));
-            amount = choice == ManaColor.Colorless && landCount >= 5 ? 2 : 0;
-            return true;
-        }
-
-        if (name.Equals("Tainted Peak", StringComparison.OrdinalIgnoreCase))
-        {
-            amount = EvaluateTaintedPeak(state, card.ControllerId, choice);
-            return true;
-        }
-
-        if (name.Equals("Thornspire Verge", StringComparison.OrdinalIgnoreCase))
-        {
-            amount = EvaluateThornspireVerge(state, card.ControllerId, choice);
-            return true;
-        }
-
-        if (name.Equals("Nimbus Maze", StringComparison.OrdinalIgnoreCase))
-        {
-            amount = EvaluateNimbusMaze(state, card.ControllerId, choice);
-            return true;
-        }
-
-        amount = 0;
-        return false;
+        amount = rule(state, card, choice, allowExoticOrchardRecursion);
+        return true;
     }
+
+    private static int CountControlledLands(GameState state, int controllerId) =>
+        state.Battlefield.Count(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == controllerId && CardFaceHelper.IsLand(perm);
+        });
 
     private static bool IsInCommanderColorIdentity(GameState state, int controllerId, ManaColor choice)
     {
@@ -79,7 +66,9 @@ internal static class LandManaConditionRules
             var perm = state.GetCard(permId);
             if (perm.ControllerId == controllerId || !CardFaceHelper.IsLand(perm)) continue;
             if (ManaProductionRules.GetTapManaAmount(state, perm, choice, allowExoticOrchardRecursion: false) > 0)
+            {
                 return true;
+            }
         }
 
         return false;

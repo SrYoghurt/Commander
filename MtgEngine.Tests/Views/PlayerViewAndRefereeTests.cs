@@ -59,6 +59,8 @@ public sealed class PlayerViewAndRefereeTests
         // Cliente no-host no puede ejecutar overrides de árbitro
         var nonHostAttempt = engine.ExecuteAction(new RefereeAdjustLifeAction(1, 2, -5));
         Assert.False(nonHostAttempt.IsSuccess);
+        Assert.Equal(ActionErrorCode.InvalidRefereeAction, nonHostAttempt.ErrorCode);
+        Assert.False(string.IsNullOrWhiteSpace(nonHostAttempt.ErrorReason));
 
         // Host ajusta vida, crea token, agrega contadores y mueve zona
         Assert.True(engine.ExecuteAction(new RefereeAdjustLifeAction(0, 2, -5)).IsSuccess);
@@ -88,6 +90,63 @@ public sealed class PlayerViewAndRefereeTests
         var eventsJson = MatchJsonSerializer.SerializeEvents(events);
         var restoredEvents = MatchJsonSerializer.DeserializeEvents(eventsJson);
         Assert.IsType<RefereeOverrideAppliedEvent>(Assert.Single(restoredEvents));
+    }
+
+    [Fact]
+    public void BuildStackView_ShouldSeparateCardNameAbilityTextImagePathAndReadableTargets()
+    {
+        var state = CreateFourPlayerState();
+        var korvold = state.CreateCardInstance(new CardDefinition
+        {
+            OracleId = "korv", ScryfallId = "korv", Name = "Korvold, Fae-Cursed King",
+            ManaCost = "{2}{B}{R}{G}", TypeLine = "Legendary Creature — Dragon Noble",
+            Types = ["Creature"], ImagePath = "cache/korvold.jpg"
+        }, 0, Zone.Battlefield);
+        var bolt = state.CreateCardInstance(new CardDefinition
+        {
+            OracleId = "bolt", ScryfallId = "bolt", Name = "Lightning Bolt",
+            ManaCost = "{R}", TypeLine = "Instant", Types = ["Instant"], ImagePath = "cache/bolt.jpg"
+        }, 1, Zone.Stack);
+
+        state.Stack.Add(new StackItem
+        {
+            StackItemId = state.AllocateStackItemId(),
+            SourceInstanceId = bolt.InstanceId,
+            ControllerId = 1,
+            IsSpell = true,
+            TargetIds = [korvold.InstanceId]
+        });
+        state.Stack.Add(new StackItem
+        {
+            StackItemId = state.AllocateStackItemId(),
+            SourceInstanceId = korvold.InstanceId,
+            ControllerId = 0,
+            IsSpell = false,
+            TriggerKey = "korvold_sac",
+            DisplayLabel = "Korvold, Fae-Cursed King: Al sacrificar, +1/+1 y roba 1 carta"
+        });
+
+        var view = PlayerViewStateBuilder.Build(state, viewerPlayerId: 0);
+        Assert.Equal(2, view.Stack.Count);
+
+        var spellView = view.Stack[0];
+        Assert.True(spellView.IsSpell);
+        Assert.Equal("Lightning Bolt", spellView.CardName);
+        Assert.Equal("cache/bolt.jpg", spellView.ImagePath);
+        Assert.Null(spellView.AbilityText);
+        Assert.Equal("Korvold, Fae-Cursed King", spellView.TargetSummary);
+
+        var triggerView = view.Stack[1];
+        Assert.False(triggerView.IsSpell);
+        Assert.True(triggerView.IsTriggeredAbility);
+        Assert.Equal("Korvold, Fae-Cursed King", triggerView.CardName);
+        Assert.Equal("Al sacrificar, +1/+1 y roba 1 carta", triggerView.AbilityText);
+        Assert.Equal("cache/korvold.jpg", triggerView.ImagePath);
+
+        // Round-trip JSON preserva los nuevos campos de StackItemView
+        var roundTrip = MatchJsonSerializer.DeserializeViewState(MatchJsonSerializer.SerializeViewState(view))!;
+        Assert.Equal(triggerView.AbilityText, roundTrip.Stack[1].AbilityText);
+        Assert.Equal(spellView.TargetSummary, roundTrip.Stack[0].TargetSummary);
     }
 
     private static GameState CreateFourPlayerState()

@@ -174,19 +174,8 @@ public sealed class TurnMachine
         return _priority.FindNextAlivePlayerIndex(state, state.ActivePlayerIndex);
     }
 
-    private static void DrawTurnCard(GameState state, List<GameEvent> events)
-    {
-        var activePlayer = state.Players[state.ActivePlayerIndex];
-        if (activePlayer.Library.Count == 0)
-        {
-            return;
-        }
-
-        var topCardId = activePlayer.Library[^1];
-        state.MoveCardZone(topCardId, Zone.Hand);
-        events.Add(new ZoneChangedEvent(topCardId, Zone.Library, Zone.Hand));
-        events.Add(new CardDrawnEvent(activePlayer.PlayerId, topCardId));
-    }
+    private static void DrawTurnCard(GameState state, List<GameEvent> events) =>
+        Effects.ResourceEffectHandlers.DrawSingleCard(state, state.Players[state.ActivePlayerIndex], events);
 
     private static void ResetTurnFlags(GameState state, PlayerState activePlayer)
     {
@@ -197,6 +186,7 @@ public sealed class TurnMachine
             player.BonusLandsThisTurn = 0;
             player.AutoPassTurn = false;
             player.LostLifeThisTurn = false;
+            player.LifeLostThisTurn = 0;
             player.PermanentLeftBattlefieldThisTurn = false;
             player.SpellsCastThisTurn = 0;
             player.InstantSorceryCastThisTurn = 0;

@@ -10,12 +10,12 @@ using MtgEngine.Core.Views;
 namespace GodotClient.UI.Table;
 
 /// <summary>
-/// Panel lateral derecho: muestra la Pila LIFO, Log de eventos, Modo Árbitro y controles de partida.
+/// Panel lateral derecho: coordina la Pila visual, el Registro compacto/minimizable, Modo Árbitro y controles.
 /// </summary>
 public partial class TableSidebarPanel : PanelContainer
 {
-    private Label _stackLabel = null!;
-    private RichTextLabel _logText = null!;
+    private StackPanel _stackPanel = null!;
+    private MatchLogPanel _logPanel = null!;
     private Button _refereeToggle = null!;
     private VBoxContainer _refereeBox = null!;
     private OptionButton _targetOption = null!;
@@ -29,6 +29,7 @@ public partial class TableSidebarPanel : PanelContainer
     private Button _restartButton = null!;
     private Button _exitButton = null!;
 
+    public event Action<StackItemView>? StackItemHovered;
     public event Action<PlayerAction>? RefereeActionRequested;
     public event Action? UndoRequested;
     public event Action? ConcedeRequested;
@@ -38,8 +39,8 @@ public partial class TableSidebarPanel : PanelContainer
     public override void _Ready()
     {
         const string vb = "Margin/VBox";
-        _stackLabel = GetNode<Label>($"{vb}/StackScroll/StackListLabel");
-        _logText = GetNode<RichTextLabel>($"{vb}/LogRichText");
+        _stackPanel = GetNode<StackPanel>($"{vb}/StackPanel");
+        _logPanel = GetNode<MatchLogPanel>($"{vb}/MatchLogPanel");
         _refereeToggle = GetNode<Button>($"{vb}/RefereeToggle");
         _refereeBox = GetNode<VBoxContainer>($"{vb}/RefereeBox");
         _targetOption = GetNode<OptionButton>($"{vb}/RefereeBox/TargetOption");
@@ -57,13 +58,12 @@ public partial class TableSidebarPanel : PanelContainer
 
     public override void _ExitTree() => BindEvents(false);
 
-    public void ClearLog() => _logText.Clear();
+    public void ClearLog() => _logPanel.Clear();
 
-    public void UpdateState(PlayerViewState state, IReadOnlyList<GameEvent> events)
+    public void UpdateState(PlayerViewState state, IReadOnlyList<GameEvent> events, DeckCatalogService catalog)
     {
-        _stackLabel.Text = state.Stack.Count == 0
-            ? "(Vacía)"
-            : string.Join("\n", state.Stack.Reverse().Select((item, idx) => FormatStackEntry(idx + 1, item)));
+        _stackPanel.Render(state, catalog);
+        _logPanel.AppendEvents(events);
 
         var isHost = state.ViewerPlayerId == 0;
         var viewerLost = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId)?.HasLost == true;
@@ -72,10 +72,9 @@ public partial class TableSidebarPanel : PanelContainer
         _undoButton.Disabled = !isHost || state.UndoCount == 0;
         _concedeButton.Disabled = viewerLost;
         SyncTargetPlayers(state.Players);
-        AppendEvents(events);
     }
 
-    public void AppendWarning(string text) => _logText.AppendText($"[color=orange]{text}[/color]\n");
+    public void AppendWarning(string text) => _logPanel.AppendWarning(text);
 
     private void SyncTargetPlayers(IReadOnlyList<PlayerPublicView> players)
     {
@@ -84,37 +83,18 @@ public partial class TableSidebarPanel : PanelContainer
         foreach (var player in players) _targetOption.AddItem(player.Name, player.PlayerId);
     }
 
-    private void AppendEvents(IReadOnlyList<GameEvent> events)
-    {
-        if (events.OfType<RefereeOverrideAppliedEvent>().Any(ro => ro.Description.Contains("reiniciada", StringComparison.OrdinalIgnoreCase)))
-        {
-            _logText.Clear();
-        }
-
-        foreach (var line in GameEventBurstLimiter.BuildLogLines(events, GameEventBurstLimiter.FormatEvent))
-        {
-            _logText.AppendText($"• {line}\n");
-        }
-    }
-
-    private static string FormatStackEntry(int position, StackItemView item)
-    {
-        var targets = item.TargetIds.Count > 0
-            ? $" -> {string.Join(", ", item.TargetIds.Select(id => $"#{id}"))}"
-            : string.Empty;
-        return $"{position}. {item.CardName} (J{item.ControllerId + 1}){targets}";
-    }
-
     private void BindEvents(bool subscribe)
     {
         if (subscribe)
         {
+            _stackPanel.ItemHovered += OnStackItemHovered;
             _refereeToggle.Toggled += OnRefereeToggled;
             _minus5Button.Pressed += OnMinus5; _minus1Button.Pressed += OnMinus1; _plus1Button.Pressed += OnPlus1;
             _createTokenButton.Pressed += OnCreateToken; _undoButton.Pressed += OnUndoPressed;
             _concedeButton.Pressed += OnConcedePressed; _restartButton.Pressed += OnRestartPressed; _exitButton.Pressed += OnExitPressed;
             return;
         }
+        _stackPanel.ItemHovered -= OnStackItemHovered;
         _refereeToggle.Toggled -= OnRefereeToggled;
         _minus5Button.Pressed -= OnMinus5; _minus1Button.Pressed -= OnMinus1; _plus1Button.Pressed -= OnPlus1;
         _createTokenButton.Pressed -= OnCreateToken; _undoButton.Pressed -= OnUndoPressed;
@@ -122,6 +102,7 @@ public partial class TableSidebarPanel : PanelContainer
     }
 
     private int SelectedTargetId => _targetOption.ItemCount > 0 ? _targetOption.GetSelectedId() : 0;
+    private void OnStackItemHovered(StackItemView item) => StackItemHovered?.Invoke(item);
     private void OnRefereeToggled(bool on) => _refereeBox.Visible = on;
     private void OnMinus5() => RefereeActionRequested?.Invoke(new RefereeAdjustLifeAction(0, SelectedTargetId, -5));
     private void OnMinus1() => RefereeActionRequested?.Invoke(new RefereeAdjustLifeAction(0, SelectedTargetId, -1));

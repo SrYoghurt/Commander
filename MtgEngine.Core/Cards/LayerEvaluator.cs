@@ -9,6 +9,13 @@ public static class LayerEvaluator
 {
     private static readonly string[] BasicLandSubtypes = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
 
+    private static readonly Dictionary<string, string[]> AttachmentKeywordRegistry = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Swiftfoot Boots"] = ["Hexproof", "Haste"],
+        ["Lightning Greaves"] = ["Shroud", "Haste"],
+        ["Basilisk Collar"] = ["Deathtouch", "Lifelink"]
+    };
+
     public static EffectiveCharacteristics Evaluate(
         GameState state,
         CardInstance card,
@@ -134,12 +141,8 @@ public static class LayerEvaluator
         foreach (var attachmentId in card.Attachments)
         {
             if (!state.Cards.TryGetValue(attachmentId, out var attachment) || attachment.CurrentZone != Zone.Battlefield) continue;
-            if (attachment.Definition.Name.Equals("Swiftfoot Boots", StringComparison.OrdinalIgnoreCase))
-            { yield return "Hexproof"; yield return "Haste"; }
-            else if (attachment.Definition.Name.Equals("Lightning Greaves", StringComparison.OrdinalIgnoreCase))
-            { yield return "Shroud"; yield return "Haste"; }
-            else if (attachment.Definition.Name.Equals("Basilisk Collar", StringComparison.OrdinalIgnoreCase))
-            { yield return "Deathtouch"; yield return "Lifelink"; }
+            if (!AttachmentKeywordRegistry.TryGetValue(attachment.Definition.Name, out var granted)) continue;
+            foreach (var kw in granted) yield return kw;
         }
     }
 

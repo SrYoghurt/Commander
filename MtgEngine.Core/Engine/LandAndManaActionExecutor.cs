@@ -1,0 +1,69 @@
+using MtgEngine.Core.Actions;
+using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
+using MtgEngine.Core.Events;
+using MtgEngine.Core.Mana;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Engine;
+
+/// <summary>
+/// Ejecuta las acciones validadas de jugar tierras (incluyendo copia tipo Vesuva y zonas alternativas)
+/// y girar permanentes por maná.
+/// </summary>
+internal static class LandAndManaActionExecutor
+{
+    public static void ExecutePlayLand(GameState state, PlayLandAction action, List<GameEvent> events)
+    {
+        var player = state.GetPlayer(action.PlayerId);
+        var card = state.GetCard(action.CardInstanceId);
+        var sourceZone = card.CurrentZone;
+        player.LandsPlayedThisTurn++;
+        if (action.PayLifeToEnterUntapped)
+        {
+            ResourceEffectHandlers.AdjustLife(player, -LandEntryRules.ShocklandLifeCost, events);
+        }
+
+        var enteredAsCopy = action.CopyTargetPermanentId is int copyId
+            && card.BaseDefinition.Name.Equals("Vesuva", StringComparison.OrdinalIgnoreCase);
+        if (enteredAsCopy) card.CopiedDefinition = state.GetCard(action.CopyTargetPermanentId!.Value).Definition;
+
+        state.MoveCardZone(card.InstanceId, Zone.Battlefield);
+        card.ControllerId = player.PlayerId;
+        card.IsTransformed = !enteredAsCopy && action.PlayBackFace && CardFaceHelper.CanPlayBackFaceAsLand(card.Definition);
+        card.IsTapped = enteredAsCopy
+            ? !LandEntryRules.HasUntapOverrideOnBattlefield(state, player.PlayerId)
+            : LandEntryRules.ShouldEnterTapped(state, player, card, action.PayLifeToEnterUntapped);
+        card.HasSummoningSickness = CardCharacteristicEvaluator.IsCreature(state, card)
+            && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
+        PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card, state: state);
+        state.ConsecutivePasses = 0;
+
+        events.Add(new ZoneChangedEvent(card.InstanceId, sourceZone, Zone.Battlefield));
+        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped));
+    }
+
+    public static void ExecuteTapForMana(GameState state, TapPermanentForManaAction action, List<GameEvent> events)
+    {
+        var card = state.GetCard(action.PermanentId);
+        var player = state.GetPlayer(action.PlayerId);
+        var bundle = ManaProductionRules.GetTapManaBundle(state, card, action.ManaChoice);
+        var lifeCost = ManaProductionRules.GetTapLifeCost(card.Definition, action.ManaChoice);
+        var selfDamage = ManaProductionRules.GetTapSelfDamage(card.Definition, action.ManaChoice);
+
+        card.IsTapped = true;
+        state.ConsecutivePasses = 0;
+        events.Add(new PermanentTappedEvent(card.InstanceId, true));
+        if (lifeCost > 0) ResourceEffectHandlers.AdjustLife(player, -lifeCost, events);
+
+        foreach (var (color, amount) in bundle)
+        {
+            player.ManaPool.Add(color, amount);
+            events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
+        }
+
+        if (selfDamage <= 0) return;
+        ResourceEffectHandlers.AdjustLife(player, -selfDamage, events);
+        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, selfDamage, false, false));
+    }
+}

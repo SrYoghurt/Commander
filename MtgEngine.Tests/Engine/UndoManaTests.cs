@@ -5,6 +5,8 @@ using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.Networking;
 using MtgEngine.Core.State;
+using MtgEngine.Core.Views;
+using static MtgEngine.Tests.Support.EngineTestDriver;
 
 namespace MtgEngine.Tests.Engine;
 
@@ -15,32 +17,30 @@ public sealed class UndoManaTests
     {
         var (engine, ids) = CreateEngineWithManaSources();
 
-        Assert.True(engine.ExecuteAction(new PlayLandAction(0, ids.HandForestId)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, ids.HandForestId, ManaColor.Green)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new ActivateAbilityAction(0, ids.LotusPetalId, 0, ManaChoice: ManaColor.Red)).IsSuccess);
+        Run(engine, new PlayLandAction(0, ids.HandForestId));
+        Run(engine, new TapPermanentForManaAction(0, ids.HandForestId, ManaColor.Green));
+        Run(engine, new ActivateAbilityAction(0, ids.LotusPetalId, 0, ManaChoice: ManaColor.Red));
 
         Assert.Equal(1, engine.State.Players[0].ManaPool.Green);
         Assert.Equal(1, engine.State.Players[0].ManaPool.Red);
         Assert.Equal(Zone.Graveyard, engine.State.GetCard(ids.LotusPetalId).CurrentZone);
         Assert.True(engine.CanExecuteAction(new UndoManaAction(0)));
 
-        var undoPetal = engine.ExecuteAction(new UndoManaAction(0));
-        Assert.True(undoPetal.IsSuccess, undoPetal.ErrorReason);
-        Assert.Contains(undoPetal.Events, e => e is ManaUndoneEvent { PlayerId: 0 });
+        var undoPetal = Run(engine, new UndoManaAction(0));
+        Assert.Single(undoPetal, e => e is ManaUndoneEvent { PlayerId: 0 });
         Assert.Equal(Zone.Battlefield, engine.State.GetCard(ids.LotusPetalId).CurrentZone);
         Assert.False(engine.State.GetCard(ids.LotusPetalId).IsTapped);
         Assert.Equal(0, engine.State.Players[0].ManaPool.Red);
         Assert.Equal(1, engine.State.Players[0].ManaPool.Green);
 
-        var undoForest = engine.ExecuteAction(new UndoManaAction(0));
-        Assert.True(undoForest.IsSuccess, undoForest.ErrorReason);
-        Assert.Contains(undoForest.Events, e => e is ManaUndoneEvent { PlayerId: 0 });
+        var undoForest = Run(engine, new UndoManaAction(0));
+        Assert.Single(undoForest, e => e is ManaUndoneEvent { PlayerId: 0 });
         Assert.False(engine.State.GetCard(ids.HandForestId).IsTapped);
         Assert.Equal(0, engine.State.Players[0].ManaPool.Total);
 
         // No debe deshacer la jugada de tierra previa
         Assert.False(engine.CanExecuteAction(new UndoManaAction(0)));
-        Assert.False(engine.ExecuteAction(new UndoManaAction(0)).IsSuccess);
+        AssertRejected(engine, new UndoManaAction(0), ActionErrorCode.NothingToUndo);
         Assert.Equal(Zone.Battlefield, engine.State.GetCard(ids.HandForestId).CurrentZone);
     }
 
@@ -50,12 +50,11 @@ public sealed class UndoManaTests
         var (engine, ids) = CreateEngineWithManaSources();
         var initialLife = engine.State.Players[0].Life;
 
-        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, ids.PainLandId, ManaColor.Red)).IsSuccess);
+        Run(engine, new TapPermanentForManaAction(0, ids.PainLandId, ManaColor.Red));
         Assert.Equal(initialLife - 1, engine.State.Players[0].Life);
         Assert.Equal(1, engine.State.Players[0].ManaPool.Red);
 
-        var undo = engine.ExecuteAction(new UndoManaAction(0));
-        Assert.True(undo.IsSuccess, undo.ErrorReason);
+        Run(engine, new UndoManaAction(0));
         Assert.Equal(initialLife, engine.State.Players[0].Life);
         Assert.Equal(0, engine.State.Players[0].ManaPool.Total);
         Assert.False(engine.State.GetCard(ids.PainLandId).IsTapped);
@@ -66,16 +65,16 @@ public sealed class UndoManaTests
     {
         var (engine, ids) = CreateEngineWithManaSources();
 
-        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, ids.BattlefieldForestId, ManaColor.Green)).IsSuccess);
+        Run(engine, new TapPermanentForManaAction(0, ids.BattlefieldForestId, ManaColor.Green));
 
         // Jugador sin prioridad no puede deshacer maná
         Assert.False(engine.CanExecuteAction(new UndoManaAction(1)));
-        Assert.False(engine.ExecuteAction(new UndoManaAction(1)).IsSuccess);
+        AssertRejected(engine, new UndoManaAction(1), ActionErrorCode.NotPriorityHolder);
 
         // Tras pasar prioridad (acción que no es de maná), ya no se puede usar UndoMana
-        Assert.True(engine.ExecuteAction(new PassPriorityAction(0)).IsSuccess);
+        Run(engine, new PassPriorityAction(0));
         Assert.False(engine.CanExecuteAction(new UndoManaAction(0)));
-        Assert.False(engine.ExecuteAction(new UndoManaAction(0)).IsSuccess);
+        AssertRejected(engine, new UndoManaAction(0), ActionErrorCode.NotPriorityHolder);
         Assert.True(engine.State.GetCard(ids.BattlefieldForestId).IsTapped);
     }
 
@@ -93,10 +92,9 @@ public sealed class UndoManaTests
             .ToArray();
 
         var coordinator = new MatchHostCoordinator();
-        coordinator.StartMatch(setups, catalog, new Random(11), enableMulligan: false);
+        var start = coordinator.StartMatch(setups, catalog, new Random(11), enableMulligan: false);
+        Assert.True(start.IsSuccess, start.ErrorReason);
 
-        // Turno 1 tiene a J0 con prioridad; tapamos su tierra o avanzamos a J1? Conceder J0 o pasar turno a J1.
-        // En 2 jugadores pasamos Turno 1 completo (8 pasos de 2 pases c/u) + Upkeep/Draw de Turno 2 (2 pasos de 2 pases c/u)
         var guard = 0;
         long currentPeer = 1;
         while (guard++ < 40)
@@ -117,15 +115,17 @@ public sealed class UndoManaTests
         var p1State = MatchJsonSerializer.DeserializeViewState(syncResult.PeerPayloads[20].ViewJson)!;
         var forestCardId = p1State.ViewerHand.First(c => c.Name == "Forest").InstanceId;
 
-        Assert.True(coordinator.ProcessPeerAction(20, MatchJsonSerializer.SerializeAction(new PlayLandAction(1, forestCardId))).IsSuccess);
-        Assert.True(coordinator.ProcessPeerAction(20, MatchJsonSerializer.SerializeAction(new TapPermanentForManaAction(1, forestCardId, ManaColor.Green))).IsSuccess);
+        var playLand = coordinator.ProcessPeerAction(20, MatchJsonSerializer.SerializeAction(new PlayLandAction(1, forestCardId)));
+        Assert.True(playLand.IsSuccess, playLand.ErrorReason);
+        var tapMana = coordinator.ProcessPeerAction(20, MatchJsonSerializer.SerializeAction(new TapPermanentForManaAction(1, forestCardId, ManaColor.Green)));
+        Assert.True(tapMana.IsSuccess, tapMana.ErrorReason);
 
         var undoResult = coordinator.ProcessPeerAction(20, MatchJsonSerializer.SerializeAction(new UndoManaAction(1)));
         Assert.True(undoResult.IsSuccess, undoResult.ErrorReason);
 
         var afterUndoView = MatchJsonSerializer.DeserializeViewState(undoResult.PeerPayloads[20].ViewJson)!;
         var afterUndoEvents = MatchJsonSerializer.DeserializeEvents(undoResult.PeerPayloads[20].EventsJson);
-        Assert.Contains(afterUndoEvents, e => e is ManaUndoneEvent { PlayerId: 1 });
+        Assert.Single(afterUndoEvents, e => e is ManaUndoneEvent { PlayerId: 1 });
         Assert.Equal(0, afterUndoView.ViewerManaPool.Total);
         Assert.False(afterUndoView.Battlefield.Single(c => c.InstanceId == forestCardId).IsTapped);
     }
@@ -137,25 +137,24 @@ public sealed class UndoManaTests
         var bear = Def("bear", "Grizzly Bears", "{1}{G}", ["Creature"], ["Bear"], [], power: "2", toughness: "2");
         var bearId = engine.State.CreateCardInstance(bear, 0, Zone.Hand).InstanceId;
 
-        Assert.True(engine.ExecuteAction(new PlayLandAction(0, ids.HandForestId)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, ids.HandForestId, ManaColor.Green)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new UndoManaAction(0)).IsSuccess);
+        Run(engine, new PlayLandAction(0, ids.HandForestId));
+        Run(engine, new TapPermanentForManaAction(0, ids.HandForestId, ManaColor.Green));
+        Run(engine, new UndoManaAction(0));
 
-        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, ids.HandForestId, ManaColor.Green)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, ids.BattlefieldForestId, ManaColor.Green)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new CastSpellAction(0, bearId)).IsSuccess);
+        Run(engine, new TapPermanentForManaAction(0, ids.HandForestId, ManaColor.Green));
+        Run(engine, new TapPermanentForManaAction(0, ids.BattlefieldForestId, ManaColor.Green));
+        Run(engine, new CastSpellAction(0, bearId));
 
         Assert.True(engine.State.GetCard(ids.HandForestId).IsTapped);
         Assert.True(engine.State.GetCard(ids.BattlefieldForestId).IsTapped);
 
-        Assert.True(engine.ExecuteAction(new PassPriorityAction(0)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new PassPriorityAction(1)).IsSuccess);
+        ResolveTopOfStack(engine);
 
         Assert.Equal(Zone.Battlefield, engine.State.GetCard(bearId).CurrentZone);
         Assert.True(engine.State.GetCard(ids.HandForestId).IsTapped);
         Assert.True(engine.State.GetCard(ids.BattlefieldForestId).IsTapped);
 
-        var view = MtgEngine.Core.Views.PlayerViewStateBuilder.Build(engine.State, 0, engine.UndoCount);
+        var view = PlayerViewStateBuilder.Build(engine.State, 0, engine.UndoCount);
         Assert.True(view.Battlefield.Single(c => c.InstanceId == ids.HandForestId).IsTapped);
         Assert.True(view.Battlefield.Single(c => c.InstanceId == ids.BattlefieldForestId).IsTapped);
     }
@@ -192,10 +191,7 @@ public sealed class UndoManaTests
 
         var engine = new GameEngine(state);
         engine.StartMatch();
-        while (engine.State.CurrentStep != TurnStep.Main1)
-        {
-            engine.ExecuteAction(new PassPriorityAction(engine.State.Players[engine.State.PriorityPlayerIndex].PlayerId));
-        }
+        AdvanceToStep(engine, TurnStep.Main1);
 
         return (engine, new ManaTestIds(handForest, bfForest, pain, petal));
     }

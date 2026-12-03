@@ -13,4 +13,5 @@ public sealed record SpellEffectDefinition(
     Func<GameState, int, int, string?>? ExtraTargetCheck = null,
     Func<GameState, int, int, string?>? ExtraCastCheck = null,
     SpellAdditionalCostKind AdditionalCost = SpellAdditionalCostKind.None,
-    IReadOnlyList<SpellModeDefinition>? Modes = null);
+    IReadOnlyList<SpellModeDefinition>? Modes = null,
+    bool ExileOnResolve = false);

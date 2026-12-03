@@ -1,6 +1,7 @@
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Events;
+using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Engine;
@@ -14,6 +15,13 @@ public sealed class CombatManager
 
     public void DeclareAttackers(GameState state, DeclareAttackersAction action, List<GameEvent> events)
     {
+        var attackTax = StaticPermissionRules.GetAttackTaxCost(state, action.AttackerToDefenderMap);
+        if (attackTax > 0)
+        {
+            var attackerPlayer = state.GetPlayer(action.PlayerId);
+            ManaPaymentSolver.TryPay(attackerPlayer.ManaPool, new ManaCost { Generic = attackTax });
+        }
+
         state.Combat.AttackersDeclared = true;
         foreach (var (attackerId, defenderId) in action.AttackerToDefenderMap)
         {

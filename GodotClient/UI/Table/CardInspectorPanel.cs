@@ -42,6 +42,17 @@ public partial class CardInspectorPanel : PanelContainer
         _detailsScroll.ScrollVertical = 0;
     }
 
+    public void ShowStackItem(StackItemView item, DeckCatalogService catalog)
+    {
+        _zoomTexture.Texture = catalog.LoadCardTexture(item.ImagePath);
+        var kind = item.IsSpell ? "Hechizo" : (item.IsTriggeredAbility ? "Habilidad disparada" : "Habilidad activada");
+        var stackDetail = string.IsNullOrWhiteSpace(item.AbilityText) ? string.Empty : $"\nEn la pila: {item.AbilityText}";
+        var targets = string.IsNullOrWhiteSpace(item.TargetSummary) ? string.Empty : $"\nObjetivos: {item.TargetSummary}";
+        var plain = $"{item.CardName} {item.ManaCost}\n[{kind}] {item.TypeLine}{stackDetail}{targets}\n\n{item.OracleText}".Trim();
+        _detailsLabel.Text = ManaSymbolFormatter.ToBbCode(plain, ResourceLoader.Exists(ManaSymbolFormatter.ManaFontResourcePath));
+        _detailsScroll.ScrollVertical = 0;
+    }
+
     public void UpdateCommanderSummary(PlayerViewState state)
     {
         var viewer = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId);

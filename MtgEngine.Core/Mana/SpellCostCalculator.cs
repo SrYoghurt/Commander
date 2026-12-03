@@ -5,9 +5,41 @@ namespace MtgEngine.Core.Mana;
 
 /// <summary>
 /// Calcula impuestos adicionales y reducciones genéricas de coste para hechizos (CQS puro).
+/// Usa tablas declarativas por carta/efecto en lugar de cadenas de condicionales.
 /// </summary>
 public static class SpellCostCalculator
 {
+    private delegate int ControlledDiscountRule(GameState state, CardInstance permanent, CardDefinition spell, bool isInstantOrSorcery);
+    private delegate int BattlefieldTaxRule(CardInstance permanent, int casterId, int activePlayerId);
+
+    private static readonly Dictionary<string, Func<GameState, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Blasphemous Act"] = CountBattlefieldCreatures
+    };
+
+    private static readonly Dictionary<string, ControlledDiscountRule> ControlledReductionRules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Baral, Chief of Compliance"] = InstantOrSorceryDiscount(1),
+        ["Case of the Ransacked Lab"] = InstantOrSorceryDiscount(1),
+        ["Primal Amulet"] = InstantOrSorceryDiscount(1),
+        ["Primal Amulet // Primal Wellspring"] = InstantOrSorceryDiscount(1),
+        ["Foundry Inspector"] = TypeDiscount("Artifact", 1),
+        ["Herald of the Pantheon"] = TypeDiscount("Enchantment", 1),
+        ["Jhoira's Familiar"] = (_, _, spell, _) => IsHistoric(spell) ? 1 : 0,
+        ["Jet Medallion"] = ColorDiscount(ManaColor.Black, 1),
+        ["Mindsplice Apparatus"] = (_, perm, _, isInstantOrSorcery) =>
+            isInstantOrSorcery ? perm.Counters.GetValueOrDefault(CounterType.Oil, 0) : 0,
+        ["Grand Arbiter Augustin IV"] = (_, _, spell, _) => GetGrandArbiterDiscount(spell),
+        ["Rakdos, Lord of Riots"] = (state, perm, spell, _) =>
+            CardTypeHelper.IsCreature(spell) ? StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, perm.ControllerId) : 0
+    };
+
+    private static readonly Dictionary<string, BattlefieldTaxRule> BattlefieldTaxRules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Grand Arbiter Augustin IV"] = (perm, casterId, _) => perm.ControllerId != casterId ? 1 : 0,
+        ["Defense Grid"] = (_, casterId, activePlayerId) => casterId != activePlayerId ? 3 : 0
+    };
+
     public static (int AdditionalGenericTax, int GenericReduction) GetModifiers(
         GameState state,
         PlayerState caster,
@@ -32,10 +64,7 @@ public static class SpellCostCalculator
         int? maxLegalTargets = null)
     {
         var cost = ManaCostParser.Parse(card.Definition.ManaCost);
-        if (cost.XCount <= 0)
-        {
-            return 0;
-        }
+        if (cost.XCount <= 0) return 0;
 
         var (additionalTax, genericReduction) = GetModifiers(state, caster, card, sourceZone);
         if (!ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, 0, genericReduction, caster.Life))
@@ -44,10 +73,7 @@ public static class SpellCostCalculator
         }
 
         var maxUpper = (caster.ManaPool.Total + genericReduction) / cost.XCount + 1;
-        if (maxLegalTargets.HasValue)
-        {
-            maxUpper = Math.Min(maxUpper, Math.Max(0, maxLegalTargets.Value));
-        }
+        if (maxLegalTargets.HasValue) maxUpper = Math.Min(maxUpper, Math.Max(0, maxLegalTargets.Value));
 
         var x = 0;
         while (x < maxUpper && ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, x + 1, genericReduction, caster.Life))
@@ -60,13 +86,14 @@ public static class SpellCostCalculator
 
     private static int GetSelfCostReduction(GameState state, CardInstance card)
     {
-        if (!card.Definition.Name.Equals("Blasphemous Act", StringComparison.OrdinalIgnoreCase)
-            && !card.Definition.OracleText.Contains("costs {1} less to cast for each creature on the battlefield", StringComparison.OrdinalIgnoreCase))
+        if (SelfReductionRules.TryGetValue(card.Definition.Name, out var rule))
         {
-            return 0;
+            return rule(state);
         }
 
-        return state.Battlefield.Count(id => CardTypeHelper.IsCreature(state.GetCard(id).Definition));
+        return card.Definition.OracleText.Contains("costs {1} less to cast for each creature on the battlefield", StringComparison.OrdinalIgnoreCase)
+            ? CountBattlefieldCreatures(state)
+            : 0;
     }
 
     private static int GetBattlefieldCostReduction(GameState state, int casterId, CardDefinition spellDef)
@@ -77,71 +104,15 @@ public static class SpellCostCalculator
         foreach (var permanentId in state.Battlefield)
         {
             var perm = state.GetCard(permanentId);
-            if (perm.ControllerId != casterId)
+            if (perm.ControllerId != casterId) continue;
+            if (ControlledReductionRules.TryGetValue(CardFaceHelper.GetName(perm), out var rule))
             {
-                continue;
+                reduction += rule(state, perm, spellDef, isInstantOrSorcery);
             }
-
-            reduction += GetControlledCostReduction(perm, spellDef, isInstantOrSorcery);
         }
 
         return reduction;
     }
-
-    private static int GetControlledCostReduction(CardInstance perm, CardDefinition spellDef, bool isInstantOrSorcery)
-    {
-        var name = CardFaceHelper.GetName(perm);
-        if (isInstantOrSorcery && IsInstantSorceryDiscountOne(name))
-        {
-            return 1;
-        }
-
-        if (name.Equals("Foundry Inspector", StringComparison.OrdinalIgnoreCase) && CardTypeHelper.HasType(spellDef, "Artifact"))
-        {
-            return 1;
-        }
-
-        if (name.Equals("Herald of the Pantheon", StringComparison.OrdinalIgnoreCase) && CardTypeHelper.HasType(spellDef, "Enchantment"))
-        {
-            return 1;
-        }
-
-        if (name.Equals("Jet Medallion", StringComparison.OrdinalIgnoreCase))
-        {
-            var cost = ManaCostParser.Parse(spellDef.ManaCost);
-            return cost.Black > 0 || HasHybridColor(cost, ManaColor.Black) || cost.PhyrexianRequirements.Contains(ManaColor.Black) ? 1 : 0;
-        }
-
-        if (isInstantOrSorcery && name.Equals("Mindsplice Apparatus", StringComparison.OrdinalIgnoreCase))
-        {
-            return perm.Counters.GetValueOrDefault(CounterType.Oil, 0);
-        }
-
-        if (name.Equals("Grand Arbiter Augustin IV", StringComparison.OrdinalIgnoreCase))
-        {
-            return GetGrandArbiterDiscount(spellDef);
-        }
-
-        return 0;
-    }
-
-    private static bool IsInstantSorceryDiscountOne(string permanentName) =>
-        permanentName.Equals("Baral, Chief of Compliance", StringComparison.OrdinalIgnoreCase)
-        || permanentName.Equals("Case of the Ransacked Lab", StringComparison.OrdinalIgnoreCase)
-        || permanentName.Equals("Primal Amulet", StringComparison.OrdinalIgnoreCase)
-        || permanentName.Equals("Primal Amulet // Primal Wellspring", StringComparison.OrdinalIgnoreCase);
-
-    private static int GetGrandArbiterDiscount(CardDefinition spellDef)
-    {
-        var cost = ManaCostParser.Parse(spellDef.ManaCost);
-        var discount = 0;
-        if (cost.White > 0 || HasHybridColor(cost, ManaColor.White)) discount++;
-        if (cost.Blue > 0 || HasHybridColor(cost, ManaColor.Blue)) discount++;
-        return discount;
-    }
-
-    private static bool HasHybridColor(ManaCost cost, ManaColor color) =>
-        cost.HybridRequirements.Any(h => h.Options.Contains(color));
 
     private static int GetBattlefieldTaxIncrease(GameState state, int casterId)
     {
@@ -151,17 +122,41 @@ public static class SpellCostCalculator
         foreach (var permanentId in state.Battlefield)
         {
             var perm = state.GetCard(permanentId);
-            var name = perm.Definition.Name;
-            if (perm.ControllerId != casterId && name.Equals("Grand Arbiter Augustin IV", StringComparison.OrdinalIgnoreCase))
+            if (BattlefieldTaxRules.TryGetValue(CardFaceHelper.GetName(perm), out var rule))
             {
-                tax += 1;
-            }
-            else if (casterId != activePlayerId && name.Equals("Defense Grid", StringComparison.OrdinalIgnoreCase))
-            {
-                tax += 3;
+                tax += rule(perm, casterId, activePlayerId);
             }
         }
 
         return tax;
     }
+
+    private static int CountBattlefieldCreatures(GameState state) =>
+        state.Battlefield.Count(id => CardTypeHelper.IsCreature(state.GetCard(id).Definition));
+
+    private static ControlledDiscountRule InstantOrSorceryDiscount(int amount) =>
+        (_, _, _, isInstantOrSorcery) => isInstantOrSorcery ? amount : 0;
+
+    private static ControlledDiscountRule TypeDiscount(string cardType, int amount) =>
+        (_, _, spell, _) => CardTypeHelper.HasType(spell, cardType) ? amount : 0;
+
+    private static ControlledDiscountRule ColorDiscount(ManaColor color, int amount) =>
+        (_, _, spell, _) => HasManaColor(ManaCostParser.Parse(spell.ManaCost), color) ? amount : 0;
+
+    private static int GetGrandArbiterDiscount(CardDefinition spellDef)
+    {
+        var cost = ManaCostParser.Parse(spellDef.ManaCost);
+        return (HasManaColor(cost, ManaColor.White) ? 1 : 0)
+            + (HasManaColor(cost, ManaColor.Blue) ? 1 : 0);
+    }
+
+    private static bool IsHistoric(CardDefinition spell) =>
+        CardTypeHelper.HasType(spell, "Artifact")
+        || CardTypeHelper.IsLegendary(spell)
+        || spell.Subtypes.Any(s => s.Equals("Saga", StringComparison.OrdinalIgnoreCase));
+
+    private static bool HasManaColor(ManaCost cost, ManaColor color) =>
+        cost.GetRequiredFixed(color) > 0
+        || cost.HybridRequirements.Any(h => h.Options.Contains(color))
+        || cost.PhyrexianRequirements.Contains(color);
 }

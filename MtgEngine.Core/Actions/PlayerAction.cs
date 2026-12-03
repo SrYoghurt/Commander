@@ -45,7 +45,8 @@ public sealed record PlayLandAction(
     int PlayerId,
     int CardInstanceId,
     bool PayLifeToEnterUntapped = false,
-    bool PlayBackFace = false) : PlayerAction(PlayerId);
+    bool PlayBackFace = false,
+    int? CopyTargetPermanentId = null) : PlayerAction(PlayerId);
 
 public sealed record TapPermanentForManaAction(
     int PlayerId,

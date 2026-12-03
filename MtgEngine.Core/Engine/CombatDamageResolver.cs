@@ -86,35 +86,31 @@ public sealed class CombatDamageResolver
     {
         var remaining = totalPower;
         var hasDeathtouch = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Deathtouch");
-        CardInstance? lastLivingBlocker = null;
+        var assignments = new List<(CardInstance Blocker, int Amount)>(blockerIds.Count);
 
         foreach (var blockerId in blockerIds)
         {
-            if (remaining <= 0)
-            {
-                break;
-            }
+            if (remaining <= 0) break;
 
             var blocker = state.GetCard(blockerId);
-            if (blocker.CurrentZone != Zone.Battlefield)
-            {
-                continue;
-            }
+            if (blocker.CurrentZone != Zone.Battlefield) continue;
 
-            lastLivingBlocker = blocker;
             var lethal = ComputeLethalDamageRequired(state, blocker, hasDeathtouch);
             var assigned = Math.Min(remaining, lethal);
-            if (assigned > 0)
-            {
-                ApplyCreatureDamage(state, attacker, blocker, assigned, hasDeathtouch, events);
-                remaining -= assigned;
-            }
+            assignments.Add((blocker, assigned));
+            remaining -= assigned;
         }
 
-        if (remaining > 0 && lastLivingBlocker is not null && !CardCharacteristicEvaluator.HasKeyword(state, attacker, "Trample"))
+        if (remaining > 0 && assignments.Count > 0 && !CardCharacteristicEvaluator.HasKeyword(state, attacker, "Trample"))
         {
-            ApplyCreatureDamage(state, attacker, lastLivingBlocker, remaining, hasDeathtouch, events);
-            return 0;
+            var last = assignments[^1];
+            assignments[^1] = (last.Blocker, last.Amount + remaining);
+            remaining = 0;
+        }
+
+        foreach (var (blocker, amount) in assignments)
+        {
+            if (amount > 0) ApplyCreatureDamage(state, attacker, blocker, amount, hasDeathtouch, events);
         }
 
         return remaining;
@@ -180,6 +176,7 @@ public sealed class CombatDamageResolver
         var defender = state.GetPlayer(defenderId);
         var oldLife = defender.Life;
         defender.Life -= finalAmount;
+        if (finalAmount > 0) defender.LifeLostThisTurn += finalAmount;
         if (attacker.IsCommander)
         {
             defender.RecordCommanderDamage(attacker.InstanceId, finalAmount);
@@ -203,14 +200,11 @@ public sealed class CombatDamageResolver
         events.Add(new LifeChangedEvent(controller.PlayerId, oldLife, controller.Life));
     }
 
-    private static bool AnyCombatCreatureHasFirstOrDoubleStrike(GameState state)
-    {
-        var ids = state.Combat.AttackerToDefender.Keys.Concat(state.Combat.BlockerToAttacker.Keys);
-        return ids.Select(state.GetCard)
-            .Where(c => c.CurrentZone == Zone.Battlefield)
-            .Any(c => CardCharacteristicEvaluator.HasKeyword(state, c, "First Strike")
-                || CardCharacteristicEvaluator.HasKeyword(state, c, "Double Strike"));
-    }
+    private static bool AnyCombatCreatureHasFirstOrDoubleStrike(GameState state) =>
+        state.Combat.AttackerToDefender.Keys
+            .Concat(state.Combat.BlockerToAttacker.Keys)
+            .Select(state.GetCard)
+            .Any(c => c.CurrentZone == Zone.Battlefield && ShouldDealDamageInPass(state, c, isFirstStrikePass: true));
 
     private static bool ShouldDealDamageInPass(GameState state, CardInstance creature, bool isFirstStrikePass)
     {

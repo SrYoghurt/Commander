@@ -8,134 +8,143 @@ using MtgEngine.Core.Views;
 namespace GodotClient.UI.Table;
 
 /// <summary>
-/// Barra de fases clickable para configurar paradas, pasar prioridad, F6 y confirmar combate.
+/// Barra compacta con un único cuadro de fase (clic abre prompt de paradas automáticas)
+/// y un único botón de prioridad/turno (clic abre prompt con Pasar, Terminar turno, F6 y Bots).
 /// </summary>
 public partial class PhaseStopBar : PanelContainer
 {
+    private const int ActionPassPriority = 100, ActionEndTurn = 101, ActionToggleAutoPass = 102, ActionPassBots = 103;
+    private const int StopResetDefault = 200, StopClearAll = 201;
+
     private static readonly (TurnStep Step, string Label)[] VisibleSteps =
     [
-        (TurnStep.Upkeep, "Upk"),
-        (TurnStep.Draw, "Draw"),
-        (TurnStep.Main1, "Main1"),
-        (TurnStep.BeginningOfCombat, "BegCbt"),
-        (TurnStep.DeclareAttackers, "Atk"),
-        (TurnStep.DeclareBlockers, "Blk"),
-        (TurnStep.CombatDamage, "Dmg"),
-        (TurnStep.EndOfCombat, "EndCbt"),
-        (TurnStep.Main2, "Main2"),
-        (TurnStep.EndStep, "End")
+        (TurnStep.Upkeep, "Mantenimiento (Upkeep)"), (TurnStep.Draw, "Robo (Draw)"),
+        (TurnStep.Main1, "Fase Principal 1"), (TurnStep.BeginningOfCombat, "Inicio de Combate"),
+        (TurnStep.DeclareAttackers, "Declarar Atacantes"), (TurnStep.DeclareBlockers, "Declarar Bloqueadores"),
+        (TurnStep.CombatDamage, "Daño de Combate"), (TurnStep.EndOfCombat, "Fin de Combate"),
+        (TurnStep.Main2, "Fase Principal 2"), (TurnStep.EndStep, "Paso Final (End Step)")
     ];
 
-    private readonly Dictionary<TurnStep, Button> _stepButtons = [];
     private readonly HashSet<TurnStep> _stops = [TurnStep.Main1, TurnStep.DeclareAttackers, TurnStep.DeclareBlockers, TurnStep.Main2];
-    private Container _stepsRow = null!;
-    private Button _confirmCombatButton = null!;
-    private Button _passPriorityButton = null!;
-    private Button _endTurnButton = null!;
-    private Button _passBotsButton = null!;
-    private Button _autoPassButton = null!;
+    private Button _phaseButton = null!, _confirmCombatButton = null!, _turnActionButton = null!;
+    private Label _priorityLabel = null!;
+    private PopupMenu _stopsPopup = null!, _turnActionPopup = null!;
+    private PlayerViewState? _lastState;
+    private bool _hasBots;
 
-    public event Action? PassPriorityRequested;
-    public event Action? EndTurnRequested;
-    public event Action? PassBotsRequested;
+    public event Action? PassPriorityRequested, EndTurnRequested, PassBotsRequested, ConfirmCombatRequested;
     public event Action<bool>? AutoPassToggled;
-    public event Action? ConfirmCombatRequested;
-
     public bool HasStopOn(TurnStep step) => _stops.Contains(step);
 
     public override void _Ready()
     {
-        _stepsRow = GetNode<Container>("Margin/HBox/StepsRow");
+        _phaseButton = GetNode<Button>("Margin/HBox/PhaseButton");
+        _priorityLabel = GetNode<Label>("Margin/HBox/PriorityLabel");
         _confirmCombatButton = GetNode<Button>("Margin/HBox/ConfirmCombatButton");
-        _passPriorityButton = GetNode<Button>("Margin/HBox/PassPriorityButton");
-        _endTurnButton = GetNode<Button>("Margin/HBox/EndTurnButton");
-        _passBotsButton = GetNode<Button>("Margin/HBox/PassBotsButton");
-        _autoPassButton = GetNode<Button>("Margin/HBox/AutoPassButton");
-
-        BuildStepButtons();
-        _confirmCombatButton.Pressed += OnConfirmCombat;
-        _passPriorityButton.Pressed += OnPassPriority;
-        _endTurnButton.Pressed += OnEndTurn;
-        _passBotsButton.Pressed += OnPassBots;
-        _autoPassButton.Toggled += OnAutoPassToggled;
+        _turnActionButton = GetNode<Button>("Margin/HBox/TurnActionButton");
+        _stopsPopup = GetNode<PopupMenu>("StopsPopup");
+        _turnActionPopup = GetNode<PopupMenu>("TurnActionPopup");
+        BindEvents(true);
     }
 
-    public override void _ExitTree()
-    {
-        foreach (var (_, button) in _stepButtons)
-        {
-            if (IsInstanceValid(button)) button.QueueFree();
-        }
-
-        _confirmCombatButton.Pressed -= OnConfirmCombat;
-        _passPriorityButton.Pressed -= OnPassPriority;
-        _endTurnButton.Pressed -= OnEndTurn;
-        _passBotsButton.Pressed -= OnPassBots;
-        _autoPassButton.Toggled -= OnAutoPassToggled;
-    }
+    public override void _ExitTree() => BindEvents(false);
 
     public void UpdateState(PlayerViewState state, int pendingCombatCount, bool hasBots = false)
     {
-        var isMyPriority = !state.IsInMulliganPhase && state.PriorityPlayerId == state.ViewerPlayerId;
-        var canEndTurn = isMyPriority && state.ActivePlayerId == state.ViewerPlayerId && state.Stack.Count == 0;
-        var viewerAutoPass = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId)?.AutoPassTurn == true;
+        _lastState = state;
+        _hasBots = hasBots;
 
-        _passPriorityButton.Disabled = !isMyPriority;
-        _endTurnButton.Disabled = !canEndTurn;
-        _passBotsButton.Visible = hasBots;
-        _passBotsButton.Disabled = state.IsInMulliganPhase || isMyPriority;
-        _autoPassButton.Disabled = state.IsInMulliganPhase;
-        _autoPassButton.SetPressedNoSignal(viewerAutoPass);
+        var isMyPriority = !state.IsInMulliganPhase && state.PriorityPlayerId == state.ViewerPlayerId;
+        var viewerAutoPass = state.Players.FirstOrDefault(p => p.PlayerId == state.ViewerPlayerId)?.AutoPassTurn == true;
+        var prioName = FindPlayerName(state, state.PriorityPlayerId);
+
+        RefreshPhaseButton(state);
+        _priorityLabel.Text = state.IsInMulliganPhase ? "Fase de Mulligan" : (isMyPriority ? "● Tu prioridad" : $"Esperando a {prioName}");
+        _priorityLabel.AddThemeColorOverride("font_color", isMyPriority ? new Color(0.45f, 0.94f, 0.58f) : new Color(0.68f, 0.74f, 0.84f));
 
         var canAttack = state.CurrentStep == TurnStep.DeclareAttackers && state.ActivePlayerId == state.ViewerPlayerId && !state.AttackersDeclared;
         var canBlock = state.CurrentStep == TurnStep.DeclareBlockers && state.ActivePlayerId != state.ViewerPlayerId;
         _confirmCombatButton.Visible = isMyPriority && (canAttack || canBlock);
-        _confirmCombatButton.Text = state.CurrentStep == TurnStep.DeclareAttackers
-            ? $"Atacar ({pendingCombatCount})"
-            : $"Bloquear ({pendingCombatCount})";
+        _confirmCombatButton.Text = state.CurrentStep == TurnStep.DeclareAttackers ? $"Atacar ({pendingCombatCount})" : $"Bloquear ({pendingCombatCount})";
 
-        foreach (var (step, label) in VisibleSteps)
-        {
-            var btn = _stepButtons[step];
-            var marker = _stops.Contains(step) ? "• " : string.Empty;
-            btn.Text = $"{marker}{label}";
-            btn.Modulate = state.CurrentStep == step ? new Color(1.0f, 0.85f, 0.3f) : Colors.White;
-        }
+        _turnActionButton.Disabled = state.IsInMulliganPhase;
+        _turnActionButton.Text = viewerAutoPass ? "Auto-Pass (F6) ▾" : (isMyPriority ? "Pasar / Turno ▾" : (hasBots ? "Turno / Bots ▾" : "Turno ▾"));
+        _turnActionButton.Modulate = isMyPriority ? new Color(1.0f, 0.92f, 0.62f) : Colors.White;
     }
 
-    private void BuildStepButtons()
+    private void RefreshPhaseButton(PlayerViewState state)
     {
-        foreach (var (step, label) in VisibleSteps)
-        {
-            var button = new Button { Text = label, ToggleMode = true, ButtonPressed = _stops.Contains(step) };
-            button.AddThemeFontSizeOverride("font_size", 11);
-            var captured = step;
-            button.Toggled += pressed => ToggleStop(captured, pressed);
-            _stepsRow.AddChild(button);
-            _stepButtons[step] = button;
-        }
+        var stepLabel = VisibleSteps.FirstOrDefault(s => s.Step == state.CurrentStep).Label ?? state.CurrentStep.ToString();
+        var stopBadge = _stops.Contains(state.CurrentStep) ? " ⏸" : string.Empty;
+        _phaseButton.Text = $"T{state.TurnNumber} • {stepLabel} ({FindPlayerName(state, state.ActivePlayerId)}){stopBadge}  ▾";
+        _phaseButton.TooltipText = $"Clic para configurar paradas automáticas ({_stops.Count} activas).";
+        _phaseButton.Modulate = state.CurrentPhase == TurnPhase.Combat ? new Color(1.0f, 0.82f, 0.68f) : Colors.White;
     }
 
-    private void ToggleStop(TurnStep step, bool enabled)
+    private void OnPhaseButtonPressed()
     {
-        if (enabled) _stops.Add(step);
-        else _stops.Remove(step);
-        _stepButtons[step].Text = $"{(enabled ? "• " : string.Empty)}{GetLabel(step)}";
-    }
-
-    private static string GetLabel(TurnStep step)
-    {
-        foreach (var (s, lbl) in VisibleSteps)
+        _stopsPopup.Clear();
+        for (var i = 0; i < VisibleSteps.Length; i++)
         {
-            if (s == step) return lbl;
+            var (step, label) = VisibleSteps[i];
+            _stopsPopup.AddCheckItem(_lastState?.CurrentStep == step ? $"{label}  ◀" : label, i);
+            _stopsPopup.SetItemChecked(_stopsPopup.ItemCount - 1, _stops.Contains(step));
         }
 
-        return step.ToString();
+        _stopsPopup.AddSeparator();
+        _stopsPopup.AddItem("Restaurar paradas por defecto", StopResetDefault);
+        _stopsPopup.AddItem("Quitar todas las paradas", StopClearAll);
+        PopupBelow(_stopsPopup, _phaseButton);
     }
 
-    private void OnPassPriority() => PassPriorityRequested?.Invoke();
-    private void OnEndTurn() => EndTurnRequested?.Invoke();
-    private void OnPassBots() => PassBotsRequested?.Invoke();
-    private void OnAutoPassToggled(bool pressed) => AutoPassToggled?.Invoke(pressed);
+    private void OnTurnActionButtonPressed()
+    {
+        if (_lastState is null || _lastState.IsInMulliganPhase) return;
+        var isMyPriority = _lastState.PriorityPlayerId == _lastState.ViewerPlayerId;
+        var canEndTurn = isMyPriority && _lastState.ActivePlayerId == _lastState.ViewerPlayerId && _lastState.Stack.Count == 0;
+        var autoPass = _lastState.Players.FirstOrDefault(p => p.PlayerId == _lastState.ViewerPlayerId)?.AutoPassTurn == true;
+
+        _turnActionPopup.Clear();
+        AddMenuItem(_turnActionPopup, "Pasar prioridad (Espacio)", ActionPassPriority, !isMyPriority);
+        AddMenuItem(_turnActionPopup, "Terminar turno", ActionEndTurn, !canEndTurn);
+        _turnActionPopup.AddSeparator();
+        _turnActionPopup.AddCheckItem("Auto-Pass turno (F6)", ActionToggleAutoPass);
+        _turnActionPopup.SetItemChecked(_turnActionPopup.ItemCount - 1, autoPass);
+        if (_hasBots) AddMenuItem(_turnActionPopup, "Pasar prioridad de bots", ActionPassBots, isMyPriority);
+        PopupBelow(_turnActionPopup, _turnActionButton);
+    }
+
+    private void OnStopPopupIdPressed(long id)
+    {
+        if (id == StopResetDefault) { _stops.Clear(); _stops.UnionWith([TurnStep.Main1, TurnStep.DeclareAttackers, TurnStep.DeclareBlockers, TurnStep.Main2]); }
+        else if (id == StopClearAll) _stops.Clear();
+        else if (id >= 0 && id < VisibleSteps.Length)
+        {
+            var step = VisibleSteps[id].Step;
+            if (!_stops.Add(step)) _stops.Remove(step);
+            _stopsPopup.SetItemChecked((int)id, _stops.Contains(step));
+        }
+
+        if (_lastState is not null) RefreshPhaseButton(_lastState);
+    }
+
+    private void OnTurnActionIdPressed(long id)
+    {
+        if (id == ActionPassPriority) PassPriorityRequested?.Invoke();
+        else if (id == ActionEndTurn) EndTurnRequested?.Invoke();
+        else if (id == ActionPassBots) PassBotsRequested?.Invoke();
+        else if (id == ActionToggleAutoPass)
+            AutoPassToggled?.Invoke(_lastState?.Players.FirstOrDefault(p => p.PlayerId == _lastState.ViewerPlayerId)?.AutoPassTurn != true);
+    }
+
+    private void BindEvents(bool on)
+    {
+        if (on) { _phaseButton.Pressed += OnPhaseButtonPressed; _turnActionButton.Pressed += OnTurnActionButtonPressed; _confirmCombatButton.Pressed += OnConfirmCombat; _stopsPopup.IdPressed += OnStopPopupIdPressed; _turnActionPopup.IdPressed += OnTurnActionIdPressed; }
+        else { _phaseButton.Pressed -= OnPhaseButtonPressed; _turnActionButton.Pressed -= OnTurnActionButtonPressed; _confirmCombatButton.Pressed -= OnConfirmCombat; _stopsPopup.IdPressed -= OnStopPopupIdPressed; _turnActionPopup.IdPressed -= OnTurnActionIdPressed; }
+    }
+
+    private static string FindPlayerName(PlayerViewState s, int id) => s.Players.FirstOrDefault(p => p.PlayerId == id)?.Name ?? $"J{id + 1}";
+    private static void AddMenuItem(PopupMenu menu, string text, int id, bool disabled) { menu.AddItem(text, id); menu.SetItemDisabled(menu.ItemCount - 1, disabled); }
+    private static void PopupBelow(PopupMenu popup, Control anchor) { var r = anchor.GetGlobalRect(); popup.Position = new((int)r.Position.X, (int)(r.Position.Y + r.Size.Y + 4)); popup.ResetSize(); popup.Popup(); }
     private void OnConfirmCombat() => ConfirmCombatRequested?.Invoke();
 }

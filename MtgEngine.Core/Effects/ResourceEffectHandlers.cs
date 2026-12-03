@@ -16,19 +16,65 @@ public static class ResourceEffectHandlers
         var player = state.GetPlayer(playerId);
         for (var i = 0; i < count; i++)
         {
-            if (player.Library.Count == 0)
-            {
-                break;
-            }
-
-            var topCardId = player.Library[^1];
-            state.MoveCardZone(topCardId, Zone.Hand);
-            events.Add(new ZoneChangedEvent(topCardId, Zone.Library, Zone.Hand));
-            events.Add(new CardDrawnEvent(player.PlayerId, topCardId));
+            DrawSingleCard(state, player, events);
         }
 
         AdjustLife(player, -lifeLoss, events);
     }
+
+    /// <summary>
+    /// Ejecuta un robo de carta respetando reemplazos de robo activos (ej. Abundance).
+    /// </summary>
+    public static void DrawSingleCard(GameState state, PlayerState player, List<GameEvent> events)
+    {
+        if (player.Library.Count == 0) return;
+
+        if (player.AbundancePreference != AbundanceDrawMode.Normal && ControlsCard(state, player.PlayerId, "Abundance"))
+        {
+            ResolveAbundanceDraw(state, player, player.AbundancePreference == AbundanceDrawMode.Land, events);
+            return;
+        }
+
+        var topCardId = player.Library[^1];
+        state.MoveCardZone(topCardId, Zone.Hand);
+        events.Add(new ZoneChangedEvent(topCardId, Zone.Library, Zone.Hand));
+        events.Add(new CardDrawnEvent(player.PlayerId, topCardId));
+    }
+
+    private static void ResolveAbundanceDraw(GameState state, PlayerState player, bool wantLand, List<GameEvent> events)
+    {
+        var revealed = new List<int>();
+        int? matchId = null;
+
+        while (player.Library.Count > 0)
+        {
+            var topId = player.Library[^1];
+            player.Library.RemoveAt(player.Library.Count - 1);
+            var isLand = CardTypeHelper.IsLand(state.GetCard(topId).Definition);
+            if (isLand == wantLand)
+            {
+                matchId = topId;
+                break;
+            }
+
+            revealed.Add(topId);
+        }
+
+        foreach (var cardId in revealed) player.Library.Insert(0, cardId);
+        if (matchId is not int foundId) return;
+
+        player.Library.Add(foundId);
+        state.MoveCardZone(foundId, Zone.Hand);
+        events.Add(new ZoneChangedEvent(foundId, Zone.Library, Zone.Hand));
+    }
+
+    private static bool ControlsCard(GameState state, int controllerId, string cardName) =>
+        state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == controllerId
+                && CardFaceHelper.GetName(perm).Equals(cardName, StringComparison.OrdinalIgnoreCase);
+        });
 
     public static void AddMana(GameState state, int playerId, ManaColor color, int amount, List<GameEvent> events)
     {
@@ -69,6 +115,11 @@ public static class ResourceEffectHandlers
             postResolveLifeDelta: postResolveLifeDelta);
     }
 
+    private static readonly HashSet<string> AcademyManufactorTokenTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Clue", "Food", "Treasure"
+    };
+
     public static void CreateToken(
         GameState state,
         int controllerId,
@@ -78,8 +129,26 @@ public static class ResourceEffectHandlers
         List<GameEvent> events,
         string typeLine = "Creature Token",
         string[]? keywords = null,
-        string[]? supertypes = null)
+        string[]? supertypes = null,
+        bool applyReplacement = true)
     {
+        if (applyReplacement && AcademyManufactorTokenTypes.Contains(name))
+        {
+            var manufactors = CountAcademyManufactors(state, controllerId);
+            if (manufactors > 0)
+            {
+                var sets = Math.Min(27, (int)Math.Pow(3, manufactors - 1));
+                for (var s = 0; s < sets; s++)
+                {
+                    CreateToken(state, controllerId, "Clue", 0, 0, events, "Artifact Token — Clue", applyReplacement: false);
+                    CreateToken(state, controllerId, "Food", 0, 0, events, "Artifact Token — Food", applyReplacement: false);
+                    CreateToken(state, controllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure", applyReplacement: false);
+                }
+
+                return;
+            }
+        }
+
         var isCreature = typeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase);
         var tokenDef = new CardDefinition
         {
@@ -110,8 +179,18 @@ public static class ResourceEffectHandlers
 
         var oldLife = player.Life;
         player.Life += delta;
+        if (delta < 0) player.LifeLostThisTurn += -delta;
+
         events.Add(new LifeChangedEvent(player.PlayerId, oldLife, player.Life));
     }
+
+    private static int CountAcademyManufactors(GameState state, int controllerId) =>
+        state.Battlefield.Count(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == controllerId
+                && CardFaceHelper.GetName(perm).Equals("Academy Manufactor", StringComparison.OrdinalIgnoreCase);
+        });
 
     public static void ShuffleList(List<int> ids)
     {

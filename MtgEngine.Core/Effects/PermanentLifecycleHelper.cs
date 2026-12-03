@@ -49,7 +49,7 @@ public static class PermanentLifecycleHelper
         events.Add(new EquipmentAttachedEvent(equipmentId, targetCreatureId));
     }
 
-    public static void InitializeEntersBattlefieldCounters(CardInstance card)
+    public static void InitializeEntersBattlefieldCounters(CardInstance card, int xValue = 0, GameState? state = null)
     {
         if (CardFaceHelper.IsPlaneswalker(card)
             && int.TryParse(CardFaceHelper.GetBaseLoyalty(card), out var loyalty)
@@ -58,16 +58,48 @@ public static class PermanentLifecycleHelper
             card.Counters[CounterType.Loyalty] = loyalty;
         }
 
-        if (card.Definition.Name.Equals("Dark Depths", StringComparison.OrdinalIgnoreCase))
+        var name = card.Definition.Name;
+        if (name.Equals("Dark Depths", StringComparison.OrdinalIgnoreCase))
         {
             card.Counters[CounterType.Ice] = 10;
         }
-
-        if (card.Definition.Name.Equals("Baloth Prime", StringComparison.OrdinalIgnoreCase))
+        else if (name.Equals("Baloth Prime", StringComparison.OrdinalIgnoreCase))
         {
             card.IsTapped = true;
             card.Counters[CounterType.Stun] = 6;
         }
+        else if (name.Equals("Fated Firepower", StringComparison.OrdinalIgnoreCase) && xValue > 0)
+        {
+            card.Counters[CounterType.Fire] = xValue;
+        }
+        else if (name.Equals("Collective Inferno", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(card.ChosenCreatureType) && state is not null)
+        {
+            card.ChosenCreatureType = PickDefaultChosenCreatureType(state, card.ControllerId);
+        }
+    }
+
+    private static string PickDefaultChosenCreatureType(GameState state, int controllerId)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in state.Battlefield)
+        {
+            var perm = state.GetCard(id);
+            if (perm.ControllerId != controllerId || !CardCharacteristicEvaluator.IsCreature(state, perm)) continue;
+            foreach (var sub in CardCharacteristicEvaluator.GetEffectiveSubtypes(state, perm))
+                counts[sub] = counts.GetValueOrDefault(sub) + 1;
+        }
+
+        if (counts.Count > 0) return counts.OrderByDescending(kvp => kvp.Value).First().Key;
+
+        var player = state.GetPlayer(controllerId);
+        foreach (var cmdId in player.CommanderIds)
+        {
+            if (state.Cards.TryGetValue(cmdId, out var cmd) && cmd.Definition.Subtypes.Count > 0)
+                return cmd.Definition.Subtypes[0];
+        }
+
+        return "Wizard";
     }
 
     public static bool ReturnCardFromGraveyardToBattlefield(

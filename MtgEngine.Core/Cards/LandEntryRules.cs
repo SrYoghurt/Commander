@@ -9,37 +9,37 @@ public static class LandEntryRules
 {
     public const int ShocklandLifeCost = 2;
 
+    private static readonly Dictionary<string, int> ExtraLandDropBonuses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Azusa, Lost but Seeking"] = 2,
+        ["Exploration"] = 1,
+        ["Dryad of the Ilysian Grove"] = 1,
+        ["Icetill Explorer"] = 1,
+        ["Oracle of Mul Daya"] = 1,
+        ["The Gitrog Monster"] = 1
+    };
+
+    private static readonly HashSet<string> UntapOverrideCards = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Spelunking",
+        "Horizon Explorer"
+    };
+
     public static int GetEffectiveMaxLandsPerTurn(GameState state, PlayerState player)
     {
         var extra = 0;
         foreach (var permId in state.Battlefield)
         {
             var perm = state.GetCard(permId);
-            if (perm.ControllerId != player.PlayerId)
+            if (perm.ControllerId == player.PlayerId
+                && ExtraLandDropBonuses.TryGetValue(perm.Definition.Name, out var bonus))
             {
-                continue;
-            }
-
-            var name = perm.Definition.Name;
-            if (name.Equals("Azusa, Lost but Seeking", StringComparison.OrdinalIgnoreCase))
-            {
-                extra += 2;
-            }
-            else if (IsPlusOneLandDropPermanent(name))
-            {
-                extra += 1;
+                extra += bonus;
             }
         }
 
         return player.MaxLandsPerTurn + player.BonusLandsThisTurn + extra;
     }
-
-    private static bool IsPlusOneLandDropPermanent(string name) =>
-        name.Equals("Exploration", StringComparison.OrdinalIgnoreCase)
-        || name.Equals("Dryad of the Ilysian Grove", StringComparison.OrdinalIgnoreCase)
-        || name.Equals("Icetill Explorer", StringComparison.OrdinalIgnoreCase)
-        || name.Equals("Oracle of Mul Daya", StringComparison.OrdinalIgnoreCase)
-        || name.Equals("The Gitrog Monster", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsShockland(CardDefinition definition) =>
         !string.IsNullOrWhiteSpace(definition.OracleText)
@@ -94,9 +94,7 @@ public static class LandEntryRules
         state.Battlefield.Any(id =>
         {
             var perm = state.GetCard(id);
-            return perm.ControllerId == controllerId
-                && (perm.Definition.Name.Equals("Spelunking", StringComparison.OrdinalIgnoreCase)
-                    || perm.Definition.Name.Equals("Horizon Explorer", StringComparison.OrdinalIgnoreCase));
+            return perm.ControllerId == controllerId && UntapOverrideCards.Contains(perm.Definition.Name);
         });
 
     private static bool HasStandaloneTappedLine(string oracleText) =>

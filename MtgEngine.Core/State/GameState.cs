@@ -180,6 +180,8 @@ public sealed class GameState
         }
 
         card.AttachedToId = null;
+        card.CopiedDefinition = null;
+        card.ChosenCreatureType = null;
         foreach (var childId in card.Attachments)
         {
             if (_cards.TryGetValue(childId, out var child))

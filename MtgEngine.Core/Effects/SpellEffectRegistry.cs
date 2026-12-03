@@ -121,7 +121,7 @@ public static class SpellEffectRegistry
         map["Grab the Prize"] = DiscardCostSpell((s, i, e) =>
         {
             ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e);
-            if (i.TriggerValue == 1) TriggerHandlers.DamageEachOpponent(s, i.SourceInstanceId, i.ControllerId, 2, e);
+            if (i.DiscardedNonlandCard) TriggerHandlers.DamageEachOpponent(s, i.SourceInstanceId, i.ControllerId, 2, e);
         });
         map["Faithful Mending"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 2, 0, e));
         map["Frantic Search"] = NoTarget((s, i, e) => DeckSpellHandlers.DrawThenDiscard(s, i.ControllerId, 2, 2, 0, 3, e));

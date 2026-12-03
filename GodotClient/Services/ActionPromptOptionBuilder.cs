@@ -63,7 +63,7 @@ public static class ActionPromptOptionBuilder
         ]);
 
     private static ActionPromptContent BuildMana(int viewerId, string title, IEnumerable<ManaColor> colors, TableActionPromptState ps) =>
-        new(title, colors.Select(c => new PromptOption(TableTargetFilter.FormatManaLabel(c), () => ps.SelectManaColor(viewerId, c))).ToArray());
+        new(title, colors.Select(c => new PromptOption($"● {TableTargetFilter.FormatManaLabel(c)}", () => ps.SelectManaColor(viewerId, c), AccentMana: c)).ToArray());
 
     private static ActionPromptContent BuildHandMenu(PlayerViewState state, CardView card, TableActionPromptState ps)
     {
@@ -81,10 +81,10 @@ public static class ActionPromptOptionBuilder
         var options = new List<PromptOption>();
         if (!card.IsTapped)
             foreach (var c in card.AvailableTapManaColors)
-                options.Add(new($"{{T}} {TableTargetFilter.FormatManaLabel(c)}", () => ps.SelectManaColor(viewerId, c)));
+                options.Add(new($"Agregar {TableTargetFilter.FormatManaLabel(c)}", () => ps.SelectManaColor(viewerId, c), AccentMana: c));
         foreach (var ab in card.AvailableAbilities)
             options.Add(new(ab.Label, () => ps.SelectAbility(viewerId, ab.AbilityIndex), !ab.CanActivateNow));
-        return new($"Acciones de {card.Name}:", options);
+        return new($"Habilidades de {card.Name}:", options);
     }
 
     private static ActionPromptContent BuildSpellCost(PlayerViewState state, CardView spell, TableActionPromptState ps)
@@ -116,7 +116,10 @@ public static class ActionPromptOptionBuilder
                 options.Add(new(p.PlayerId == state.ViewerPlayerId ? $"Yo ({p.Name})" : p.Name, () => ps.SelectExplicitTarget(state.ViewerPlayerId, p.PlayerId)));
         if (kind == TargetKind.SpellOnStack)
             foreach (var item in state.Stack)
-                options.Add(new($"{item.CardName} (J{item.ControllerId + 1})", () => ps.SelectExplicitTarget(state.ViewerPlayerId, item.StackItemId)));
+            {
+                var detail = string.IsNullOrWhiteSpace(item.AbilityText) ? item.CardName : $"{item.CardName}: {item.AbilityText}";
+                options.Add(new($"{detail} (J{item.ControllerId + 1})", () => ps.SelectExplicitTarget(state.ViewerPlayerId, item.StackItemId)));
+            }
         if (kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard)
             AddGraveyardTargetOptions(state, kind, ps, options);
         return new(TableTargetFilter.BuildTargetPromptText(sourceName, kind), options);

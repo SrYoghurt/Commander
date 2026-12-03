@@ -7,6 +7,32 @@ namespace MtgEngine.Core.Cards;
 /// </summary>
 public sealed class BattlefieldLayerContext
 {
+    private sealed record StaticBuffDefinition(
+        int PowerDelta,
+        int ToughnessDelta,
+        string[] Keywords,
+        bool AttackingOnly = false,
+        bool ControllerTurnOnly = false);
+
+    private static readonly Dictionary<string, StaticBuffDefinition> StaticBuffRegistry = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Asceticism"] = new(0, 0, ["Hexproof"]),
+        ["Garruk's Uprising"] = new(0, 0, ["Trample"]),
+        ["Berserkers' Onslaught"] = new(0, 0, ["Double Strike"], AttackingOnly: true),
+        ["Street Riot"] = new(1, 0, ["Trample"], ControllerTurnOnly: true)
+    };
+
+    private static readonly HashSet<string> ActiveTurnArtifactEnchantmentAnimators = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Bello, Bard of the Brambles"
+    };
+
+    private static readonly HashSet<string> EveryBasicLandTypeGrantors = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Dryad of the Ilysian Grove",
+        "Prismatic Omen"
+    };
+
     private BattlefieldLayerContext(
         int activePlayerId,
         bool grantsSwampGlobally,
@@ -46,7 +72,7 @@ public sealed class BattlefieldLayerContext
             if (Matches(def, "Urborg, Tomb of Yawgmoth", "Each land is a Swamp in addition to its other land types.")) grantsSwamp = true;
             if (Matches(def, "Yavimaya, Cradle of Growth", "Each land is a Forest in addition to its other land types.")) grantsForest = true;
             if (IsEveryBasicLandTypeGrantor(def)) basicGrantors.Add(perm.ControllerId);
-            if (perm.ControllerId == activePlayerId && def.Name.Equals("Bello, Bard of the Brambles", StringComparison.OrdinalIgnoreCase))
+            if (perm.ControllerId == activePlayerId && ActiveTurnArtifactEnchantmentAnimators.Contains(def.Name))
                 belloControllers.Add(perm.ControllerId);
             CollectStaticBuff(def, perm.ControllerId, activePlayerId, buffs);
         }
@@ -56,19 +82,14 @@ public sealed class BattlefieldLayerContext
 
     private static void CollectStaticBuff(CardDefinition def, int controllerId, int activePlayerId, List<StaticBuffEffect> buffs)
     {
-        if (def.Name.Equals("Asceticism", StringComparison.OrdinalIgnoreCase))
-            buffs.Add(new(controllerId, 0, 0, ["Hexproof"], AttackingOnly: false));
-        else if (def.Name.Equals("Garruk's Uprising", StringComparison.OrdinalIgnoreCase))
-            buffs.Add(new(controllerId, 0, 0, ["Trample"], AttackingOnly: false));
-        else if (def.Name.Equals("Berserkers' Onslaught", StringComparison.OrdinalIgnoreCase))
-            buffs.Add(new(controllerId, 0, 0, ["Double Strike"], AttackingOnly: true));
-        else if (controllerId == activePlayerId && def.Name.Equals("Street Riot", StringComparison.OrdinalIgnoreCase))
-            buffs.Add(new(controllerId, 1, 0, ["Trample"], AttackingOnly: false));
+        if (!StaticBuffRegistry.TryGetValue(def.Name, out var rule)) return;
+        if (rule.ControllerTurnOnly && controllerId != activePlayerId) return;
+        buffs.Add(new(controllerId, rule.PowerDelta, rule.ToughnessDelta, rule.Keywords, rule.AttackingOnly));
     }
 
     private static bool IsEveryBasicLandTypeGrantor(CardDefinition def) =>
-        Matches(def, "Dryad of the Ilysian Grove", "Lands you control are every basic land type in addition to their other types.")
-        || Matches(def, "Prismatic Omen", "Lands you control are every basic land type in addition to their other types.");
+        EveryBasicLandTypeGrantors.Contains(def.Name)
+        || def.OracleText.Contains("Lands you control are every basic land type in addition to their other types.", StringComparison.OrdinalIgnoreCase);
 
     private static bool Matches(CardDefinition def, string cardName, string oracleClause) =>
         def.Name.Equals(cardName, StringComparison.OrdinalIgnoreCase)

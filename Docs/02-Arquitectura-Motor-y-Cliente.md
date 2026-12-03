@@ -36,7 +36,7 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `PassPriorityAction(playerId)` y `EndTurnAction(playerId)`
 - `UndoManaAction(playerId)` *(revierte la última acción consecutiva de agregar maná del jugador con prioridad)*
 - `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
-- `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped, playBackFace)`
+- `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped, playBackFace, copyTargetPermanentId)`
 - `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
 - `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue, additionalCostCardId)`
 - `ActivateAbilityAction(playerId, permanentId, abilityIndex, targets, manaChoice, costCardIds)` y `ActivateHandAbilityAction(playerId, cardInstanceId, abilityIndex, targets)`
@@ -47,8 +47,8 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `ResolveLibrarySearchAction(playerId, searchId, selectedCardIds, payLifeForShocklands)` *(resuelve tutores y búsquedas en biblioteca con opciones filtradas)*
 - Comandos de Modo Árbitro (`RefereeAdjustLifeAction`, `RefereeAdjustPermanentCounterAction`, `RefereeAdjustPoisonAction`, `RefereeCreateTokenAction`, `RefereeMoveCardZoneAction`)
 
-### 2.2 Eventos (`GameEvent`)
-Cada comando válido produce una secuencia ordenada de eventos atómicos. Ejemplos:
+### 2.2 Resultados y Eventos (`ActionExecutionResult` / `GameEvent`)
+Cada comando devuelve un `ActionExecutionResult` tipado (`IsSuccess`, `ErrorCode` de `ActionErrorCode`, `ErrorReason` localizado y `Events`). Cuando es válido produce una secuencia ordenada de eventos atómicos. Ejemplos:
 - `MulliganPhaseStartedEvent`, `MulliganTakenEvent(playerId, mulliganCount, isFreeMulligan)` y `OpeningHandKeptEvent(playerId, bottomedCardsCount)`
 - `TurnStartedEvent(turnNumber, activePlayerId)`
 - `PhaseChangedEvent(phase, step)`

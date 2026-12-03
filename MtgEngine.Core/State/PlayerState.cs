@@ -47,6 +47,8 @@ public sealed class PlayerState
         MaxLandsPerTurn = source.MaxLandsPerTurn;
         BonusLandsThisTurn = source.BonusLandsThisTurn;
         LostLifeThisTurn = source.LostLifeThisTurn;
+        LifeLostThisTurn = source.LifeLostThisTurn;
+        AbundancePreference = source.AbundancePreference;
         PermanentLeftBattlefieldThisTurn = source.PermanentLeftBattlefieldThisTurn;
         SpellsCastThisTurn = source.SpellsCastThisTurn;
         InstantSorceryCastThisTurn = source.InstantSorceryCastThisTurn;
@@ -73,6 +75,8 @@ public sealed class PlayerState
     public int MaxLandsPerTurn { get; set; } = 1;
     public int BonusLandsThisTurn { get; set; }
     public bool LostLifeThisTurn { get; set; }
+    public int LifeLostThisTurn { get; set; }
+    public AbundanceDrawMode AbundancePreference { get; set; }
     public bool PermanentLeftBattlefieldThisTurn { get; set; }
     public int SpellsCastThisTurn { get; set; }
     public int InstantSorceryCastThisTurn { get; set; }
@@ -122,4 +126,14 @@ public sealed class PlayerState
     /// Crea una copia aislada de este jugador para snapshots de Undo.
     /// </summary>
     public PlayerState Clone() => new(this);
+}
+
+/// <summary>
+/// Preferencia de reemplazo de robo activa para cartas como Abundance.
+/// </summary>
+public enum AbundanceDrawMode
+{
+    Normal = 0,
+    Land = 1,
+    Nonland = 2
 }

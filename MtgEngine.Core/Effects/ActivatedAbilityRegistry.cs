@@ -143,5 +143,11 @@ public static class ActivatedAbilityRegistry
         map["Lotus Petal"] = [new ActivatedAbilityDefinition(0, "{T}, Sacrificar: +1 maná", RequiresTap: true, SacrificeSelf: true, IsManaAbility: true, RequiresManaColorChoice: true, Resolve: (s, i, c, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, c ?? ManaColor.Black, 1, e))];
         map["Zuran Orb"] = [new ActivatedAbilityDefinition(0, "Sacrificar tierra: +2 vidas", SacrificeControlledType: "Land", Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 2, e))];
         map["Need for Speed"] = [new ActivatedAbilityDefinition(0, "Sacrificar tierra: Criatura gana Haste", SacrificeControlledType: "Land", TargetKind: TargetKind.ControlledCreature, Resolve: (s, i, _, _) => { if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target)) target.UntilEndOfTurnKeywords.Add("Haste"); })];
+        map["Abundance"] =
+        [
+            new ActivatedAbilityDefinition(0, "Abundance: Robar Tierra", IsManaAbility: true, Resolve: (s, i, _, _) => s.GetPlayer(i.ControllerId).AbundancePreference = AbundanceDrawMode.Land),
+            new ActivatedAbilityDefinition(1, "Abundance: Robar No-Tierra", IsManaAbility: true, Resolve: (s, i, _, _) => s.GetPlayer(i.ControllerId).AbundancePreference = AbundanceDrawMode.Nonland),
+            new ActivatedAbilityDefinition(2, "Abundance: Robo normal", IsManaAbility: true, Resolve: (s, i, _, _) => s.GetPlayer(i.ControllerId).AbundancePreference = AbundanceDrawMode.Normal)
+        ];
     }
 }

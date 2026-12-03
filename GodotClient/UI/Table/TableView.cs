@@ -31,6 +31,7 @@ public partial class TableView : Control
     private PlayerBattlefieldPanel _battlefieldPanel = null!;
     private CardRowContainer _handRow = null!;
     private Label _localStatsLabel = null!;
+    private ManaPoolBar _manaPoolBar = null!;
     private Button _myGraveyardButton = null!;
     private AcceptDialog _inspectDialog = null!;
     private ZoneBrowserDialog _zoneBrowser = null!;
@@ -63,7 +64,7 @@ public partial class TableView : Control
         _zoneBrowser.SyncState(state, _catalog);
         _librarySearchDialog.SyncState(state, _catalog);
         _inspector.UpdateCommanderSummary(state);
-        _sidebar.UpdateState(state, events);
+        _sidebar.UpdateState(state, events, _catalog);
         _audio.PlayForEvents(events);
     }
 
@@ -76,9 +77,10 @@ public partial class TableView : Control
         _opponents = Enumerable.Range(0, 3).Select(i => GetNode<OpponentBoardPanel>($"{center}/OpponentsRow/Opponent{i}")).ToArray();
         _phaseBar = GetNode<PhaseStopBar>($"{center}/PhaseStopBar"); _mulliganBar = GetNode<MulliganPromptBar>($"{center}/MulliganPromptBar");
         _actionPromptBar = GetNode<ActionPromptBar>($"{center}/ActionPromptBar"); _commanderBar = GetNode<CommanderPromptBar>($"{center}/CommanderPromptBar");
-        _localStatsLabel = GetNode<Label>($"{center}/LocalStatsRow/LocalStatsLabel"); _myGraveyardButton = GetNode<Button>($"{center}/LocalStatsRow/MyGraveyardButton");
-        _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZoneRow"); _battlefieldPanel = GetNode<PlayerBattlefieldPanel>($"{center}/BoardSplit/PlayerBattlefieldPanel");
-        _handRow = GetNode<CardRowContainer>($"{center}/HandRow"); _sidebar = GetNode<TableSidebarPanel>("MainHBox/TableSidebarPanel");
+        const string stats = $"{center}/LocalStatsPanel/LocalStatsRow";
+        _localStatsLabel = GetNode<Label>($"{stats}/LocalStatsLabel"); _manaPoolBar = GetNode<ManaPoolBar>($"{stats}/ManaPoolBar"); _myGraveyardButton = GetNode<Button>($"{stats}/MyGraveyardButton");
+        _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZonePanel/VBox/CommandZoneRow"); _battlefieldPanel = GetNode<PlayerBattlefieldPanel>($"{center}/BoardSplit/PlayerBattlefieldPanel");
+        _handRow = GetNode<CardRowContainer>($"{center}/HandPanel/VBox/HandRow"); _sidebar = GetNode<TableSidebarPanel>("MainHBox/TableSidebarPanel");
         _inspectDialog = GetNode<AcceptDialog>("InspectDialog"); _zoneBrowser = GetNode<ZoneBrowserDialog>("ZoneBrowserDialog");
         _librarySearchDialog = GetNode<LibrarySearchDialog>("LibrarySearchDialog");
     }
@@ -93,7 +95,7 @@ public partial class TableView : Control
             _mulliganBar.TakeMulliganRequested += OnTakeMulligan; _mulliganBar.KeepHandRequested += OnKeepOpeningHand;
             _actionPromptBar.OptionTriggered += OnPromptOptionTriggered;
             _actionPromptBar.Cancelled += OnPromptCancelled; _commanderBar.ChoiceSelected += OnCommanderChoice;
-            _sidebar.RefereeActionRequested += SendAction; _sidebar.UndoRequested += OnUndo;
+            _sidebar.StackItemHovered += OnStackItemHovered; _sidebar.RefereeActionRequested += SendAction; _sidebar.UndoRequested += OnUndo;
             _sidebar.ConcedeRequested += OnConcede; _sidebar.RestartRequested += OnRestart; _sidebar.ExitRequested += OnExit;
             _myGraveyardButton.Pressed += OnOpenMyGraveyard;
             _zoneBrowser.CardHovered += OnCardHovered; _zoneBrowser.CardClicked += OnZoneBrowserCardClicked;
@@ -107,7 +109,7 @@ public partial class TableView : Control
             _mulliganBar.TakeMulliganRequested -= OnTakeMulligan; _mulliganBar.KeepHandRequested -= OnKeepOpeningHand;
             _actionPromptBar.OptionTriggered -= OnPromptOptionTriggered;
             _actionPromptBar.Cancelled -= OnPromptCancelled; _commanderBar.ChoiceSelected -= OnCommanderChoice;
-            _sidebar.RefereeActionRequested -= SendAction; _sidebar.UndoRequested -= OnUndo;
+            _sidebar.StackItemHovered -= OnStackItemHovered; _sidebar.RefereeActionRequested -= SendAction; _sidebar.UndoRequested -= OnUndo;
             _sidebar.ConcedeRequested -= OnConcede; _sidebar.RestartRequested -= OnRestart; _sidebar.ExitRequested -= OnExit;
             _myGraveyardButton.Pressed -= OnOpenMyGraveyard;
             _zoneBrowser.CardHovered -= OnCardHovered; _zoneBrowser.CardClicked -= OnZoneBrowserCardClicked;
@@ -142,8 +144,8 @@ public partial class TableView : Control
     private void RenderLocalBoard(PlayerViewState state)
     {
         var viewer = state.Players.First(p => p.PlayerId == state.ViewerPlayerId);
-        var mp = state.ViewerManaPool;
-        _localStatsLabel.Text = $"{viewer.Name} • {viewer.Life} HP • Maná: {mp.Total} (W:{mp.White} U:{mp.Blue} B:{mp.Black} R:{mp.Red} G:{mp.Green} C:{mp.Colorless}) • Tierras: {viewer.LandsPlayedThisTurn}/{viewer.MaxLandsPerTurn} • Bib: {viewer.LibraryCount}";
+        _localStatsLabel.Text = $"{viewer.Name} • {viewer.Life} HP • Tierras: {viewer.LandsPlayedThisTurn}/{viewer.MaxLandsPerTurn} • Bib: {viewer.LibraryCount}";
+        _manaPoolBar.UpdatePool(state.ViewerManaPool);
         _myGraveyardButton.Text = $"Cementerio ({viewer.Graveyard.Count})";
 
         _commandRow.RenderCards(viewer.CommandZone, _catalog);
@@ -181,6 +183,7 @@ public partial class TableView : Control
     private void OnInspectOpponent(PlayerPublicView opponent) { _inspectDialog.DialogText = TableCardActionResolver.FormatOpponentInspection(opponent); _inspectDialog.PopupCentered(); }
     private void OnConfirmCombat() { if (_state is not null && _interaction.Combat.BuildConfirmAction(_state) is PlayerAction a) SendAction(a); }
     private void OnCardHovered(CardView card) => _inspector.ShowCard(card, _catalog);
+    private void OnStackItemHovered(StackItemView item) => _inspector.ShowStackItem(item, _catalog);
     private void OnPassPriority() { if (_state is not null) SendAction(new PassPriorityAction(_state.ViewerPlayerId)); }
     private void OnEndTurn() { if (_state is not null) SendAction(new EndTurnAction(_state.ViewerPlayerId)); }
     private void OnPassBots() => _channel?.PassBotPriorities();

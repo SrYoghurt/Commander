@@ -57,8 +57,11 @@ public sealed class TableActionPromptState
 
         if (card.CurrentZone == Zone.Battlefield && card.ControllerId == state.ViewerPlayerId)
         {
+            if (state.PriorityPlayerId != state.ViewerPlayerId) return true;
             if (card.AvailableAbilities.Count > 0) { Clear(); PendingPermanentMenu = card; return true; }
-            return !card.IsTapped && TryHandleManaClick(state.ViewerPlayerId, card, out immediateAction);
+            if (!card.IsTapped && TryHandleManaClick(state.ViewerPlayerId, card, out immediateAction)) return true;
+            Clear();
+            return true;
         }
 
         if (TableTargetFilter.IsSpellCastSource(state.ViewerPlayerId, card) && TableSpellCastFlow.RequiresPrompt(card))

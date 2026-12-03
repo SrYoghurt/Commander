@@ -106,10 +106,10 @@ public sealed class GameEngine
                 events.Add(new AutoPassToggledEvent(toggle.PlayerId, toggle.Enabled));
                 break;
             case PlayLandAction playLand:
-                ExecutePlayLand(playLand, events);
+                LandAndManaActionExecutor.ExecutePlayLand(_state, playLand, events);
                 break;
             case TapPermanentForManaAction tapMana:
-                ExecuteTapForMana(tapMana, events);
+                LandAndManaActionExecutor.ExecuteTapForMana(_state, tapMana, events);
                 break;
             case CastSpellAction castSpell:
                 _stackResolver.PutSpellOnStack(_state, castSpell, events);
@@ -139,53 +139,6 @@ public sealed class GameEngine
         player.AutoPassTurn = true;
         events.Add(new AutoPassToggledEvent(player.PlayerId, true));
         AdvanceAfterPriorityPass(events, ref scannedCount);
-    }
-
-    private void ExecutePlayLand(PlayLandAction action, List<GameEvent> events)
-    {
-        var player = _state.GetPlayer(action.PlayerId);
-        var card = _state.GetCard(action.CardInstanceId);
-        player.LandsPlayedThisTurn++;
-        if (action.PayLifeToEnterUntapped)
-        {
-            ResourceEffectHandlers.AdjustLife(player, -LandEntryRules.ShocklandLifeCost, events);
-        }
-
-        _state.MoveCardZone(card.InstanceId, Zone.Battlefield);
-        card.ControllerId = player.PlayerId;
-        card.IsTransformed = action.PlayBackFace && CardFaceHelper.CanPlayBackFaceAsLand(card.Definition);
-        card.IsTapped = LandEntryRules.ShouldEnterTapped(_state, player, card, action.PayLifeToEnterUntapped);
-        card.HasSummoningSickness = CardCharacteristicEvaluator.IsCreature(_state, card)
-            && !CardCharacteristicEvaluator.HasKeyword(_state, card, "Haste");
-        PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card);
-        _state.ConsecutivePasses = 0;
-
-        events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Hand, Zone.Battlefield));
-        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped));
-    }
-
-    private void ExecuteTapForMana(TapPermanentForManaAction action, List<GameEvent> events)
-    {
-        var card = _state.GetCard(action.PermanentId);
-        var player = _state.GetPlayer(action.PlayerId);
-        var bundle = ManaProductionRules.GetTapManaBundle(_state, card, action.ManaChoice);
-        var lifeCost = ManaProductionRules.GetTapLifeCost(card.Definition, action.ManaChoice);
-        var selfDamage = ManaProductionRules.GetTapSelfDamage(card.Definition, action.ManaChoice);
-
-        card.IsTapped = true;
-        _state.ConsecutivePasses = 0;
-        events.Add(new PermanentTappedEvent(card.InstanceId, true));
-        if (lifeCost > 0) ResourceEffectHandlers.AdjustLife(player, -lifeCost, events);
-
-        foreach (var (color, amount) in bundle)
-        {
-            player.ManaPool.Add(color, amount);
-            events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
-        }
-
-        if (selfDamage <= 0) return;
-        ResourceEffectHandlers.AdjustLife(player, -selfDamage, events);
-        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, selfDamage, false, false));
     }
 
     private void AdvanceAfterPriorityPass(List<GameEvent> events, ref int scannedCount)
@@ -240,7 +193,7 @@ public sealed class GameEngine
     {
         if (!_undo.TryUndoMana(playerId, out var restored))
         {
-            return ActionExecutionResult.Fail("No hay una acción de agregar maná reciente para deshacer.");
+            return ActionExecutionResult.Fail(ActionErrorCode.NothingToUndo, "No hay una acción de agregar maná reciente para deshacer.");
         }
 
         _state = restored;

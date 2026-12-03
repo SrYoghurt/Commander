@@ -5,6 +5,7 @@ using MtgEngine.Core.Events;
 using MtgEngine.Core.Networking;
 using MtgEngine.Core.State;
 using MtgEngine.Core.Views;
+using static MtgEngine.Tests.Support.EngineTestDriver;
 
 namespace MtgEngine.Tests.Engine;
 
@@ -17,55 +18,51 @@ public sealed class MulliganTests
         var startEvents = engine.StartMatch(enableMulligan: true);
 
         Assert.True(engine.State.IsInMulliganPhase);
-        Assert.Contains(startEvents, e => e is MulliganPhaseStartedEvent);
+        Assert.Single(startEvents.OfType<MulliganPhaseStartedEvent>());
         Assert.DoesNotContain(startEvents, e => e is TurnStartedEvent);
 
         // Durante fase de Mulligan no se puede pasar prioridad ni jugar tierras
-        Assert.False(engine.ExecuteAction(new PassPriorityAction(0)).IsSuccess);
+        AssertRejected(engine, new PassPriorityAction(0), ActionErrorCode.MulliganInProgress);
 
         // 1.er mulligan es gratis (7 cartas, 0 al fondo)
-        var firstMull = engine.ExecuteAction(new TakeMulliganAction(0));
-        Assert.True(firstMull.IsSuccess, firstMull.ErrorReason);
-        var m1 = Assert.Single(firstMull.Events.OfType<MulliganTakenEvent>());
+        var firstMullEvents = Run(engine, new TakeMulliganAction(0));
+        var m1 = Assert.Single(firstMullEvents.OfType<MulliganTakenEvent>());
         Assert.True(m1.IsFreeMulligan);
         Assert.Equal(1, m1.MulliganCount);
         Assert.Equal(7, engine.State.Players[0].Hand.Count);
         Assert.Equal(0, MulliganManager.GetRequiredBottomCount(engine.State.Players[0]));
 
         // 2.º mulligan ya cuesta 1 carta al fondo
-        var secondMull = engine.ExecuteAction(new TakeMulliganAction(0));
-        Assert.True(secondMull.IsSuccess, secondMull.ErrorReason);
-        var m2 = Assert.Single(secondMull.Events.OfType<MulliganTakenEvent>());
+        var secondMullEvents = Run(engine, new TakeMulliganAction(0));
+        var m2 = Assert.Single(secondMullEvents.OfType<MulliganTakenEvent>());
         Assert.False(m2.IsFreeMulligan);
         Assert.Equal(2, m2.MulliganCount);
         Assert.Equal(1, MulliganManager.GetRequiredBottomCount(engine.State.Players[0]));
 
         // Debe rechazar Keep con 0 cartas cuando corresponde 1 al fondo
-        Assert.False(engine.ExecuteAction(new KeepOpeningHandAction(0, [])).IsSuccess);
+        AssertRejected(engine, new KeepOpeningHandAction(0, []), ActionErrorCode.InvalidMulliganAction);
 
         var bottomCardId = engine.State.Players[0].Hand[0];
-        var keepP0 = engine.ExecuteAction(new KeepOpeningHandAction(0, [bottomCardId]));
-        Assert.True(keepP0.IsSuccess, keepP0.ErrorReason);
+        Run(engine, new KeepOpeningHandAction(0, [bottomCardId]));
         Assert.True(engine.State.Players[0].HasKeptOpeningHand);
         Assert.Equal(6, engine.State.Players[0].Hand.Count);
         Assert.Equal(bottomCardId, engine.State.Players[0].Library[0]); // fondo de biblioteca
         Assert.True(engine.State.IsInMulliganPhase); // aún faltan jugadores 1..3
 
         // No puede volver a hacer mulligan después de conservar
-        Assert.False(engine.ExecuteAction(new TakeMulliganAction(0)).IsSuccess);
+        AssertRejected(engine, new TakeMulliganAction(0), ActionErrorCode.InvalidMulliganAction);
 
         // Jugadores 1 y 2 conservan sus 7 cartas
-        Assert.True(engine.ExecuteAction(new KeepOpeningHandAction(1, [])).IsSuccess);
-        Assert.True(engine.ExecuteAction(new KeepOpeningHandAction(2, [])).IsSuccess);
+        Run(engine, new KeepOpeningHandAction(1, []));
+        Run(engine, new KeepOpeningHandAction(2, []));
         Assert.True(engine.State.IsInMulliganPhase);
 
         // Al conservar el jugador 3, finaliza Mulligan y arranca el Turno 1
-        var keepP3 = engine.ExecuteAction(new KeepOpeningHandAction(3, []));
-        Assert.True(keepP3.IsSuccess, keepP3.ErrorReason);
+        var keepP3Events = Run(engine, new KeepOpeningHandAction(3, []));
         Assert.False(engine.State.IsInMulliganPhase);
         Assert.Equal(1, engine.State.TurnNumber);
         Assert.Equal(TurnStep.Upkeep, engine.State.CurrentStep);
-        Assert.Contains(keepP3.Events, e => e is TurnStartedEvent { TurnNumber: 1, ActivePlayerId: 0 });
+        Assert.Single(keepP3Events, e => e is TurnStartedEvent { TurnNumber: 1, ActivePlayerId: 0 });
     }
 
     [Fact]
@@ -74,18 +71,18 @@ public sealed class MulliganTests
         var engine = CreateMulliganEngine(seed: 42);
         engine.StartMatch(enableMulligan: true);
 
-        Assert.True(engine.ExecuteAction(new TakeMulliganAction(0)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new TakeMulliganAction(0)).IsSuccess);
-        Assert.True(engine.ExecuteAction(new TakeMulliganAction(0)).IsSuccess);
+        Run(engine, new TakeMulliganAction(0));
+        Run(engine, new TakeMulliganAction(0));
+        Run(engine, new TakeMulliganAction(0));
         Assert.Equal(2, MulliganManager.GetRequiredBottomCount(engine.State.Players[0]));
 
         var handCard = engine.State.Players[0].Hand[0];
         var rivalCard = engine.State.Players[1].Hand[0];
         var libraryCard = engine.State.Players[0].Library[0];
 
-        Assert.False(engine.ExecuteAction(new KeepOpeningHandAction(0, [handCard, handCard])).IsSuccess);
-        Assert.False(engine.ExecuteAction(new KeepOpeningHandAction(0, [handCard, rivalCard])).IsSuccess);
-        Assert.False(engine.ExecuteAction(new KeepOpeningHandAction(0, [handCard, libraryCard])).IsSuccess);
+        AssertRejected(engine, new KeepOpeningHandAction(0, [handCard, handCard]), ActionErrorCode.InvalidMulliganAction);
+        AssertRejected(engine, new KeepOpeningHandAction(0, [handCard, rivalCard]), ActionErrorCode.InvalidMulliganAction);
+        AssertRejected(engine, new KeepOpeningHandAction(0, [handCard, libraryCard]), ActionErrorCode.InvalidMulliganAction);
     }
 
     [Fact]
@@ -98,7 +95,7 @@ public sealed class MulliganTests
 
         var coordinator = new MatchHostCoordinator();
         var start = coordinator.StartMatch(soloSetups, catalog, new Random(7), enableMulligan: true);
-        Assert.True(start.IsSuccess);
+        Assert.True(start.IsSuccess, start.ErrorReason);
 
         var startView = MatchJsonSerializer.DeserializeViewState(start.PeerPayloads[1].ViewJson)!;
         Assert.True(startView.IsInMulliganPhase);
@@ -111,14 +108,14 @@ public sealed class MulliganTests
 
         var mullJson = MatchJsonSerializer.SerializeAction(new TakeMulliganAction(0));
         var mullResult = coordinator.ProcessPeerAction(1, mullJson);
-        Assert.True(mullResult.IsSuccess);
+        Assert.True(mullResult.IsSuccess, mullResult.ErrorReason);
         var mullView = MatchJsonSerializer.DeserializeViewState(mullResult.PeerPayloads[1].ViewJson)!;
         Assert.Equal(1, mullView.ViewerMulligansTaken);
         Assert.Equal(0, mullView.ViewerRequiredBottomCount);
 
         var keepJson = MatchJsonSerializer.SerializeAction(new KeepOpeningHandAction(0, []));
         var keepResult = coordinator.ProcessPeerAction(1, keepJson);
-        Assert.True(keepResult.IsSuccess);
+        Assert.True(keepResult.IsSuccess, keepResult.ErrorReason);
         var afterKeepView = MatchJsonSerializer.DeserializeViewState(keepResult.PeerPayloads[1].ViewJson)!;
         Assert.False(afterKeepView.IsInMulliganPhase);
         Assert.Equal(TurnStep.Upkeep, afterKeepView.CurrentStep);

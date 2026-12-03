@@ -53,7 +53,7 @@ public static class PlayerViewStateBuilder
             ViewerManaPool = BuildManaPoolView(viewer),
             Players = state.Players.Select(p => BuildPublicPlayer(state, p, layerCtx)).ToArray(),
             Battlefield = state.Battlefield.Select(id => BuildCardView(state, state.GetCard(id), layerCtx)).ToArray(),
-            Stack = state.Stack.Select(item => BuildStackItemView(state, item)).ToArray(),
+            Stack = state.Stack.Select(item => StackItemViewBuilder.Build(state, item)).ToArray(),
             AttackerToDefender = new Dictionary<int, int>(state.Combat.AttackerToDefender),
             BlockerToAttacker = new Dictionary<int, int>(state.Combat.BlockerToAttacker),
             AttackersDeclared = state.Combat.AttackersDeclared,
@@ -63,6 +63,9 @@ public static class PlayerViewStateBuilder
             PendingLibrarySearch = BuildPendingLibrarySearch(state, viewerPlayerId, layerCtx),
             WaitingForLibrarySearchPlayerName = state.PendingLibrarySearches.Count > 0
                 ? state.GetPlayer(state.PendingLibrarySearches[0].PlayerId).Name
+                : null,
+            ViewerTopLibraryCard = viewer.Library.Count > 0 && StaticPermissionRules.CanLookAtTopOfLibrary(state, viewerPlayerId)
+                ? BuildCardView(state, state.GetCard(viewer.Library[^1]), layerCtx)
                 : null,
             UndoCount = undoCount
         };
@@ -123,19 +126,6 @@ public static class PlayerViewStateBuilder
         viewer.ManaPool.Green,
         viewer.ManaPool.Colorless,
         viewer.ManaPool.Total);
-
-    private static StackItemView BuildStackItemView(GameState state, StackItem item)
-    {
-        var card = state.GetCard(item.SourceInstanceId);
-        return new StackItemView(
-            item.StackItemId,
-            item.SourceInstanceId,
-            item.DisplayLabel ?? card.Definition.Name,
-            card.Definition.ImagePath,
-            item.ControllerId,
-            item.IsSpell,
-            [.. item.TargetIds]);
-    }
 
     private static CardView BuildCardView(GameState state, CardInstance card, BattlefieldLayerContext layerCtx)
     {

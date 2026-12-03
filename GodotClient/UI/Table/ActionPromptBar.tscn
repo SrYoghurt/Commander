@@ -2,16 +2,29 @@
 
 [ext_resource type="Script" path="res://UI/Table/ActionPromptBar.cs" id="1_prompt"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.11, 0.14, 0.21, 0.98)
+border_width_left = 3
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.74, 0.28, 0.90)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="ActionPromptBar" type="PanelContainer"]
 visible = false
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
 script = ExtResource("1_prompt")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 8
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 6
 
 [node name="HBox" type="HBoxContainer" parent="Margin"]
@@ -20,6 +33,8 @@ theme_override_constants/separation = 8
 
 [node name="PromptLabel" type="Label" parent="Margin/HBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.58, 1)
+theme_override_font_sizes/font_size = 13
 text = "Selecciona una opción"
 
 [node name="OptionsRow" type="HFlowContainer" parent="Margin/HBox"]

@@ -7,11 +7,13 @@ namespace MtgEngine.Core.State;
 /// </summary>
 public sealed class CardInstance
 {
+    private readonly CardDefinition _baseDefinition;
+
     public CardInstance(int instanceId, CardDefinition definition, int ownerId, Zone initialZone, bool isCommander = false, bool isToken = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         InstanceId = instanceId;
-        Definition = definition;
+        _baseDefinition = definition;
         OwnerId = ownerId;
         ControllerId = ownerId;
         CurrentZone = initialZone;
@@ -22,7 +24,9 @@ public sealed class CardInstance
     private CardInstance(CardInstance source)
     {
         InstanceId = source.InstanceId;
-        Definition = source.Definition;
+        _baseDefinition = source._baseDefinition;
+        CopiedDefinition = source.CopiedDefinition;
+        ChosenCreatureType = source.ChosenCreatureType;
         OwnerId = source.OwnerId;
         ControllerId = source.ControllerId;
         CurrentZone = source.CurrentZone;
@@ -48,7 +52,10 @@ public sealed class CardInstance
     }
 
     public int InstanceId { get; }
-    public CardDefinition Definition { get; }
+    public CardDefinition BaseDefinition => _baseDefinition;
+    public CardDefinition? CopiedDefinition { get; set; }
+    public CardDefinition Definition => CopiedDefinition ?? _baseDefinition;
+    public string? ChosenCreatureType { get; set; }
     public int OwnerId { get; }
     public int ControllerId { get; set; }
     public Zone CurrentZone { get; set; }
