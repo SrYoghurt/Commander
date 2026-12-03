@@ -4,8 +4,8 @@ using MtgEngine.Core.Effects;
 namespace MtgEngine.Tests.Effects;
 
 /// <summary>
-/// Protege el registro de efectos de hechizos contra nombres repetidos. El indexador de
-/// <see cref="Dictionary{TKey,TValue}"/> sobrescribe en silencio, asi que un registro podria pisar a otro.
+/// Protege el registro de efectos de hechizos contra nombres repetidos y definiciones incompletas.
+/// El indexador de <see cref="Dictionary{TKey,TValue}"/> sobrescribe en silencio, asi que un registro podria pisar a otro.
 /// Cada seccion se ejecuta sobre un diccionario propio con un comparador que anota las claves repetidas.
 /// </summary>
 public sealed class SpellEffectRegistryIntegrityTests
@@ -64,14 +64,41 @@ public sealed class SpellEffectRegistryIntegrityTests
             .SelectMany(section => RunSection(section).Keys)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var field = typeof(SpellEffectRegistry).GetField("Registry", StaticAny)
-            ?? throw new InvalidOperationException("No existe SpellEffectRegistry.Registry; actualiza esta prueba.");
-        var registry = Assert.IsType<Dictionary<string, SpellEffectDefinition>>(field.GetValue(null));
-
-        var uncovered = registry.Keys.Where(key => !covered.Contains(key)).ToArray();
+        var uncovered = LoadRegistry().Keys.Where(key => !covered.Contains(key)).ToArray();
         Assert.True(
             uncovered.Length == 0,
             $"Hay cartas registradas fuera de Sections (agrega la nueva seccion): {string.Join(", ", uncovered)}");
+    }
+
+    [Fact]
+    public void ManualDefinitions_ShouldDeclareCompleteTargetingAndCostData()
+    {
+        var problems = new List<string>();
+
+        foreach (var (name, definition) in LoadRegistry())
+        {
+            if (definition.Modes is { Count: > 0 })
+            {
+                if (definition.TargetKind != TargetKind.None)
+                {
+                    problems.Add($"{name}: un hechizo modal debe usar TargetKind.None en el nivel superior");
+                }
+
+                continue;
+            }
+
+            if (definition.TargetKind != TargetKind.None && string.IsNullOrWhiteSpace(definition.TargetPrompt))
+            {
+                problems.Add($"{name}: tiene objetivo ({definition.TargetKind}) pero no TargetPrompt");
+            }
+
+            if (definition.AdditionalCost != SpellAdditionalCostKind.None && definition.ExtraCastCheck is null)
+            {
+                problems.Add($"{name}: declara coste adicional ({definition.AdditionalCost}) sin ExtraCastCheck");
+            }
+        }
+
+        Assert.True(problems.Count == 0, $"Definiciones incompletas: {string.Join("; ", problems)}");
     }
 
     [Fact]
@@ -85,6 +112,13 @@ public sealed class SpellEffectRegistryIntegrityTests
         map["opt"] = definition;
 
         Assert.Single(comparer.Duplicates);
+    }
+
+    private static Dictionary<string, SpellEffectDefinition> LoadRegistry()
+    {
+        var field = typeof(SpellEffectRegistry).GetField("Registry", StaticAny)
+            ?? throw new InvalidOperationException("No existe SpellEffectRegistry.Registry; actualiza esta prueba.");
+        return Assert.IsType<Dictionary<string, SpellEffectDefinition>>(field.GetValue(null));
     }
 
     private static (HashSet<string> Keys, List<string> Duplicates) RunSection((string Owner, string Method) section)

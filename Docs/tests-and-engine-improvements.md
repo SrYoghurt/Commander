@@ -6,7 +6,7 @@ Mejorar la calidad de `MtgEngine.Tests/Engine` y aumentar la robustez y mantenib
 
 ## Estado de avance
 
-Actualizado tras el commit `0fb3d2e` (cierra el issue #1).
+Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la rama `perplexity-dev`.
 
 ### Aplicado
 
@@ -15,16 +15,24 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1).
 - [x] Los costes que mueven cartas al cementerio emiten la zona de origen real (`MoveToGraveyardAsCost`).
 - [x] `ActionValidator` dividido en `LandAndManaActionValidator` y `SpellCastValidator`; `LandAndManaActionExecutor` extraído de `GameEngine`.
 - [x] Tests divididos (`TurnStructureTests`, `LandPlayTests`, `StackAndCommanderTaxTests`) y reforzados los de combate, mulligan y undo de maná. Según el commit: 144/144 pruebas aprobadas.
-- [x] Corrección de la asignación combinada de daño en `CombatDamageResolver` (CR 510.1c), según el commit.
+- [x] Protección contra duplicados en los registros de hechizos (`SpellEffectRegistryIntegrityTests`): detecta nombres repetidos dentro de una sección, solapes entre secciones y secciones nuevas de `BuildRegistry` sin cubrir. Solo actúa al ejecutar los tests, no al arrancar el juego.
+- [x] Prueba de contrato de definiciones: objetivo sin `TargetPrompt`, modales con `TargetKind` en el nivel superior y costes adicionales sin `ExtraCastCheck`.
+- [x] `CombatDamageResolver` revisado por lectura (sin ejecutar): `AssignDamageToBlockers` calcula todas las asignaciones antes de aplicar daño (CR 510.1c), con Deathtouch asigna 1 por bloqueador, el sobrante va al último bloqueador sin Trample o al jugador con Trample, y un atacante bloqueado cuyos bloqueadores desaparecen no hace daño.
 
 ### Pendiente
 
 - [ ] `StackResolver` conserva 4 `InvalidOperationException` (habilidad activada no encontrada, habilidad de mano no encontrada y dos fallos de pago de maná). Si son invariantes, capturarlas en un único punto de `GameEngine` y restaurar el snapshot de undo para no dejar el estado a medias.
-- [ ] `PutHandAbilityOnStack` emite `ZoneChangedEvent` con `Zone.Hand` fijo; usar `card.CurrentZone` antes de mover la carta.
+- [ ] `PutHandAbilityOnStack` emite `ZoneChangedEvent` con `Zone.Hand` fijo. Prioridad baja mientras las habilidades de mano solo se activen desde la mano; cambiarlo a `card.CurrentZone` si se añaden otras zonas.
 - [ ] `ResolveTopOfStack` obtiene la carta fuente con `state.GetCard` en dos ramas; probar el caso en que la fuente cambie de zona antes de resolver.
 - [ ] Medir los archivos que más crecieron (`SpellCostCalculator`, `TriggerManager`, `LayerEvaluator`) contra el límite de 250 líneas de `GEMINI.md`.
-- [ ] Verificar en `CombatDamageResolver` el caso de varios bloqueadores con Deathtouch y Trample, y simplificar `AnyCombatCreatureHasFirstOrDoubleStrike` con retorno temprano.
+- [ ] Añadir un test de Deathtouch con Trample y varios bloqueadores (la lectura indica que el código es correcto).
 - [ ] Confirmar en los tests que los rechazos esperados comprueban `ErrorCode`, que LIFO se valida con `StackItemResolvedEvent` y que el Commander Tax se prueba con 3 y 4 maná.
+- [ ] `Cornered by Black Mages` y `Life from the Loam` eligen automáticamente (`FirstOrDefault` y `Take(3)`); deberían abrir un prompt de elección. Además, `Cornered by Black Mages` usa `0` como "no encontrada": verificar que ningún `InstanceId` valga 0.
+- [ ] Verificar contra el texto Oracle `High Tide`, `Veil of Summer`, `Opt` y `Consider`, que parecen simplificados; si es a propósito, anotarlo en el registro.
+- [ ] Emitir un evento cuando un hechizo se anula por objetivo ilegal (`SpellEffectRegistry.TryResolve` hoy devuelve `true` sin evento).
+- [ ] Buscar las cartas en el registro con `CardNameNormalizer` en lugar de `OrdinalIgnoreCase`, conservando los alias de doble cara (`Malakir Rebirth // Malakir Mire`).
+- [ ] Opcional: guard en tiempo de ejecución cambiando la firma de `Register` para recibir un mapa que lance al duplicar (toca `SpellEffectRegistry`, `ModalSpellRegistry`, `TutorSpellRegistry`, `DeckInteractionSpellRegistry` y `StapleTutorRegistry`).
+- [ ] Opcional: plantillas de datos para rampa, rituales y palabras clave hasta fin de turno, y un campo o comentario con el motivo en cada carta manual.
 - [ ] Evaluar la caché de costes parseados solo si el parseo resulta medible.
 
 ## Política de cartas hardcodeadas
@@ -65,27 +73,10 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 6. Evitar mutación directa del estado del juego en pruebas de integración.
 7. Reemplazar bucles fijos de pases por condiciones explícitas de fase, prioridad o eventos.
 
-## Mejoras propuestas en el motor
-
-### `CombatDamageResolver`
-
-- Simplificar `AnyCombatCreatureHasFirstOrDoubleStrike` con recorrido directo y short-circuit.
-- Considerar exponer o documentar mejor el orden de las pasadas de First Strike y daño normal.
-- Mantener eventos de daño como fuente principal para pruebas.
-
-### `StackResolver`
-
-- Mover reglas especiales a metadatos de `CardDefinition` o al registro de efectos (hecho para `Eldritch Evolution`).
-- Considerar cachear costes parseados si `ManaCostParser` es determinista e inmutable.
-
-### `ActionExecutionResult`
-
-- Opcionalmente usar una lista vacía compartida en `Fail`.
-
 ## Prioridad actual
 
 1. Manejar de forma centralizada las excepciones de pago en `StackResolver`.
-2. Corregir el origen fijo `Zone.Hand` en `PutHandAbilityOnStack`.
-3. Verificar `CombatDamageResolver` con Deathtouch y Trample con varios bloqueadores.
+2. Hacer interactivas `Cornered by Black Mages` y `Life from the Loam`.
+3. Verificar contra Oracle las cartas simplificadas y emitir un evento al anular un hechizo por objetivo ilegal.
 4. Revisar que los tests usen `ErrorCode`, eventos de daño y eventos de resolución.
 5. Medir el tamaño de los archivos que más crecieron.
