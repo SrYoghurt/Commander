@@ -69,18 +69,11 @@ internal static class DeckInteractionSpellRegistry
         map["Malakir Rebirth // Malakir Mire"] = malakir;
         map["Malakir Rebirth"] = malakir;
 
-        var valakut = NoTarget((s, i, e) =>
-        {
-            var player = s.GetPlayer(i.ControllerId);
-            var tucked = 0;
-            foreach (var cardId in player.Hand.ToArray())
-            {
-                s.MoveCardToBottomOfLibrary(cardId);
-                e.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Library));
-                tucked++;
-            }
-            ResourceEffectHandlers.DrawCards(s, i.ControllerId, tucked + 1, 0, e);
-        });
+        var valakut = NoTarget((s, i, e) => CardChoiceManager.Queue(
+            s, i.ControllerId, "Valakut Awakening", "Elige las cartas de tu mano para poner al fondo de la biblioteca (robarás esa cantidad + 1)",
+            Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
+            CardChoiceOperation.PutOnBottomOfLibrary, 0, int.MaxValue, e,
+            CardChoiceContinuations.DrawChosenPlusOneFor(i.ControllerId)));
         map["Valakut Awakening // Valakut Stoneforge"] = valakut;
         map["Valakut Awakening"] = valakut;
     }

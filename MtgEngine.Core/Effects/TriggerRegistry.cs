@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Scripting;
 using MtgEngine.Core.State;
@@ -139,7 +140,7 @@ public static class TriggerRegistry
                     foreach (var id in s.Battlefield)
                     {
                         var c = s.GetCard(id);
-                        if (c.ControllerId == i.ControllerId && CardTypeHelper.IsCreature(c.Definition))
+                        if (c.ControllerId == i.ControllerId && CardCharacteristicEvaluator.IsCreature(s, c))
                         {
                             c.UntilEndOfTurnPowerBonus++;
                             c.UntilEndOfTurnToughnessBonus++;
@@ -175,9 +176,12 @@ public static class TriggerRegistry
 
         map["Mayhem Devil"] =
         [
-            new TriggerDefinition("mayhem_devil_sac", TriggerKind.Sacrificed, "Sacrificio: 1 daño a oponente",
+            new TriggerDefinition("mayhem_devil_sac", TriggerKind.Sacrificed, "Sacrificio: 1 daño a cualquier objetivo",
                 (_, _, ev) => ev is PermanentSacrificedEvent,
-                (s, i, e) => TriggerHandlers.DamageDefaultOpponent(s, i.SourceInstanceId, i.ControllerId, 1, e))
+                (s, i, e) => TargetChoiceManager.Queue(
+                    s, i.ControllerId, i.SourceInstanceId, "Mayhem Devil",
+                    "Elige cualquier objetivo (jugador o criatura) para 1 de daño",
+                    TargetKind.CreatureOrPlayer, TargetChoiceEffectKind.DealDamage, 1, isOptional: false, e))
         ];
     }
 

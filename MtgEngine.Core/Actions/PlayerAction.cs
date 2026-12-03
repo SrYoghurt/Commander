@@ -30,6 +30,7 @@ namespace MtgEngine.Core.Actions;
 [JsonDerivedType(typeof(UndoManaAction), "undo_mana")]
 [JsonDerivedType(typeof(ResolveLibrarySearchAction), "resolve_library_search")]
 [JsonDerivedType(typeof(ResolveCardChoiceAction), "resolve_card_choice")]
+[JsonDerivedType(typeof(ResolveTargetChoiceAction), "resolve_target_choice")]
 public abstract record PlayerAction(int PlayerId);
 
 public sealed record PassPriorityAction(int PlayerId) : PlayerAction(PlayerId);
@@ -134,3 +135,9 @@ public sealed record ResolveCardChoiceAction(
     int PlayerId,
     int ChoiceId,
     IReadOnlyList<int> SelectedCardIds) : PlayerAction(PlayerId);
+
+public sealed record ResolveTargetChoiceAction(
+    int PlayerId,
+    int ChoiceId,
+    int? TargetId,
+    bool TargetIsPlayer) : PlayerAction(PlayerId);

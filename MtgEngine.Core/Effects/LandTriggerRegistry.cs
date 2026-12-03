@@ -54,23 +54,23 @@ internal static class LandTriggerRegistry
 
         map["Valakut, the Molten Pinnacle"] =
         [
-            new TriggerDefinition("valakut_mountain", TriggerKind.Landfall, "Mountain ETB (5+ otras): 3 daño",
+            new TriggerDefinition("valakut_mountain", TriggerKind.Landfall, "Mountain ETB (5+ otras): 3 daño a cualquier objetivo",
                 IsOwnOtherSubtypeLandEntered("Mountain", 5),
-                (s, i, e) => TriggerHandlers.DamageDefaultOpponent(s, i.SourceInstanceId, i.ControllerId, 3, e))
+                (s, i, e) => TargetChoiceManager.Queue(
+                    s, i.ControllerId, i.SourceInstanceId, "Valakut, the Molten Pinnacle",
+                    "Puedes elegir cualquier objetivo (jugador o criatura) para 3 de daño",
+                    TargetKind.CreatureOrPlayer, TargetChoiceEffectKind.DealDamage, 3, isOptional: true, e))
         ];
 
         map["Roiling Canopy"] =
         [
             new TriggerDefinition("roiling_canopy_forest", TriggerKind.Landfall, "Forest ETB (5+ otros): +3/+3 a criatura",
                 IsOwnOtherSubtypeLandEntered("Forest", 5),
-                (s, i, _) =>
-                {
-                    var creatureId = s.Battlefield.FirstOrDefault(id => s.GetCard(id).ControllerId == i.ControllerId && CardCharacteristicEvaluator.IsCreature(s, s.GetCard(id)));
-                    if (creatureId == 0) return;
-                    var c = s.GetCard(creatureId);
-                    c.UntilEndOfTurnPowerBonus += 3;
-                    c.UntilEndOfTurnToughnessBonus += 3;
-                })
+                (s, i, e) => CardChoiceManager.Queue(
+                    s, i.ControllerId, "Roiling Canopy", "Elige una criatura para darle +3/+3 hasta fin de turno",
+                    Zone.Battlefield, CardChoiceScope.AnyPlayer, new CardChoiceFilter(Types: ["Creature"], RequireTargetable: true),
+                    CardChoiceOperation.SelectOnly, 1, 1, e,
+                    CardChoiceContinuations.PumpUntilEndOfTurnFor(i.ControllerId, 3, 3)))
         ];
 
         map["Imperial Recruiter"] =
@@ -138,19 +138,12 @@ internal static class LandTriggerRegistry
         if (state.Cards.TryGetValue(item.SourceInstanceId, out var saga) && saga.CurrentZone == Zone.Battlefield)
             saga.Counters[CounterType.Lore] = 1;
 
-        var targetId = state.Battlefield.FirstOrDefault(id =>
-        {
-            var c = state.GetCard(id);
-            return c.ControllerId != item.ControllerId && !CardFaceHelper.IsLand(c)
-                && !CardCharacteristicEvaluator.HasKeyword(state, c, "Hexproof")
-                && !CardCharacteristicEvaluator.HasKeyword(state, c, "Shroud")
-                && !CardCharacteristicEvaluator.HasKeyword(state, c, "Indestructible");
-        });
-        if (targetId != 0)
-        {
-            state.MoveCardZone(targetId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(targetId, Zone.Battlefield, Zone.Graveyard));
-        }
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Binding the Old Gods",
+            "Elige un permanente no-tierra que controle un oponente para destruirlo",
+            Zone.Battlefield, CardChoiceScope.Opponents,
+            new CardChoiceFilter(ExcludeTypes: ["Land"], RequireTargetable: true),
+            CardChoiceOperation.Destroy, 1, 1, events);
     }
 
     private static void ResolveBindingNextChapter(GameState state, StackItem item, List<GameEvent> events)
@@ -175,20 +168,11 @@ internal static class LandTriggerRegistry
         PermanentLifecycleHelper.SacrificePermanent(state, saga.InstanceId, events);
     }
 
-    private static void ResolveBojukaBogEtb(GameState state, StackItem item, List<GameEvent> events)
-    {
-        var opponent = state.Players
-            .Where(p => p.PlayerId != item.ControllerId && !p.HasLost)
-            .OrderByDescending(p => p.Graveyard.Count)
-            .FirstOrDefault();
-        if (opponent is null) return;
-
-        foreach (var cardId in opponent.Graveyard.ToArray())
-        {
-            state.MoveCardZone(cardId, Zone.Exile);
-            events.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Exile));
-        }
-    }
+    private static void ResolveBojukaBogEtb(GameState state, StackItem item, List<GameEvent> events) =>
+        TargetChoiceManager.Queue(
+            state, item.ControllerId, item.SourceInstanceId, "Bojuka Bog",
+            "Elige un jugador objetivo para exiliar su cementerio",
+            TargetKind.Player, TargetChoiceEffectKind.ExilePlayerGraveyard, 0, isOptional: false, events);
 
     private static TriggerDefinition SncFetchTrigger(string key, string cardName, string[] subtypes) =>
         new(key, TriggerKind.EntersBattlefield, "ETB: Sacrificar, buscar básica girada y +1 vida",

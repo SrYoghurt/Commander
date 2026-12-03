@@ -206,19 +206,4 @@ public static class TriggerHandlers
             events.Add(new DamageDealtEvent(sourceId, player.PlayerId, finalDmg, IsCombatDamage: false, IsCommanderDamage: false));
         }
     }
-
-    public static void DamageDefaultOpponent(GameState state, int sourceId, int controllerId, int amount, List<GameEvent> events)
-    {
-        var opponent = state.Players
-            .Where(p => p.PlayerId != controllerId && !p.HasLost)
-            .OrderByDescending(p => p.Life)
-            .FirstOrDefault();
-        if (opponent is null)
-        {
-            return;
-        }
-
-        ResourceEffectHandlers.AdjustLife(opponent, -amount, events);
-        events.Add(new DamageDealtEvent(sourceId, opponent.PlayerId, amount, IsCombatDamage: false, IsCommanderDamage: false));
-    }
 }

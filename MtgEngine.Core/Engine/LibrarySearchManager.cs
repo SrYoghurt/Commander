@@ -104,6 +104,7 @@ public sealed class LibrarySearchManager
             var enteredIds = MoveSelectedCards(state, libraryOwner, pending, selected, action.PayLifeForShocklands, events);
             if (pending.ShuffleAfter) ResourceEffectHandlers.ShuffleList(libraryOwner.Library);
             ApplyFabledPassageUntapIfEligible(state, libraryOwner, pending, enteredIds, events);
+            QueueRealmsUnchartedSplitIfNeeded(state, libraryOwner, pending, selected, events);
         }
 
         ApplyPostResolveEffects(libraryOwner, pending.PostResolveLifeDelta, pending.PostResolveBonusBlackMana, events);
@@ -211,6 +212,22 @@ public sealed class LibrarySearchManager
             card.IsTapped = false;
             events.Add(new PermanentTappedEvent(id, false));
         }
+    }
+
+    private static void QueueRealmsUnchartedSplitIfNeeded(
+        GameState state, PlayerState libraryOwner, PendingLibrarySearch pending, IReadOnlyList<int> selected, List<GameEvent> events)
+    {
+        if (pending.Destination != LibrarySearchDestination.RealmsUnchartedSplit || selected.Count == 0) return;
+        var opponent = state.Players.FirstOrDefault(p => p.PlayerId != libraryOwner.PlayerId && !p.HasLost);
+        if (opponent is null) return;
+
+        var gyCount = Math.Min(2, selected.Count);
+        CardChoiceManager.Queue(
+            state, opponent.PlayerId, pending.SourceName,
+            $"Elige {gyCount} tierra(s) revelada(s) para enviar al cementerio (el resto queda en mano)",
+            Zone.Hand, CardChoiceScope.AnyPlayer,
+            new CardChoiceFilter(IncludeCardIds: [.. selected], OnlyIncludedIds: true),
+            CardChoiceOperation.PutIntoGraveyard, gyCount, gyCount, events);
     }
 
     private static void ApplyPostResolveEffects(PlayerState player, int lifeDelta, int bonusBlackMana, List<GameEvent> events)

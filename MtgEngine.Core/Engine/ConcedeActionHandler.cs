@@ -23,6 +23,7 @@ public static class ConcedeActionHandler
         state.PendingCommanderReplacements.RemoveAll(p => p.PlayerId == player.PlayerId);
         state.PendingLibrarySearches.RemoveAll(s => s.PlayerId == player.PlayerId);
         state.PendingCardChoices.RemoveAll(c => c.PlayerId == player.PlayerId);
+        state.PendingTargetChoices.RemoveAll(t => t.PlayerId == player.PlayerId);
         state.Stack.RemoveAll(item => item.ControllerId == player.PlayerId);
 
         foreach (var permanentId in state.Battlefield.ToArray())

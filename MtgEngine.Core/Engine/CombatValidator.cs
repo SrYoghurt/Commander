@@ -118,6 +118,8 @@ public sealed class CombatValidator
         }
 
         var attacker = state.GetCard(attackerId);
+        if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Unblockable"))
+            return $"{attacker.Definition.Name} es imbloqueable este turno.";
         return CanCreatureBlockAttacker(state, blocker, attacker)
             ? null
             : $"{blocker.Definition.Name} no puede bloquear a {attacker.Definition.Name} (Flying).";
@@ -145,6 +147,7 @@ public sealed class CombatValidator
 
     private static bool CanCreatureBlockAttacker(GameState state, CardInstance blocker, CardInstance attacker)
     {
+        if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Unblockable")) return false;
         var needsFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Flying");
         return !needsFlyingOrReach
             || CardCharacteristicEvaluator.HasKeyword(state, blocker, "Flying")

@@ -45,7 +45,8 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `DeclareBlockersAction(playerId, blockerToAttackerMap)`
 - `ChooseCommanderZoneReplacementAction(playerId, cardInstanceId, moveToCommandZone)`
 - `ResolveLibrarySearchAction(playerId, searchId, selectedCardIds, payLifeForShocklands)` *(resuelve tutores y búsquedas en biblioteca con opciones filtradas)*
-- `ResolveCardChoiceAction(playerId, choiceId, selectedCardIds)` *(resuelve elecciones de cartas de una zona pública —cementerio, mano, exilio o campo de batalla—: recuperar, descartar, exiliar o sacrificar; si hay que elegir todas las elegibles se aplica de inmediato, sin prompt)*
+- `ResolveCardChoiceAction(playerId, choiceId, selectedCardIds)` *(resuelve elecciones de cartas de una zona pública —cementerio, mano, exilio o campo de batalla—: recuperar a mano/campo, descartar, exiliar, sacrificar, destruir, poner en tope/fondo de biblioteca o seleccionar para continuaciones; si hay que elegir todas las elegibles se aplica de inmediato, sin prompt)*
+- `ResolveTargetChoiceAction(playerId, choiceId, targetId, targetIsPlayer)` *(resuelve elecciones de objetivo —jugador o criatura— en disparadores como Bojuka Bog, Valakut, Omnath o Mayhem Devil, con soporte opcional para efectos "you may")*
 - Comandos de Modo Árbitro (`RefereeAdjustLifeAction`, `RefereeAdjustPermanentCounterAction`, `RefereeAdjustPoisonAction`, `RefereeCreateTokenAction`, `RefereeMoveCardZoneAction`)
 
 ### 2.2 Resultados y Eventos (`ActionExecutionResult` / `GameEvent`)
@@ -89,7 +90,7 @@ Para 4 amigos, el modelo ideal es **Host Autoritativo (Cliente-Servidor en una d
      - Tus cartas en mano → con ID y definición completa.
      - Cartas en mano de los 3 rivales → solo cantidad (o cartas reveladas si aplica un efecto tipo *Telepathy* o *Thoughtseize*).
      - Bibliotecas → solo cantidad de cartas restantes (salvo si se juega con el tope revelado).
-     - Decisiones pendientes (`PendingLibrarySearchView` para tutores y `PendingCardChoiceView` para elecciones de cartas de una zona) → solo el jugador que decide recibe las opciones; el resto recibe únicamente el nombre de quien está decidiendo (`WaitingForLibrarySearchPlayerName` / `WaitingForCardChoicePlayerName`).
+     - Decisiones pendientes (`PendingLibrarySearchView` para tutores, `PendingCardChoiceView` para elecciones de cartas de una zona y `PendingTargetChoiceView` para objetivos de disparadores) → solo el jugador que decide recibe las opciones; el resto recibe únicamente el nombre de quien está decidiendo (`WaitingForLibrarySearchPlayerName` / `WaitingForCardChoicePlayerName` / `WaitingForTargetChoicePlayerName`).
 
 ---
 

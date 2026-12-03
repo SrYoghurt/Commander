@@ -1,4 +1,5 @@
 using MtgEngine.Core.Actions;
+using MtgEngine.Core.Cards;
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
@@ -38,6 +39,27 @@ public static class CardChoiceManager
         }
 
         state.PendingCardChoices.Add(choice);
+    }
+
+    public static void QueueScry(
+        GameState state, int controllerId, string sourceName, int count, List<GameEvent> events, CardChoiceContinuation? then = null) =>
+        QueueTopLibraryChoice(state, controllerId, sourceName, count, CardChoiceOperation.PutOnBottomOfLibrary,
+            $"Scry {count}: elige cartas para enviar al fondo de la biblioteca (el resto queda arriba)", events, then);
+
+    public static void QueueSurveil(
+        GameState state, int controllerId, string sourceName, int count, List<GameEvent> events, CardChoiceContinuation? then = null) =>
+        QueueTopLibraryChoice(state, controllerId, sourceName, count, CardChoiceOperation.PutIntoGraveyard,
+            $"Surveil {count}: elige cartas para enviar al cementerio (el resto queda arriba)", events, then);
+
+    private static void QueueTopLibraryChoice(
+        GameState state, int controllerId, string sourceName, int count, CardChoiceOperation operation,
+        string promptText, List<GameEvent> events, CardChoiceContinuation? then)
+    {
+        var lib = state.GetPlayer(controllerId).Library;
+        var take = Math.Min(count, lib.Count);
+        var topIds = Enumerable.Range(1, take).Select(offset => lib[^offset]).ToArray();
+        Queue(state, controllerId, sourceName, promptText, Zone.Library, CardChoiceScope.Own,
+            new CardChoiceFilter(IncludeCardIds: topIds, OnlyIncludedIds: true), operation, 0, take, events, then);
     }
 
     public static string? Validate(GameState state, ResolveCardChoiceAction action)
@@ -85,14 +107,56 @@ public static class CardChoiceManager
                 case CardChoiceOperation.Sacrifice:
                     PermanentLifecycleHelper.SacrificePermanent(state, cardId, events);
                     break;
+                case CardChoiceOperation.Destroy:
+                    DestroyPermanent(state, cardId, events);
+                    break;
                 case CardChoiceOperation.ReturnToBattlefield:
-                    PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, cardId, choice.PlayerId, false, events);
+                    MoveToBattlefield(state, cardId, choice.PlayerId, entersTapped: false, events);
+                    break;
+                case CardChoiceOperation.ReturnToBattlefieldTapped:
+                    MoveToBattlefield(state, cardId, choice.PlayerId, entersTapped: true, events);
+                    break;
+                case CardChoiceOperation.PutOnBottomOfLibrary:
+                    MoveToBottomOfLibrary(state, cardId, events);
+                    break;
+                case CardChoiceOperation.SelectOnly:
                     break;
                 default:
                     MoveCard(state, cardId, DestinationFor(choice.Operation), events);
                     break;
             }
         }
+    }
+
+    private static void DestroyPermanent(GameState state, int cardId, List<GameEvent> events)
+    {
+        var card = state.GetCard(cardId);
+        if (CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible")) return;
+        MoveCard(state, cardId, Zone.Graveyard, events);
+    }
+
+    private static void MoveToBattlefield(GameState state, int cardId, int controllerId, bool entersTapped, List<GameEvent> events)
+    {
+        var card = state.GetCard(cardId);
+        if (card.CurrentZone == Zone.Graveyard)
+        {
+            PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, cardId, controllerId, entersTapped, events);
+            return;
+        }
+
+        var fromZone = card.CurrentZone;
+        state.MoveCardZone(cardId, Zone.Battlefield);
+        card.ControllerId = controllerId;
+        card.IsTapped = entersTapped;
+        events.Add(new ZoneChangedEvent(cardId, fromZone, Zone.Battlefield));
+        events.Add(new PermanentEnteredBattlefieldEvent(cardId, card.Definition.Name, controllerId, entersTapped));
+    }
+
+    private static void MoveToBottomOfLibrary(GameState state, int cardId, List<GameEvent> events)
+    {
+        var fromZone = state.GetCard(cardId).CurrentZone;
+        state.MoveCardToBottomOfLibrary(cardId);
+        events.Add(new ZoneChangedEvent(cardId, fromZone, Zone.Library));
     }
 
     private static void MoveCard(GameState state, int cardId, Zone destination, List<GameEvent> events)
@@ -105,8 +169,9 @@ public static class CardChoiceManager
     private static Zone DestinationFor(CardChoiceOperation operation) => operation switch
     {
         CardChoiceOperation.ReturnToHand => Zone.Hand,
-        CardChoiceOperation.Discard => Zone.Graveyard,
+        CardChoiceOperation.Discard or CardChoiceOperation.PutIntoGraveyard => Zone.Graveyard,
         CardChoiceOperation.Exile => Zone.Exile,
+        CardChoiceOperation.PutOnTopOfLibrary => Zone.Library,
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Operación sin zona de destino simple.")
     };
 
@@ -114,9 +179,10 @@ public static class CardChoiceManager
     {
         var isValid = operation switch
         {
-            CardChoiceOperation.Sacrifice => sourceZone == Zone.Battlefield,
-            CardChoiceOperation.ReturnToBattlefield => sourceZone == Zone.Graveyard,
-            CardChoiceOperation.Discard => sourceZone == Zone.Hand,
+            CardChoiceOperation.Sacrifice or CardChoiceOperation.Destroy => sourceZone == Zone.Battlefield,
+            CardChoiceOperation.ReturnToBattlefield or CardChoiceOperation.ReturnToBattlefieldTapped => sourceZone is Zone.Graveyard or Zone.Hand,
+            CardChoiceOperation.Discard or CardChoiceOperation.PutOnTopOfLibrary => sourceZone == Zone.Hand,
+            CardChoiceOperation.PutOnBottomOfLibrary or CardChoiceOperation.PutIntoGraveyard => sourceZone is Zone.Hand or Zone.Library,
             _ => true
         };
 

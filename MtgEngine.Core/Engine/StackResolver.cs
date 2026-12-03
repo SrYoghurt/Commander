@@ -28,10 +28,9 @@ public sealed class StackResolver
         PaySpellCost(state, player, card, sourceZone, action.XValue, events);
         var (nonlandDiscard, sacMv) = PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         player.SpellsCastThisTurn++;
-        if (CardTypeHelper.IsInstantOrSorcery(card.Definition))
-        {
-            player.InstantSorceryCastThisTurn++;
-        }
+        if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) player.InstantSorceryCastThisTurn++;
+        if (CardTypeHelper.HasColor(card.Definition, "U") || CardTypeHelper.HasColor(card.Definition, "B"))
+            player.CastBlueOrBlackSpellThisTurn = true;
 
         state.MoveCardZone(card.InstanceId, Zone.Stack);
         events.Add(new ZoneChangedEvent(card.InstanceId, sourceZone, Zone.Stack));

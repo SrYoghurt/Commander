@@ -18,17 +18,17 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la ra
 - [x] Protección contra duplicados en los registros de hechizos (`SpellEffectRegistryIntegrityTests`): detecta nombres repetidos dentro de una sección, solapes entre secciones y secciones nuevas de `BuildRegistry` sin cubrir. Solo actúa al ejecutar los tests, no al arrancar el juego.
 - [x] Prueba de contrato de definiciones: objetivo sin `TargetPrompt`, modales con `TargetKind` en el nivel superior y costes adicionales sin `ExtraCastCheck`.
 - [x] `CombatDamageResolver` revisado por lectura (sin ejecutar): `AssignDamageToBlockers` calcula todas las asignaciones antes de aplicar daño (CR 510.1c), con Deathtouch asigna 1 por bloqueador, el sobrante va al último bloqueador sin Trample o al jugador con Trample, y un atacante bloqueado cuyos bloqueadores desaparecen no hace daño.
-- [x] Núcleo genérico de elecciones de cartas por zona (`CardChoiceManager`, `CardChoiceFilterEvaluator`, `CardChoiceContinuations`, `ResolveCardChoiceAction`) con proyección privada (`PendingCardChoiceView`), diálogo reutilizado (`LibrarySearchDialog` + `CardChoiceDialogModel`), soporte de bots/concesión y migración de 15 cartas (*Life from the Loam*, *Faithful Mending*, *Frantic Search*, *Cornered by Black Mages*, *Time Wipe*, *Roiling Regrowth*, *Planar Engineering*, tierras de rebote, *Lord Windgrace +2*, *Nissa -3*, *Korvold*, *Zethi* y *The Gitrog Monster*).
+- [x] Núcleo genérico de elecciones de cartas por zona (`CardChoiceManager`, `CardChoiceFilterEvaluator`, `CardChoiceContinuations`, `ResolveCardChoiceAction`) con proyección privada (`PendingCardChoiceView`), diálogo reutilizado (`LibrarySearchDialog` + `CardChoiceDialogModel`), soporte de bots/concesión y migración de cartas interactivas (incluyendo `Scapeshift`, `Valakut Awakening`, `Brainstorm`, `Titania`, `Soul of Windgrace`, `Lord Windgrace -3/-11`, `Binding the Old Gods`, `Roiling Canopy`, `Worldsoul's Rage`, `Nissa -7`, `Opt`/`Consider`/`Curate` con Scry/Surveil, `Castle Vantress`, `Rivendell` y `Realms Uncharted`).
+- [x] Subsistema de elección de objetivo para disparadores (`PendingTargetChoice`, `TargetChoiceManager`, `ResolveTargetChoiceAction`, `BotDecisionResolver`, `PendingChoiceViewBuilder`) aplicado a `Bojuka Bog`, `Valakut`, `Omnath` y `Mayhem Devil`, más correcciones de `Massacre Wurm`, `Bedevil`, `Scute Swarm`, `High Tide`, `Veil of Summer`, `Deekah`, `Escape Tunnel` y consistencia con capas (`CardCharacteristicEvaluator.IsCreature`).
+- [x] Auditoría de tamaños contra `GEMINI.md`: 0 archivos en `MtgEngine.Core` superan 250 líneas y solo los orquestadores permitidos (`LobbyView`, `TableView`) superan 150 líneas en `GodotClient`.
 
 ### Pendiente
 
 - [ ] `StackResolver` conserva 4 `InvalidOperationException` (habilidad activada no encontrada, habilidad de mano no encontrada y dos fallos de pago de maná). Si son invariantes, capturarlas en un único punto de `GameEngine` y restaurar el snapshot de undo para no dejar el estado a medias.
 - [ ] `PutHandAbilityOnStack` emite `ZoneChangedEvent` con `Zone.Hand` fijo. Prioridad baja mientras las habilidades de mano solo se activen desde la mano; cambiarlo a `card.CurrentZone` si se añaden otras zonas.
 - [ ] `ResolveTopOfStack` obtiene la carta fuente con `state.GetCard` en dos ramas; probar el caso en que la fuente cambie de zona antes de resolver.
-- [ ] Medir los archivos que más crecieron (`SpellCostCalculator`, `TriggerManager`, `LayerEvaluator`) contra el límite de 250 líneas de `GEMINI.md`.
 - [ ] Añadir un test de Deathtouch con Trample y varios bloqueadores (la lectura indica que el código es correcto).
 - [ ] Confirmar en los tests que los rechazos esperados comprueban `ErrorCode`, que LIFO se valida con `StackItemResolvedEvent` y que el Commander Tax se prueba con 3 y 4 maná.
-- [ ] Verificar contra el texto Oracle `High Tide`, `Veil of Summer`, `Opt` y `Consider`, que parecen simplificados; si es a propósito, anotarlo en el registro.
 - [ ] Emitir un evento cuando un hechizo se anula por objetivo ilegal (`SpellEffectRegistry.TryResolve` hoy devuelve `true` sin evento).
 - [ ] Buscar las cartas en el registro con `CardNameNormalizer` en lugar de `OrdinalIgnoreCase`, conservando los alias de doble cara (`Malakir Rebirth // Malakir Mire`).
 - [ ] Opcional: guard en tiempo de ejecución cambiando la firma de `Register` para recibir un mapa que lance al duplicar (toca `SpellEffectRegistry`, `ModalSpellRegistry`, `TutorSpellRegistry`, `DeckInteractionSpellRegistry` y `StapleTutorRegistry`).
@@ -76,6 +76,5 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 ## Prioridad actual
 
 1. Manejar de forma centralizada las excepciones de pago en `StackResolver`.
-2. Verificar contra Oracle las cartas simplificadas y emitir un evento al anular un hechizo por objetivo ilegal.
+2. Emitir un evento al anular un hechizo por objetivo ilegal (`SpellEffectRegistry.TryResolve`).
 3. Revisar que los tests usen `ErrorCode`, eventos de daño y eventos de resolución.
-4. Medir el tamaño de los archivos que más crecieron.

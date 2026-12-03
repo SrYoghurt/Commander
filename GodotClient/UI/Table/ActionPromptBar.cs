@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GodotClient.Services;
 using MtgEngine.Core.Actions;
@@ -40,17 +41,25 @@ public partial class ActionPromptBar : PanelContainer
         ClearOptionButtons();
         if (state.PendingLibrarySearch is null && !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName))
         {
-            Visible = true;
-            _cancelButton.Visible = false;
-            _promptLabel.Text = $"Esperando a que {state.WaitingForLibrarySearchPlayerName} busque en su biblioteca...";
+            ShowWaitingMessage($"Esperando a que {state.WaitingForLibrarySearchPlayerName} busque en su biblioteca...");
             return;
         }
 
         if (state.PendingCardChoice is null && !string.IsNullOrWhiteSpace(state.WaitingForCardChoicePlayerName))
         {
-            Visible = true;
-            _cancelButton.Visible = false;
-            _promptLabel.Text = $"Esperando a que {state.WaitingForCardChoicePlayerName} elija cartas...";
+            ShowWaitingMessage($"Esperando a que {state.WaitingForCardChoicePlayerName} elija cartas...");
+            return;
+        }
+
+        if (state.PendingTargetChoice is { } targetChoice)
+        {
+            RenderPendingTargetChoice(state, targetChoice);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.WaitingForTargetChoicePlayerName))
+        {
+            ShowWaitingMessage($"Esperando a que {state.WaitingForTargetChoicePlayerName} elija un objetivo...");
             return;
         }
 
@@ -64,6 +73,33 @@ public partial class ActionPromptBar : PanelContainer
         {
             AddOptionButton(option);
         }
+    }
+
+    private void ShowWaitingMessage(string text)
+    {
+        Visible = true;
+        _cancelButton.Visible = false;
+        _promptLabel.Text = text;
+    }
+
+    private void RenderPendingTargetChoice(PlayerViewState state, PendingTargetChoiceView tc)
+    {
+        Visible = true;
+        _cancelButton.Visible = false;
+        var cardHint = tc.EligibleCardIds.Count > 0 ? " (o haz clic en una criatura)" : string.Empty;
+        _promptLabel.Text = $"{tc.SourceName}: {tc.PromptText}{cardHint}";
+
+        foreach (var playerId in tc.EligiblePlayerIds)
+        {
+            var player = state.Players.FirstOrDefault(p => p.PlayerId == playerId);
+            if (player is null) continue;
+            var label = player.PlayerId == state.ViewerPlayerId ? $"Yo ({player.Name})" : player.Name;
+            var capturedId = player.PlayerId;
+            AddOptionButton(new PromptOption(label, () => new ResolveTargetChoiceAction(state.ViewerPlayerId, tc.ChoiceId, capturedId, TargetIsPlayer: true)));
+        }
+
+        if (tc.IsOptional)
+            AddOptionButton(new PromptOption("No elegir", () => new ResolveTargetChoiceAction(state.ViewerPlayerId, tc.ChoiceId, null, TargetIsPlayer: true)));
     }
 
     private void AddOptionButton(PromptOption option)

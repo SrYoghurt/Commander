@@ -17,7 +17,7 @@ public static class TableShortcutHandler
     {
         if (!tableVisible || state is null || state.IsInMulliganPhase
             || state.PendingLibrarySearch is not null || state.PendingCardChoice is not null
-            || state.PriorityPlayerId != state.ViewerPlayerId)
+            || state.PendingTargetChoice is not null || state.PriorityPlayerId != state.ViewerPlayerId)
         {
             return null;
         }

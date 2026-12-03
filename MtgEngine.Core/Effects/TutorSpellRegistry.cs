@@ -135,22 +135,16 @@ internal static class TutorSpellRegistry
             "Elige hasta 10 tierras cualesquiera (entran giradas)",
             LibrarySearchFilterKind.AnyLand, LibrarySearchDestination.BattlefieldTapped, 10, e));
 
-        map["Scapeshift"] = NoTarget((s, i, e) =>
-        {
-            var landIds = s.Battlefield
-                .Where(id => s.GetCard(id).ControllerId == i.ControllerId && CardFaceHelper.IsLand(s.GetCard(id)))
-                .ToArray();
-            foreach (var landId in landIds) PermanentLifecycleHelper.SacrificePermanent(s, landId, e);
-            LibrarySearchManager.QueueSearch(
-                s, i.ControllerId, "Scapeshift",
-                $"Elige hasta {landIds.Length} tierra(s) cualesquiera (entran giradas)",
-                LibrarySearchFilterKind.AnyLand, LibrarySearchDestination.BattlefieldTapped, landIds.Length, e);
-        });
+        map["Scapeshift"] = NoTarget((s, i, e) => CardChoiceManager.Queue(
+            s, i.ControllerId, "Scapeshift", "Elige las tierras que controles para sacrificar (buscarás hasta esa cantidad)",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.Sacrifice, 0, int.MaxValue, e,
+            CardChoiceContinuations.ScapeshiftSearchFor(i.ControllerId)));
 
         map["Realms Uncharted"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
             s, i.ControllerId, "Realms Uncharted",
-            "Elige hasta 4 tierras con nombres diferentes (van a tu mano)",
-            LibrarySearchFilterKind.AnyLand, LibrarySearchDestination.Hand, 4, e,
+            "Elige hasta 4 tierras con nombres diferentes (un oponente envía 2 al cementerio y el resto va a tu mano)",
+            LibrarySearchFilterKind.AnyLand, LibrarySearchDestination.RealmsUnchartedSplit, 4, e,
             requireDifferentNames: true));
     }
 

@@ -111,6 +111,8 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         Assert.False(engine.ExecuteAction(new ActivateAbilityAction(0, pwId, 0)).IsSuccess);
 
         PassRound(engine);
+        var windgraceChoice = Assert.Single(state.PendingCardChoices);
+        Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, windgraceChoice.ChoiceId, [gyForest1, gyForest2])).IsSuccess);
         Assert.Equal(Zone.Battlefield, state.GetCard(gyForest1).CurrentZone);
         Assert.Equal(Zone.Battlefield, state.GetCard(gyForest2).CurrentZone);
     }

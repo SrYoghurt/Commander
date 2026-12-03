@@ -56,83 +56,18 @@ public static partial class PlaneswalkerAndEquipHandlers
             CardChoiceOperation.Discard, 1, 1, events,
             CardChoiceContinuations.DrawAfterDiscardFor(item.ControllerId));
 
-    public static void ResolveWindgraceMinusThree(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
-    {
-        var player = state.GetPlayer(item.ControllerId);
-        var chosenIds = new List<int>();
-        foreach (var targetId in item.TargetIds)
-        {
-            if (chosenIds.Count < 2
-                && state.Cards.TryGetValue(targetId, out var card)
-                && card.CurrentZone == Zone.Graveyard
-                && CardTypeHelper.IsLand(card.Definition))
-            {
-                chosenIds.Add(targetId);
-            }
-        }
+    public static void ResolveWindgraceMinusThree(GameState state, StackItem item, ManaColor? _, List<GameEvent> events) =>
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Lord Windgrace", "Elige hasta 2 tierras de tu cementerio para devolverlas al campo de batalla",
+            Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.ReturnToBattlefield, 0, 2, events);
 
-        foreach (var gyId in player.Graveyard.ToArray())
-        {
-            if (chosenIds.Count >= 2)
-            {
-                break;
-            }
-
-            if (!chosenIds.Contains(gyId) && CardTypeHelper.IsLand(state.GetCard(gyId).Definition))
-            {
-                chosenIds.Add(gyId);
-            }
-        }
-
-        foreach (var landId in chosenIds)
-        {
-            PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, landId, player.PlayerId, entersTapped: false, events);
-        }
-    }
-
-    public static void ResolveWindgraceUltimate(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
-    {
-        var destroyed = 0;
-        foreach (var permId in state.Battlefield.ToArray())
-        {
-            if (destroyed >= 6)
-            {
-                break;
-            }
-
-            var perm = state.GetCard(permId);
-            if (perm.ControllerId == item.ControllerId
-                || CardTypeHelper.IsLand(perm.Definition)
-                || CardCharacteristicEvaluator.HasKeyword(state, perm, "Indestructible"))
-            {
-                continue;
-            }
-
-            state.MoveCardZone(permId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(permId, Zone.Battlefield, Zone.Graveyard));
-            destroyed++;
-        }
-
-        for (var i = 0; i < 6; i++)
-        {
-            var tokenDef = new CardDefinition
-            {
-                OracleId = "token:cat warrior",
-                ScryfallId = string.Empty,
-                Name = "Cat Warrior",
-                TypeLine = "Creature Token — Cat Warrior",
-                Types = ["Creature"],
-                Subtypes = ["Cat", "Warrior"],
-                Keywords = ["Forestwalk"],
-                BasePower = "2",
-                BaseToughness = "2",
-                ImagePath = "images/tokens/cat_warrior.jpg"
-            };
-            var token = state.CreateCardInstance(tokenDef, item.ControllerId, Zone.Battlefield, isToken: true);
-            token.HasSummoningSickness = true;
-            events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
-        }
-    }
+    public static void ResolveWindgraceUltimate(GameState state, StackItem item, ManaColor? _, List<GameEvent> events) =>
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Lord Windgrace", "Elige hasta 6 permanentes no-tierra para destruirlos",
+            Zone.Battlefield, CardChoiceScope.AnyPlayer, new CardChoiceFilter(ExcludeTypes: ["Land"], RequireTargetable: true),
+            CardChoiceOperation.Destroy, 0, 6, events,
+            CardChoiceContinuations.CreateCatWarriorTokensFor(item.ControllerId, 6));
 
     /// <summary>
     /// Nissa, Vital Force -3: el jugador elige una carta de permanente de su cementerio para devolverla a su mano.
@@ -227,19 +162,10 @@ public static partial class PlaneswalkerAndEquipHandlers
         if (isLand) events.Add(new PermanentEnteredBattlefieldEvent(topId, top.Definition.Name, player.PlayerId, false));
     }
 
-    public static void ResolveNissaSageMinusSeven(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
-    {
-        var count = 0;
-        foreach (var id in state.Battlefield.ToArray())
-        {
-            if (count >= 6) break;
-            var c = state.GetCard(id);
-            if (c.ControllerId != item.ControllerId || !CardFaceHelper.IsLand(c)) continue;
-            c.IsTapped = false;
-            c.UntilEndOfTurnPowerBonus += 6;
-            c.UntilEndOfTurnToughnessBonus += 6;
-            events.Add(new PermanentTappedEvent(id, false));
-            count++;
-        }
-    }
+    public static void ResolveNissaSageMinusSeven(GameState state, StackItem item, ManaColor? _, List<GameEvent> events) =>
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Nissa, Sage Animist", "Elige hasta 6 tierras que controles para enderezarlas y darles +6/+6",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.SelectOnly, 0, 6, events,
+            CardChoiceContinuations.PumpUntilEndOfTurnFor(item.ControllerId, 6, 6, untap: true));
 }

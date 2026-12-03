@@ -53,7 +53,7 @@ internal static class CreatureAbilityRegistry
                     foreach (var id in s.Battlefield)
                     {
                         var c = s.GetCard(id);
-                        if (c.ControllerId == i.ControllerId && CardTypeHelper.IsCreature(c.Definition))
+                        if (c.ControllerId == i.ControllerId && CardCharacteristicEvaluator.IsCreature(s, c))
                         {
                             c.UntilEndOfTurnPowerBonus += 1;
                             c.UntilEndOfTurnKeywords.Add("Haste");
@@ -78,9 +78,9 @@ internal static class CreatureAbilityRegistry
 
         map["Deekah, Fractal Theorist"] =
         [
-            new ActivatedAbilityDefinition(0, "{3}{U}: Token criatura imbloqueable",
-                ManaCost: "{3}{U}", TargetKind: TargetKind.ControlledCreature,
-                Resolve: (_, _, _, _) => { })
+            new ActivatedAbilityDefinition(0, "{3}{U}: Criatura objetivo imbloqueable este turno",
+                ManaCost: "{3}{U}", TargetKind: TargetKind.Creature,
+                Resolve: (s, i, _, _) => { if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield) target.UntilEndOfTurnKeywords.Add("Unblockable"); })
         ];
 
         map["Faerie Mastermind"] =
@@ -168,6 +168,7 @@ internal static class CreatureAbilityRegistry
                 Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Green, 2, e); })
         ];
 
+        // Simplificación documentada: otorga Hexproof hasta fin de turno (pendiente modelo de Protection por color).
         map["Mother of Runes"] =
         [
             new ActivatedAbilityDefinition(0, "{T}: Criatura gana Hexproof hasta fin de turno", RequiresTap: true, TargetKind: TargetKind.ControlledCreature,

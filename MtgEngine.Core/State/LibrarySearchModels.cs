@@ -40,6 +40,7 @@ public enum LibrarySearchDestination
     BattlefieldTappedThenUntapIfFourLands,
     TopOfLibrary,
     SplitBattlefieldTappedAndHand,
+    RealmsUnchartedSplit,
     Graveyard,
     Exile
 }

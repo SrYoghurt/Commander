@@ -84,27 +84,34 @@ public static class SpellEffectRegistry
         map["Dark Ritual"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 3, e));
         map["Pyretic Ritual"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 3, e));
         map["Desperate Ritual"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 3, e));
-        map["High Tide"] = NoTarget((s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Blue, 2, e));
+        map["High Tide"] = NoTarget((s, _, _) => s.HighTideCountThisTurn++);
         map["Culling the Weak"] = new(TargetKind.None, string.Empty, (s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 4, e),
             ExtraCastCheck: (s, p, _) => SpellCastRules.RequireControlledCreature(s, p), AdditionalCost: SpellAdditionalCostKind.SacrificeCreature);
         map["Infernal Plunge"] = new(TargetKind.None, string.Empty, (s, i, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 3, e),
             ExtraCastCheck: (s, p, _) => SpellCastRules.RequireControlledCreature(s, p), AdditionalCost: SpellAdditionalCostKind.SacrificeCreature);
         map["Battle Hymn"] = NoTarget((s, i, e) =>
         {
-            var count = s.Battlefield.Count(id => s.GetCard(id).ControllerId == i.ControllerId && CardTypeHelper.IsCreature(s.GetCard(id).Definition));
+            var count = s.Battlefield.Count(id => s.GetCard(id).ControllerId == i.ControllerId && CardCharacteristicEvaluator.IsCreature(s, s.GetCard(id)));
             if (count > 0) ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, count, e);
         });
     }
 
     private static void RegisterDrawAndGraveyard(Dictionary<string, SpellEffectDefinition> map)
     {
-        map["Opt"] = NoTarget((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e));
-        map["Consider"] = NoTarget((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e));
-        map["Curate"] = NoTarget((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e));
+        map["Opt"] = NoTarget((s, i, e) => CardChoiceManager.QueueScry(s, i.ControllerId, "Opt", 1, e, CardChoiceContinuations.DrawCardsAfterFor(i.ControllerId, 1)));
+        map["Consider"] = NoTarget((s, i, e) => CardChoiceManager.QueueSurveil(s, i.ControllerId, "Consider", 1, e, CardChoiceContinuations.DrawCardsAfterFor(i.ControllerId, 1)));
+        map["Curate"] = NoTarget((s, i, e) => CardChoiceManager.QueueSurveil(s, i.ControllerId, "Curate", 2, e, CardChoiceContinuations.DrawCardsAfterFor(i.ControllerId, 1)));
         map["Thought Scour"] = Target(TargetKind.Player, "Elige jugador objetivo", (s, i, e) => { PermanentLifecycleHelper.MillCards(s, i.TargetIds[0], 2, e); ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e); });
         map["Night's Whisper"] = NoTarget((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 2, e));
         map["Sign in Blood"] = Target(TargetKind.Player, "Elige jugador objetivo", (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.TargetIds[0], 2, 2, e));
-        map["Brainstorm"] = NoTarget((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 3, 0, e));
+        map["Brainstorm"] = NoTarget((s, i, e) =>
+        {
+            ResourceEffectHandlers.DrawCards(s, i.ControllerId, 3, 0, e);
+            CardChoiceManager.Queue(
+                s, i.ControllerId, "Brainstorm", "Elige 2 cartas de tu mano para poner en el tope de tu biblioteca",
+                Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
+                CardChoiceOperation.PutOnTopOfLibrary, 2, 2, e);
+        });
         map["Harmonize"] = NoTarget((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 3, 0, e));
         map["Thrill of Possibility"] = DiscardCostSpell((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e));
         map["Tormenting Voice"] = DiscardCostSpell((s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e));
@@ -151,7 +158,14 @@ public static class SpellEffectRegistry
             s, i.ControllerId, "Life from the Loam", "Elige hasta 3 tierras de tu cementerio para devolverlas a tu mano",
             Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
             CardChoiceOperation.ReturnToHand, 0, 3, e));
-        map["Veil of Summer"] = NoTarget((s, i, e) => { ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e); foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (c.ControllerId == i.ControllerId) c.UntilEndOfTurnKeywords.Add("Hexproof"); } });
+        // Simplificación documentada: Hexproof general en lugar de Hexproof solo contra azul/negro (sí valida robo condicional e incontrarrestable).
+        map["Veil of Summer"] = NoTarget((s, i, e) =>
+        {
+            if (s.Players.Any(p => p.PlayerId != i.ControllerId && p.CastBlueOrBlackSpellThisTurn))
+                ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e);
+            s.GetPlayer(i.ControllerId).SpellsCannotBeCounteredThisTurn = true;
+            foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (c.ControllerId == i.ControllerId) c.UntilEndOfTurnKeywords.Add("Hexproof"); }
+        });
     }
 
     private static void RegisterInteractionAndWipes(Dictionary<string, SpellEffectDefinition> map)
@@ -165,7 +179,7 @@ public static class SpellEffectRegistry
         map["Terminate"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
         map["Infernal Grasp"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 2, e));
         map["Feed the Swarm"] = Target(TargetKind.CreatureOrEnchantment, "Elige criatura o encantamiento de oponente", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e, casterLoseLifeEqualToTargetMv: true), SpellCastRules.RequireOpponentControl);
-        map["Bedevil"] = Target(TargetKind.NonlandPermanent, "Elige artefacto/criatura/planeswalker", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
+        map["Bedevil"] = Target(TargetKind.NonlandPermanent, "Elige artefacto/criatura/planeswalker", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e), (s, _, t) => SpellCastRules.RequireArtifactCreatureOrPlaneswalker(s, t));
         map["Withering Torment"] = Target(TargetKind.CreatureOrEnchantment, "Elige criatura o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 2, e));
         map["Fatal Push"] = Target(TargetKind.Creature, "Elige criatura objetivo", DeckSpellHandlers.FatalPushEffect);
         map["Disenchant"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
@@ -177,7 +191,7 @@ public static class SpellEffectRegistry
         map["Dovin's Veto"] = Target(TargetKind.SpellOnStack, "Elige hechizo no-criatura en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e), (s, _, t) => SpellCastRules.RequireNoncreatureSpellOnStack(s, t));
         map["An Offer You Can't Refuse"] = Target(TargetKind.SpellOnStack, "Elige hechizo no-criatura en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 2, e), (s, _, t) => SpellCastRules.RequireNoncreatureSpellOnStack(s, t));
         map["Tibalt's Trickery"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e));
-        map["Snap"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 2, e));
+        map["Snap"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 2, e, "Snap"));
         map["Cyclonic Rift"] = Target(TargetKind.NonlandPermanent, "Elige permanente no tierra que no controlas", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 0, e), SpellCastRules.RequireOpponentControl);
         map["Condemn"] = Target(TargetKind.Creature, "Elige criatura atacante", DeckSpellHandlers.CondemnTarget, (s, _, t) => SpellCastRules.RequireAttackingCreature(s, t));
         map["Cornered by Black Mages"] = Target(TargetKind.Player, "Elige oponente objetivo", (s, i, e) =>
@@ -196,12 +210,13 @@ public static class SpellEffectRegistry
         map["Temur Battle Rage"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => DeckSpellHandlers.GrantUntilEndOfTurn(s, i, ["Double Strike", "Trample"], false, false, e));
         map["Chandra's Ignition"] = Target(TargetKind.ControlledCreature, "Elige criatura controlada", DeckSpellHandlers.ChandrasIgnitionEffect);
         map["Exsanguinate"] = NoTarget(DeckSpellHandlers.ExsanguinateEffect);
+        // Simplificación documentada: daño directo 3*X por oponente (evita 3*X prompts secuenciales en 4P hasta tener UI de elección múltiple).
         map["Torment of Hailfire"] = NoTarget((s, i, e) => { if (i.XValue > 0) TriggerHandlers.DamageEachOpponent(s, i.SourceInstanceId, i.ControllerId, i.XValue * 3, e); });
         map["Gaze of Granite"] = NoTarget((s, i, e) => InteractionEffectHandlers.DestroyAllMatching(s, c => !CardFaceHelper.IsLand(c) && c.Definition.ManaValue <= i.XValue, e));
         map["Worldsoul's Rage"] = Target(TargetKind.CreatureOrPlayer, "Elige criatura o jugador objetivo", DeckSpellHandlers.WorldsoulsRageEffect);
         map["Blasphemous Act"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 13, e));
         map["Anger of the Gods"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 3, e, exileIfDiesThisTurn: true));
-        map["Supreme Verdict"] = NoTarget((s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, CardFaceHelper.IsCreature, e));
+        map["Supreme Verdict"] = NoTarget((s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, (CardInstance c) => CardCharacteristicEvaluator.IsCreature(s, c), e));
         map["Time Wipe"] = NoTarget(DeckSpellHandlers.TimeWipeEffect);
         map["Culling Ritual"] = NoTarget(DeckSpellHandlers.CullingRitualEffect);
         map["Planetary Annihilation"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 6, e));

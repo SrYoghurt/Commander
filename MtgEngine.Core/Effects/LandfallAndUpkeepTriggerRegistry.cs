@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -58,17 +59,20 @@ internal static class LandfallAndUpkeepTriggerRegistry
         [
             new TriggerDefinition("omnath_landfall", TriggerKind.Landfall, "Landfall: Crear Elemental 5/5",
                 IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Elemental", 5, 5, e)),
-            new TriggerDefinition("omnath_dies", TriggerKind.Dies, "Elemental murió: 3 daño a oponente",
+            new TriggerDefinition("omnath_dies", TriggerKind.Dies, "Elemental murió: 3 daño a cualquier objetivo",
                 (s, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
                     && s.GetCard(zc.CardInstanceId).ControllerId == self.ControllerId
                     && (zc.CardInstanceId == self.InstanceId || s.GetCard(zc.CardInstanceId).Definition.Subtypes.Any(st => st.Equals("Elemental", StringComparison.OrdinalIgnoreCase))),
-                (s, i, e) => TriggerHandlers.DamageDefaultOpponent(s, i.SourceInstanceId, i.ControllerId, 3, e))
+                (s, i, e) => TargetChoiceManager.Queue(
+                    s, i.ControllerId, i.SourceInstanceId, "Omnath, Locus of Rage",
+                    "Elige cualquier objetivo (jugador o criatura) para 3 de daño",
+                    TargetKind.CreatureOrPlayer, TargetChoiceEffectKind.DealDamage, 3, isOptional: false, e))
         ];
 
         map["Scute Swarm"] =
         [
-            new TriggerDefinition("scute_landfall", TriggerKind.Landfall, "Landfall: Crear Insect 1/1",
-                IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Insect", 1, 1, e))
+            new TriggerDefinition("scute_landfall", TriggerKind.Landfall, "Landfall: Insect 1/1 o copia de Scute Swarm (6+ tierras)",
+                IsOwnLandEntered, ResolveScuteSwarmLandfall)
         ];
     }
 
@@ -178,11 +182,11 @@ internal static class LandfallAndUpkeepTriggerRegistry
         [
             new TriggerDefinition("massacre_wurm_etb", TriggerKind.EntersBattlefield, "ETB: Criaturas rivales -2/-2",
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-                (s, i, _) => { foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (c.ControllerId != i.ControllerId && CardTypeHelper.IsCreature(c.Definition)) { c.UntilEndOfTurnPowerBonus -= 2; c.UntilEndOfTurnToughnessBonus -= 2; } } }),
-            new TriggerDefinition("massacre_wurm_dies", TriggerKind.Dies, "Criatura rival muere: pierde 2 vidas",
+                (s, i, _) => { foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (c.ControllerId != i.ControllerId && CardCharacteristicEvaluator.IsCreature(s, c)) { c.UntilEndOfTurnPowerBonus -= 2; c.UntilEndOfTurnToughnessBonus -= 2; } } }),
+            new TriggerDefinition("massacre_wurm_dies", TriggerKind.Dies, "Criatura rival muere: su controlador pierde 2 vidas",
                 (s, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
                     && s.GetCard(zc.CardInstanceId).ControllerId != self.ControllerId && CardTypeHelper.IsCreature(s.GetCard(zc.CardInstanceId).Definition),
-                (s, i, e) => { var opp = s.Players.FirstOrDefault(p => p.PlayerId != i.ControllerId && !p.HasLost); if (opp is not null) ResourceEffectHandlers.AdjustLife(opp, -2, e); })
+                (s, i, e) => { if (i.TriggeredPlayerId is int victimId && !s.GetPlayer(victimId).HasLost) ResourceEffectHandlers.AdjustLife(s.GetPlayer(victimId), -2, e); })
         ];
 
         map["Herald of the Pantheon"] = [new TriggerDefinition("herald_ench", TriggerKind.SpellCast, "Hechizo Encantamiento: +1 vida",
@@ -194,21 +198,40 @@ internal static class LandfallAndUpkeepTriggerRegistry
             (s, i, e) => { for (var k = 0; k < s.CreaturesDiedThisTurnCount; k++) ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"); })];
     }
 
-    private static void ResolveOwnGraveyardLandToBattlefield(GameState state, StackItem item, List<GameEvent> events)
-    {
-        var landId = state.GetPlayer(item.ControllerId).Graveyard.FirstOrDefault(id => CardTypeHelper.IsLand(state.GetCard(id).Definition));
-        if (landId != 0) PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, landId, item.ControllerId, entersTapped: false, events);
-    }
+    private static void ResolveOwnGraveyardLandToBattlefield(GameState state, StackItem item, List<GameEvent> events) =>
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Titania, Protector of Argoth",
+            "Elige una tierra de tu cementerio para devolverla al campo de batalla",
+            Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.ReturnToBattlefield, 1, 1, events);
 
-    private static void ResolveSoulOfWindgraceLand(GameState state, StackItem item, List<GameEvent> events)
+    private static void ResolveSoulOfWindgraceLand(GameState state, StackItem item, List<GameEvent> events) =>
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Soul of Windgrace",
+            "Puedes elegir una tierra de cualquier cementerio para ponerla al campo girada bajo tu control",
+            Zone.Graveyard, CardChoiceScope.AnyPlayer, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.ReturnToBattlefieldTapped, 0, 1, events);
+
+    private static void ResolveScuteSwarmLandfall(GameState state, StackItem item, List<GameEvent> events)
     {
-        var landId = state.Players
-            .SelectMany(p => p.Graveyard)
-            .FirstOrDefault(id => CardTypeHelper.IsLand(state.GetCard(id).Definition));
-        if (landId != 0)
+        var landCount = state.Battlefield.Count(id => state.GetCard(id).ControllerId == item.ControllerId && CardFaceHelper.IsLand(state.GetCard(id)));
+        if (landCount < 6)
         {
-            PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, landId, item.ControllerId, entersTapped: true, events);
+            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Insect", 1, 1, events);
+            return;
         }
+
+        var copyDef = state.Cards.TryGetValue(item.SourceInstanceId, out var src)
+            ? src.Definition with { }
+            : new CardDefinition
+            {
+                OracleId = "token:scute_swarm", ScryfallId = string.Empty, Name = "Scute Swarm",
+                ManaCost = "{2}{G}", ManaValue = 3, TypeLine = "Creature — Insect",
+                Types = ["Creature"], Subtypes = ["Insect"], BasePower = "1", BaseToughness = "1"
+            };
+        var token = state.CreateCardInstance(copyDef, item.ControllerId, Zone.Battlefield, isToken: true);
+        token.HasSummoningSickness = true;
+        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
     }
 
     private static bool IsOwnLandEntered(GameState state, CardInstance self, GameEvent ev) =>

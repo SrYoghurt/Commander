@@ -181,6 +181,7 @@ public sealed class TurnMachine
     {
         activePlayer.LandsPlayedThisTurn = 0;
         state.CreaturesDiedThisTurnCount = 0;
+        state.HighTideCountThisTurn = 0;
         foreach (var player in state.Players)
         {
             player.BonusLandsThisTurn = 0;
@@ -190,6 +191,8 @@ public sealed class TurnMachine
             player.PermanentLeftBattlefieldThisTurn = false;
             player.SpellsCastThisTurn = 0;
             player.InstantSorceryCastThisTurn = 0;
+            player.CastBlueOrBlackSpellThisTurn = false;
+            player.SpellsCannotBeCounteredThisTurn = false;
         }
     }
 

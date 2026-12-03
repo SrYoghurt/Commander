@@ -62,6 +62,13 @@ internal static class LandAndManaActionExecutor
             events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
         }
 
+        if (state.HighTideCountThisTurn > 0
+            && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card).Any(st => st.Equals("Island", StringComparison.OrdinalIgnoreCase)))
+        {
+            player.ManaPool.Add(ManaColor.Blue, state.HighTideCountThisTurn);
+            events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Blue, state.HighTideCountThisTurn));
+        }
+
         if (selfDamage <= 0) return;
         ResourceEffectHandlers.AdjustLife(player, -selfDamage, events);
         events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, selfDamage, false, false));

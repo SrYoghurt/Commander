@@ -18,9 +18,15 @@ public enum CardChoiceOperation
 {
     ReturnToHand,
     ReturnToBattlefield,
+    ReturnToBattlefieldTapped,
     Discard,
+    PutIntoGraveyard,
     Exile,
-    Sacrifice
+    Sacrifice,
+    Destroy,
+    PutOnTopOfLibrary,
+    PutOnBottomOfLibrary,
+    SelectOnly
 }
 
 /// <summary>
@@ -32,7 +38,11 @@ public sealed record CardChoiceFilter(
     IReadOnlyList<string>? Types = null,
     decimal? MaxManaValue = null,
     IReadOnlyList<int>? ExcludeCardIds = null,
-    IReadOnlyList<int>? IncludeCardIds = null);
+    IReadOnlyList<int>? IncludeCardIds = null,
+    IReadOnlyList<string>? ExcludeTypes = null,
+    bool RequireTargetable = false,
+    bool OnlyTapped = false,
+    bool OnlyIncludedIds = false);
 
 /// <summary>
 /// Resto de un efecto que debe ejecutarse justo después de resolver una elección de cartas.

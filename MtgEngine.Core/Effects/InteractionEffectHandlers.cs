@@ -197,7 +197,8 @@ public static class InteractionEffectHandlers
             return;
         }
 
-        if (targetCard.Definition.OracleText.Contains("can't be countered", StringComparison.OrdinalIgnoreCase))
+        if (targetCard.Definition.OracleText.Contains("can't be countered", StringComparison.OrdinalIgnoreCase)
+            || state.GetPlayer(targetStackItem.ControllerId).SpellsCannotBeCounteredThisTurn)
         {
             return;
         }

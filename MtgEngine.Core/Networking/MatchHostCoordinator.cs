@@ -118,7 +118,7 @@ public sealed class MatchHostCoordinator
         if (!result.IsSuccess) return HostDispatchResult.Fail(result.ErrorReason ?? "Acción ilegal.");
 
         var events = new List<GameEvent>(result.Events);
-        ResolvePendingBotDecisions(events);
+        BotDecisionResolver.ResolveAll(_engine, _botSeats, events);
         if (action is EndTurnAction && _botSeats.Count > 0) DrainBotPriorities(events);
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
     }
@@ -162,12 +162,9 @@ public sealed class MatchHostCoordinator
         if (_engine is null) return;
         for (var i = 0; i < 64; i++)
         {
-            ResolvePendingBotDecisions(collectedEvents);
+            BotDecisionResolver.ResolveAll(_engine, _botSeats, collectedEvents);
             var holderId = _engine.State.Players[_engine.State.PriorityPlayerIndex].PlayerId;
-            if (!_botSeats.Contains(holderId) || _engine.State.IsInMulliganPhase
-                || _engine.State.PendingCommanderReplacements.Count > 0
-                || _engine.State.PendingLibrarySearches.Count > 0
-                || _engine.State.PendingCardChoices.Count > 0)
+            if (!_botSeats.Contains(holderId) || _engine.State.HasPendingDecision)
             {
                 break;
             }
@@ -175,51 +172,8 @@ public sealed class MatchHostCoordinator
             var result = _engine.ExecuteAction(new PassPriorityAction(holderId));
             if (!result.IsSuccess) break;
             collectedEvents.AddRange(result.Events);
-            ResolvePendingBotDecisions(collectedEvents);
+            BotDecisionResolver.ResolveAll(_engine, _botSeats, collectedEvents);
         }
-    }
-
-    private void ResolvePendingBotDecisions(List<GameEvent> collectedEvents)
-    {
-        if (_engine is null || _botSeats.Count == 0) return;
-        for (var guard = 0; guard < 16; guard++)
-        {
-            if (TryResolveOneBotLibrarySearch(collectedEvents)) continue;
-            if (TryResolveOneBotCardChoice(collectedEvents)) continue;
-            return;
-        }
-    }
-
-    private bool TryResolveOneBotLibrarySearch(List<GameEvent> collectedEvents)
-    {
-        var botSearch = _engine!.State.PendingLibrarySearches.FirstOrDefault(s => _botSeats.Contains(s.PlayerId));
-        if (botSearch is null) return false;
-        var picks = botSearch.EligibleCardInstanceIds.Take(botSearch.MaxSelect).ToArray();
-        var res = _engine.ExecuteAction(new ResolveLibrarySearchAction(botSearch.PlayerId, botSearch.SearchId, picks));
-        if (!res.IsSuccess) return false;
-        collectedEvents.AddRange(res.Events);
-        return true;
-    }
-
-    private bool TryResolveOneBotCardChoice(List<GameEvent> collectedEvents)
-    {
-        var botChoice = _engine!.State.PendingCardChoices.FirstOrDefault(c => _botSeats.Contains(c.PlayerId));
-        if (botChoice is null) return false;
-        var picks = SelectBotCardChoicePicks(botChoice);
-        var res = _engine.ExecuteAction(new ResolveCardChoiceAction(botChoice.PlayerId, botChoice.ChoiceId, picks));
-        if (!res.IsSuccess) return false;
-        collectedEvents.AddRange(res.Events);
-        return true;
-    }
-
-    private static int[] SelectBotCardChoicePicks(PendingCardChoice choice)
-    {
-        var desiredCount = choice.MinSelect > 0
-            ? choice.MinSelect
-            : choice.Operation is CardChoiceOperation.Sacrifice or CardChoiceOperation.Discard
-                ? (choice.Then?.Key == CardChoiceContinuations.SacrificeSourceUnlessChosen ? Math.Min(1, choice.MaxSelect) : 0)
-                : choice.MaxSelect;
-        return choice.EligibleCardInstanceIds.Take(desiredCount).ToArray();
     }
 
     private Dictionary<long, (string ViewJson, string EventsJson)> BuildPeerPayloads(IReadOnlyList<GameEvent> events)

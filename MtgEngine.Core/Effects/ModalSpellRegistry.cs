@@ -46,7 +46,7 @@ internal static class ModalSpellRegistry
         foreach (var permanentId in state.Battlefield.ToArray())
         {
             var creature = state.GetCard(permanentId);
-            if (!CardFaceHelper.IsCreature(creature)) continue;
+            if (!CardCharacteristicEvaluator.IsCreature(state, creature)) continue;
 
             var controller = state.GetPlayer(creature.ControllerId);
             ResourceEffectHandlers.AdjustLife(controller, -1, events);

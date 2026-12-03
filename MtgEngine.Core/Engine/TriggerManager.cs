@@ -56,6 +56,7 @@ public sealed class TriggerManager
             SpellPutOnStackEvent sp => sp.ControllerId,
             LifeChangedEvent lifeEv => lifeEv.PlayerId,
             PermanentTappedEvent pt => state.GetCard(pt.PermanentId).ControllerId,
+            ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc => state.GetCard(zc.CardInstanceId).ControllerId,
             DamageDealtEvent dd when state.Players.Any(p => p.PlayerId == dd.TargetId) => dd.TargetId,
             _ => null
         };

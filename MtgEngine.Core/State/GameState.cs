@@ -36,6 +36,7 @@ public sealed class GameState
         PendingCommanderReplacements = [];
         PendingLibrarySearches = [];
         PendingCardChoices = [];
+        PendingTargetChoices = [];
         PendingDieReturnIds = [];
         ExtraTurnPlayerIds = [];
         TurnNumber = 1;
@@ -53,6 +54,7 @@ public sealed class GameState
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
         PendingLibrarySearches = [.. source.PendingLibrarySearches];
         PendingCardChoices = [.. source.PendingCardChoices];
+        PendingTargetChoices = [.. source.PendingTargetChoices];
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
         IsInMulliganPhase = source.IsInMulliganPhase;
@@ -63,6 +65,7 @@ public sealed class GameState
         CurrentStep = source.CurrentStep;
         ConsecutivePasses = source.ConsecutivePasses;
         CreaturesDiedThisTurnCount = source.CreaturesDiedThisTurnCount;
+        HighTideCountThisTurn = source.HighTideCountThisTurn;
         _nextInstanceId = source._nextInstanceId;
         _nextStackItemId = source._nextStackItemId;
         _nextSearchId = source._nextSearchId;
@@ -77,6 +80,7 @@ public sealed class GameState
     public TurnStep CurrentStep { get; set; }
     public int ConsecutivePasses { get; set; }
     public int CreaturesDiedThisTurnCount { get; set; }
+    public int HighTideCountThisTurn { get; set; }
     public IReadOnlyList<PlayerState> Players => _players;
     public IReadOnlyDictionary<int, CardInstance> Cards => _cards;
     public List<int> Battlefield => _battlefield;
@@ -85,6 +89,10 @@ public sealed class GameState
     public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
     public List<PendingLibrarySearch> PendingLibrarySearches { get; }
     public List<PendingCardChoice> PendingCardChoices { get; }
+    public List<PendingTargetChoice> PendingTargetChoices { get; }
+    public bool HasPendingDecision =>
+        IsInMulliganPhase || PendingCommanderReplacements.Count > 0 || PendingLibrarySearches.Count > 0
+        || PendingCardChoices.Count > 0 || PendingTargetChoices.Count > 0;
     public List<int> PendingDieReturnIds { get; }
     public List<int> ExtraTurnPlayerIds { get; }
 

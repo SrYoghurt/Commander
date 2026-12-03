@@ -60,13 +60,17 @@ public static class PlayerViewStateBuilder
             PendingCommanderReplacements = state.PendingCommanderReplacements
                 .Where(p => p.PlayerId == viewerPlayerId)
                 .ToArray(),
-            PendingLibrarySearch = BuildPendingLibrarySearch(state, viewerPlayerId, layerCtx),
+            PendingLibrarySearch = PendingChoiceViewBuilder.BuildLibrarySearch(state, viewerPlayerId, layerCtx, BuildCardView),
             WaitingForLibrarySearchPlayerName = state.PendingLibrarySearches.Count > 0
                 ? state.GetPlayer(state.PendingLibrarySearches[0].PlayerId).Name
                 : null,
-            PendingCardChoice = BuildPendingCardChoice(state, viewerPlayerId, layerCtx),
+            PendingCardChoice = PendingChoiceViewBuilder.BuildCardChoice(state, viewerPlayerId, layerCtx, BuildCardView),
             WaitingForCardChoicePlayerName = state.PendingCardChoices.Count > 0
                 ? state.GetPlayer(state.PendingCardChoices[0].PlayerId).Name
+                : null,
+            PendingTargetChoice = PendingChoiceViewBuilder.BuildTargetChoice(state, viewerPlayerId),
+            WaitingForTargetChoicePlayerName = state.PendingTargetChoices.Count > 0
+                ? state.GetPlayer(state.PendingTargetChoices[0].PlayerId).Name
                 : null,
             ViewerTopLibraryCard = viewer.Library.Count > 0 && StaticPermissionRules.CanLookAtTopOfLibrary(state, viewerPlayerId)
                 ? BuildCardView(state, state.GetCard(viewer.Library[^1]), layerCtx)
@@ -74,61 +78,6 @@ public static class PlayerViewStateBuilder
             UndoCount = undoCount
         };
     }
-
-    private static PendingLibrarySearchView? BuildPendingLibrarySearch(
-        GameState state, int viewerPlayerId, BattlefieldLayerContext layerCtx)
-    {
-        var pending = state.PendingLibrarySearches.FirstOrDefault(s => s.PlayerId == viewerPlayerId);
-        if (pending is null) return null;
-
-        // Ordenar alfabéticamente para NO filtrar el orden real de la biblioteca antes de barajar.
-        var options = pending.EligibleCardInstanceIds
-            .Where(id => state.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Library)
-            .Select(id => BuildCardView(state, state.GetCard(id), layerCtx))
-            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        return new PendingLibrarySearchView(
-            pending.SearchId,
-            pending.SourceName,
-            pending.PromptText,
-            pending.MinSelect,
-            pending.MaxSelect,
-            pending.Destination == LibrarySearchDestination.BattlefieldUntapped,
-            pending.RequireDifferentNames,
-            options,
-            pending.Destination == LibrarySearchDestination.SplitBattlefieldTappedAndHand);
-    }
-
-    private static PendingCardChoiceView? BuildPendingCardChoice(
-        GameState state, int viewerPlayerId, BattlefieldLayerContext layerCtx)
-    {
-        var pending = state.PendingCardChoices.FirstOrDefault(c => c.PlayerId == viewerPlayerId);
-        if (pending is null) return null;
-
-        var options = pending.EligibleCardInstanceIds
-            .Where(id => state.Cards.TryGetValue(id, out var c) && c.CurrentZone == pending.SourceZone)
-            .Select(id => BuildCardView(state, state.GetCard(id), layerCtx))
-            .ToArray();
-
-        return new PendingCardChoiceView(
-            pending.ChoiceId,
-            pending.SourceName,
-            pending.PromptText,
-            GetZoneLabel(pending.SourceZone),
-            pending.MinSelect,
-            pending.MaxSelect,
-            options);
-    }
-
-    private static string GetZoneLabel(Zone zone) => zone switch
-    {
-        Zone.Graveyard => "Cementerio",
-        Zone.Hand => "Mano",
-        Zone.Exile => "Exilio",
-        Zone.Battlefield => "Campo de batalla",
-        _ => zone.ToString()
-    };
 
     private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player, BattlefieldLayerContext layerCtx) => new()
     {
