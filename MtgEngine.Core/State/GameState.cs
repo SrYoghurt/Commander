@@ -18,6 +18,7 @@ public sealed class GameState
     private int _nextInstanceId = 1;
     private int _nextStackItemId = 1;
     private int _nextSearchId = 1;
+    private int _nextChoiceId = 1;
 
     public GameState(IEnumerable<PlayerState> players)
     {
@@ -34,6 +35,7 @@ public sealed class GameState
         Combat = new CombatState();
         PendingCommanderReplacements = [];
         PendingLibrarySearches = [];
+        PendingCardChoices = [];
         PendingDieReturnIds = [];
         ExtraTurnPlayerIds = [];
         TurnNumber = 1;
@@ -50,6 +52,7 @@ public sealed class GameState
         Combat = source.Combat.Clone();
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
         PendingLibrarySearches = [.. source.PendingLibrarySearches];
+        PendingCardChoices = [.. source.PendingCardChoices];
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
         IsInMulliganPhase = source.IsInMulliganPhase;
@@ -63,6 +66,7 @@ public sealed class GameState
         _nextInstanceId = source._nextInstanceId;
         _nextStackItemId = source._nextStackItemId;
         _nextSearchId = source._nextSearchId;
+        _nextChoiceId = source._nextChoiceId;
     }
 
     public bool IsInMulliganPhase { get; set; }
@@ -80,6 +84,7 @@ public sealed class GameState
     public CombatState Combat { get; }
     public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
     public List<PendingLibrarySearch> PendingLibrarySearches { get; }
+    public List<PendingCardChoice> PendingCardChoices { get; }
     public List<int> PendingDieReturnIds { get; }
     public List<int> ExtraTurnPlayerIds { get; }
 
@@ -103,6 +108,7 @@ public sealed class GameState
 
     public int AllocateStackItemId() => _nextStackItemId++;
     public int AllocateSearchId() => _nextSearchId++;
+    public int AllocateChoiceId() => _nextChoiceId++;
 
     public void MoveCardZone(int instanceId, Zone destination)
     {

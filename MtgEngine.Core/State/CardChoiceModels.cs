@@ -1,0 +1,48 @@
+namespace MtgEngine.Core.State;
+
+/// <summary>
+/// De quién son las cartas elegibles, relativo al jugador que decide.
+/// Own: cartas que posee (mano, cementerio, exilio) o controla (campo de batalla).
+/// </summary>
+public enum CardChoiceScope
+{
+    Own,
+    AnyPlayer,
+    Opponents
+}
+
+/// <summary>
+/// Qué ocurre con cada carta elegida al resolver la decisión.
+/// </summary>
+public enum CardChoiceOperation
+{
+    ReturnToHand,
+    ReturnToBattlefield,
+    Discard,
+    Exile,
+    Sacrifice
+}
+
+/// <summary>
+/// Filtro declarativo de cartas elegibles: cualquiera de los tipos indicados y valor de maná máximo opcional.
+/// </summary>
+public sealed record CardChoiceFilter(
+    IReadOnlyList<string>? Types = null,
+    decimal? MaxManaValue = null);
+
+/// <summary>
+/// Decisión pendiente de elegir cartas de una zona (CQS / Host-autoritativo).
+/// PlayerId es quien elige; las cartas elegibles se calculan al encolar la decisión.
+/// </summary>
+public sealed record PendingCardChoice(
+    int ChoiceId,
+    int PlayerId,
+    string SourceName,
+    string PromptText,
+    Zone SourceZone,
+    CardChoiceScope Scope,
+    CardChoiceFilter Filter,
+    CardChoiceOperation Operation,
+    int MinSelect,
+    int MaxSelect,
+    IReadOnlyList<int> EligibleCardInstanceIds);

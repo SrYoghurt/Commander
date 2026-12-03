@@ -17,6 +17,7 @@ public enum ActionErrorCode
     NotPriorityHolder = 14,
     UnsupportedAction = 15,
     NothingToUndo = 16,
+    PendingCardChoice = 17,
 
     // Turno y timing
     NotActivePlayer = 20,
@@ -49,5 +50,6 @@ public enum ActionErrorCode
     InvalidCommanderChoice = 53,
     InvalidMulliganAction = 54,
     InvalidLibrarySearch = 55,
-    InvalidRefereeAction = 56
+    InvalidRefereeAction = 56,
+    InvalidCardChoice = 57
 }

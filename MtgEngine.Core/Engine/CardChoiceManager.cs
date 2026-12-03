@@ -1,0 +1,122 @@
+using MtgEngine.Core.Actions;
+using MtgEngine.Core.Effects;
+using MtgEngine.Core.Events;
+using MtgEngine.Core.State;
+
+namespace MtgEngine.Core.Engine;
+
+/// <summary>
+/// Gestiona elecciones de cartas pendientes en zonas públicas (cementerio, mano, exilio o campo de batalla).
+/// Si la elección es forzosa (hay que elegir todas las elegibles) se aplica de inmediato, sin prompt.
+/// </summary>
+public static class CardChoiceManager
+{
+    public static void Queue(
+        GameState state, int chooserId, string sourceName, string promptText,
+        Zone sourceZone, CardChoiceScope scope, CardChoiceFilter filter, CardChoiceOperation operation,
+        int minSelect, int maxSelect, List<GameEvent> events)
+    {
+        EnsureOperationMatchesZone(operation, sourceZone);
+        var eligible = CardChoiceFilterEvaluator.GetEligibleCardIds(state, chooserId, sourceZone, scope, filter);
+        var effectiveMax = Math.Min(maxSelect, eligible.Count);
+        if (effectiveMax <= 0)
+        {
+            return;
+        }
+
+        var choice = new PendingCardChoice(
+            state.AllocateChoiceId(), chooserId, sourceName, promptText, sourceZone, scope, filter, operation,
+            Math.Clamp(minSelect, 0, effectiveMax), effectiveMax, eligible);
+
+        if (choice.MinSelect == eligible.Count)
+        {
+            Apply(state, choice, eligible, events);
+            return;
+        }
+
+        state.PendingCardChoices.Add(choice);
+    }
+
+    public static string? Validate(GameState state, ResolveCardChoiceAction action)
+    {
+        var pending = Find(state, action.ChoiceId, action.PlayerId);
+        if (pending is null) return "No existe una elección de cartas pendiente para este jugador.";
+
+        var selected = action.SelectedCardIds ?? [];
+        if (selected.Count < pending.MinSelect || selected.Count > pending.MaxSelect)
+            return $"Debes elegir entre {pending.MinSelect} y {pending.MaxSelect} carta(s).";
+
+        var seenIds = new HashSet<int>();
+        foreach (var cardId in selected)
+        {
+            if (!seenIds.Add(cardId) || !pending.EligibleCardInstanceIds.Contains(cardId))
+                return "Selección inválida o duplicada para esta elección de cartas.";
+
+            if (!state.Cards.TryGetValue(cardId, out var card) || card.CurrentZone != pending.SourceZone)
+                return "La carta seleccionada ya no está en la zona de origen.";
+        }
+
+        return null;
+    }
+
+    public static void Execute(GameState state, ResolveCardChoiceAction action, List<GameEvent> events)
+    {
+        var pending = Find(state, action.ChoiceId, action.PlayerId)
+            ?? throw new InvalidOperationException("Elección de cartas pendiente inexistente.");
+        state.PendingCardChoices.Remove(pending);
+        Apply(state, pending, action.SelectedCardIds ?? [], events);
+    }
+
+    private static PendingCardChoice? Find(GameState state, int choiceId, int playerId) =>
+        state.PendingCardChoices.FirstOrDefault(c => c.ChoiceId == choiceId && c.PlayerId == playerId);
+
+    private static void Apply(GameState state, PendingCardChoice choice, IReadOnlyList<int> selected, List<GameEvent> events)
+    {
+        foreach (var cardId in selected)
+        {
+            switch (choice.Operation)
+            {
+                case CardChoiceOperation.Sacrifice:
+                    PermanentLifecycleHelper.SacrificePermanent(state, cardId, events);
+                    break;
+                case CardChoiceOperation.ReturnToBattlefield:
+                    PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, cardId, choice.PlayerId, false, events);
+                    break;
+                default:
+                    MoveCard(state, cardId, DestinationFor(choice.Operation), events);
+                    break;
+            }
+        }
+    }
+
+    private static void MoveCard(GameState state, int cardId, Zone destination, List<GameEvent> events)
+    {
+        var fromZone = state.GetCard(cardId).CurrentZone;
+        state.MoveCardZone(cardId, destination);
+        events.Add(new ZoneChangedEvent(cardId, fromZone, destination));
+    }
+
+    private static Zone DestinationFor(CardChoiceOperation operation) => operation switch
+    {
+        CardChoiceOperation.ReturnToHand => Zone.Hand,
+        CardChoiceOperation.Discard => Zone.Graveyard,
+        CardChoiceOperation.Exile => Zone.Exile,
+        _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Operación sin zona de destino simple.")
+    };
+
+    private static void EnsureOperationMatchesZone(CardChoiceOperation operation, Zone sourceZone)
+    {
+        var isValid = operation switch
+        {
+            CardChoiceOperation.Sacrifice => sourceZone == Zone.Battlefield,
+            CardChoiceOperation.ReturnToBattlefield => sourceZone == Zone.Graveyard,
+            CardChoiceOperation.Discard => sourceZone == Zone.Hand,
+            _ => true
+        };
+
+        if (!isValid)
+        {
+            throw new ArgumentException($"La operación {operation} no es válida para la zona {sourceZone}.", nameof(operation));
+        }
+    }
+}

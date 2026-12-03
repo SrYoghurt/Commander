@@ -48,7 +48,7 @@ public sealed class ActionValidator
     }
 
     /// <summary>
-    /// Mulligan, reemplazo de Command Zone y búsquedas pendientes se deciden fuera de la prioridad normal.
+    /// Mulligan, reemplazo de Command Zone, búsquedas y elecciones de cartas pendientes se deciden fuera de la prioridad normal.
     /// Devuelve true si la acción quedó decidida aquí (con o sin error).
     /// </summary>
     private static bool TryValidateDecisionWindow(
@@ -63,11 +63,14 @@ public sealed class ActionValidator
             _ when state.PendingCommanderReplacements.Count > 0 => new(ActionErrorCode.PendingCommanderDecision, "Hay una decisión pendiente de Command Zone por resolver."),
             ResolveLibrarySearchAction search => From(ActionErrorCode.InvalidLibrarySearch, LibrarySearchManager.Validate(state, search)),
             _ when state.PendingLibrarySearches.Count > 0 => new(ActionErrorCode.PendingLibrarySearch, "Hay una búsqueda en biblioteca pendiente por resolver."),
+            ResolveCardChoiceAction cardChoice => From(ActionErrorCode.InvalidCardChoice, CardChoiceManager.Validate(state, cardChoice)),
+            _ when state.PendingCardChoices.Count > 0 => new(ActionErrorCode.PendingCardChoice, "Hay una elección de cartas pendiente por resolver."),
             _ => null
         };
 
         return error is not null
-            || action is TakeMulliganAction or KeepOpeningHandAction or ChooseCommanderZoneReplacementAction or ResolveLibrarySearchAction;
+            || action is TakeMulliganAction or KeepOpeningHandAction or ChooseCommanderZoneReplacementAction
+                or ResolveLibrarySearchAction or ResolveCardChoiceAction;
     }
 
     private ActionValidationError? ValidatePriorityAction(GameState state, PlayerState player, PlayerAction action) => action switch
