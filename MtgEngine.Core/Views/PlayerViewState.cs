@@ -53,6 +53,8 @@ public sealed record PlayerViewState
     public IReadOnlyList<PendingCommanderReplacement> PendingCommanderReplacements { get; init; } = [];
     public PendingLibrarySearchView? PendingLibrarySearch { get; init; }
     public string? WaitingForLibrarySearchPlayerName { get; init; }
+    public PendingCardChoiceView? PendingCardChoice { get; init; }
+    public string? WaitingForCardChoicePlayerName { get; init; }
     public CardView? ViewerTopLibraryCard { get; init; }
     public int UndoCount { get; init; }
 }
@@ -70,3 +72,16 @@ public sealed record PendingLibrarySearchView(
     bool RequireDifferentNames,
     IReadOnlyList<CardView> Options,
     bool IsSplitBattlefieldAndHand = false);
+
+/// <summary>
+/// Vista filtrada de una elección de cartas en una zona pública (cementerio, mano, exilio o campo),
+/// enviada solo al jugador que decide. ZoneLabel es el nombre localizado de la zona de origen.
+/// </summary>
+public sealed record PendingCardChoiceView(
+    int ChoiceId,
+    string SourceName,
+    string PromptText,
+    string ZoneLabel,
+    int MinSelect,
+    int MaxSelect,
+    IReadOnlyList<CardView> Options);

@@ -9,11 +9,25 @@ using MtgEngine.Core.Views;
 namespace GodotClient.UI.Table;
 
 /// <summary>
-/// Diálogo modal interactivo para resolver tutores y búsquedas en biblioteca con filtro de opciones válidas.
+/// Diálogo modal interactivo para resolver tutores (búsqueda en biblioteca) y elecciones de cartas de una zona
+/// pública (cementerio, mano, exilio o campo), siempre con filtro de opciones válidas.
 /// </summary>
 public partial class LibrarySearchDialog : PanelContainer
 {
     private static readonly PackedScene CardTileScene = GD.Load<PackedScene>("res://UI/Table/CardTileView.tscn");
+
+    private sealed record ChoiceModel(
+        bool IsCardChoice,
+        int Id,
+        string Heading,
+        string SourceName,
+        string PromptText,
+        int MinSelect,
+        int MaxSelect,
+        bool SupportsShocklandLifePay,
+        bool RequireDifferentNames,
+        IReadOnlyList<CardView> Options,
+        bool IsSplitBattlefieldAndHand);
 
     private readonly List<int> _selectedIds = [];
     private readonly List<CardTileView> _tiles = [];
@@ -25,10 +39,11 @@ public partial class LibrarySearchDialog : PanelContainer
     private Label _summaryLabel = null!;
     private Button _failToFindButton = null!;
     private Button _confirmButton = null!;
+    private string _failToFindDefaultText = string.Empty;
 
     private int _viewerPlayerId;
-    private int _activeSearchId = -1;
-    private PendingLibrarySearchView? _search;
+    private (bool IsCardChoice, int Id)? _activeKey;
+    private ChoiceModel? _search;
     private DeckCatalogService? _catalog;
 
     public event Action<CardView>? CardHovered;
@@ -41,6 +56,7 @@ public partial class LibrarySearchDialog : PanelContainer
         _filterEdit = GetNode<LineEdit>($"{vb}/FilterEdit"); _cardsGrid = GetNode<GridContainer>($"{vb}/CardsScroll/CardsGrid");
         _shocklandCheck = GetNode<CheckBox>($"{vb}/ShocklandCheck"); _summaryLabel = GetNode<Label>($"{vb}/ButtonsRow/SelectionSummaryLabel");
         _failToFindButton = GetNode<Button>($"{vb}/ButtonsRow/FailToFindButton"); _confirmButton = GetNode<Button>($"{vb}/ButtonsRow/ConfirmButton");
+        _failToFindDefaultText = _failToFindButton.Text;
         BindEvents(true);
     }
 
@@ -50,19 +66,40 @@ public partial class LibrarySearchDialog : PanelContainer
     {
         _viewerPlayerId = state.ViewerPlayerId;
         _catalog = catalog;
-        var next = state.PendingLibrarySearch;
-        if (next is null) { _activeSearchId = -1; _search = null; _selectedIds.Clear(); Visible = false; ClearTiles(); return; }
+        var next = ResolveModel(state);
+        if (next is null) { _activeKey = null; _search = null; _selectedIds.Clear(); Visible = false; ClearTiles(); return; }
 
-        var isNew = next.SearchId != _activeSearchId;
+        var key = (next.IsCardChoice, next.Id);
+        var isNew = _activeKey != key;
         _search = next;
-        _activeSearchId = next.SearchId;
+        _activeKey = key;
         if (isNew) { _selectedIds.Clear(); _filterEdit.Text = string.Empty; _shocklandCheck.ButtonPressed = false; }
 
         Visible = true;
-        _titleLabel.Text = $"Buscar en Biblioteca — {next.SourceName} ({next.Options.Count} opciones)";
+        _titleLabel.Text = $"{next.Heading} — {next.SourceName} ({next.Options.Count} opciones)";
         _promptLabel.Text = next.PromptText;
         RenderGrid();
         UpdateButtons();
+    }
+
+    private static ChoiceModel? ResolveModel(PlayerViewState state)
+    {
+        if (state.PendingLibrarySearch is { } search)
+        {
+            return new ChoiceModel(
+                false, search.SearchId, "Buscar en Biblioteca", search.SourceName, search.PromptText,
+                search.MinSelect, search.MaxSelect, search.SupportsShocklandLifePay, search.RequireDifferentNames,
+                search.Options, search.IsSplitBattlefieldAndHand);
+        }
+
+        if (state.PendingCardChoice is { } choice)
+        {
+            return new ChoiceModel(
+                true, choice.ChoiceId, $"Elegir cartas — {choice.ZoneLabel}", choice.SourceName, choice.PromptText,
+                choice.MinSelect, choice.MaxSelect, false, false, choice.Options, false);
+        }
+
+        return null;
     }
 
     private void RenderGrid()
@@ -115,6 +152,7 @@ public partial class LibrarySearchDialog : PanelContainer
             _search.Options.FirstOrDefault(c => c.InstanceId == id)?.HasOptionalPayLifeOnEnter == true);
         _shocklandCheck.Visible = hasShock;
         if (!hasShock) _shocklandCheck.ButtonPressed = false;
+        _failToFindButton.Text = _search.IsCardChoice ? "No elegir ninguna" : _failToFindDefaultText;
         _failToFindButton.Visible = _search.MinSelect == 0;
         _confirmButton.Disabled = _selectedIds.Count < _search.MinSelect || _selectedIds.Count > _search.MaxSelect;
     }
@@ -142,8 +180,13 @@ public partial class LibrarySearchDialog : PanelContainer
         _filterEdit.TextChanged -= OnFilterChanged; _failToFindButton.Pressed -= OnFailToFind; _confirmButton.Pressed -= OnConfirm;
     }
 
+    private PlayerAction BuildResolveAction(IReadOnlyList<int> selectedIds, bool payLifeForShocklands) =>
+        _search!.IsCardChoice
+            ? new ResolveCardChoiceAction(_viewerPlayerId, _search.Id, selectedIds)
+            : new ResolveLibrarySearchAction(_viewerPlayerId, _search.Id, selectedIds, payLifeForShocklands);
+
     private void OnFilterChanged(string _) => RenderGrid();
     private void OnTileHovered(CardView card) => CardHovered?.Invoke(card);
-    private void OnFailToFind() { if (_search is not null) SearchResolved?.Invoke(new ResolveLibrarySearchAction(_viewerPlayerId, _search.SearchId, [])); }
-    private void OnConfirm() { if (_search is not null) SearchResolved?.Invoke(new ResolveLibrarySearchAction(_viewerPlayerId, _search.SearchId, _selectedIds.ToArray(), _shocklandCheck.ButtonPressed)); }
+    private void OnFailToFind() { if (_search is not null) SearchResolved?.Invoke(BuildResolveAction([], false)); }
+    private void OnConfirm() { if (_search is not null) SearchResolved?.Invoke(BuildResolveAction(_selectedIds.ToArray(), _shocklandCheck.ButtonPressed)); }
 }

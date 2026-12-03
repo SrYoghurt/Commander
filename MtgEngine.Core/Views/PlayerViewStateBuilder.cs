@@ -64,6 +64,10 @@ public static class PlayerViewStateBuilder
             WaitingForLibrarySearchPlayerName = state.PendingLibrarySearches.Count > 0
                 ? state.GetPlayer(state.PendingLibrarySearches[0].PlayerId).Name
                 : null,
+            PendingCardChoice = BuildPendingCardChoice(state, viewerPlayerId, layerCtx),
+            WaitingForCardChoicePlayerName = state.PendingCardChoices.Count > 0
+                ? state.GetPlayer(state.PendingCardChoices[0].PlayerId).Name
+                : null,
             ViewerTopLibraryCard = viewer.Library.Count > 0 && StaticPermissionRules.CanLookAtTopOfLibrary(state, viewerPlayerId)
                 ? BuildCardView(state, state.GetCard(viewer.Library[^1]), layerCtx)
                 : null,
@@ -95,6 +99,36 @@ public static class PlayerViewStateBuilder
             options,
             pending.Destination == LibrarySearchDestination.SplitBattlefieldTappedAndHand);
     }
+
+    private static PendingCardChoiceView? BuildPendingCardChoice(
+        GameState state, int viewerPlayerId, BattlefieldLayerContext layerCtx)
+    {
+        var pending = state.PendingCardChoices.FirstOrDefault(c => c.PlayerId == viewerPlayerId);
+        if (pending is null) return null;
+
+        var options = pending.EligibleCardInstanceIds
+            .Where(id => state.Cards.TryGetValue(id, out var c) && c.CurrentZone == pending.SourceZone)
+            .Select(id => BuildCardView(state, state.GetCard(id), layerCtx))
+            .ToArray();
+
+        return new PendingCardChoiceView(
+            pending.ChoiceId,
+            pending.SourceName,
+            pending.PromptText,
+            GetZoneLabel(pending.SourceZone),
+            pending.MinSelect,
+            pending.MaxSelect,
+            options);
+    }
+
+    private static string GetZoneLabel(Zone zone) => zone switch
+    {
+        Zone.Graveyard => "Cementerio",
+        Zone.Hand => "Mano",
+        Zone.Exile => "Exilio",
+        Zone.Battlefield => "Campo de batalla",
+        _ => zone.ToString()
+    };
 
     private static PlayerPublicView BuildPublicPlayer(GameState state, PlayerState player, BattlefieldLayerContext layerCtx) => new()
     {
