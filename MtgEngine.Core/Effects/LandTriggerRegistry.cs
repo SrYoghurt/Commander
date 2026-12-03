@@ -12,9 +12,9 @@ internal static class LandTriggerRegistry
 {
     public static void Register(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
     {
-        map["Golgari Rot Farm"] = [BounceLandTrigger("rotfarm_etb")];
-        map["Gruul Turf"] = [BounceLandTrigger("gruulturf_etb")];
-        map["Rakdos Carnarium"] = [BounceLandTrigger("carnarium_etb")];
+        map["Golgari Rot Farm"] = [BounceLandTrigger("rotfarm_etb", "Golgari Rot Farm")];
+        map["Gruul Turf"] = [BounceLandTrigger("gruulturf_etb", "Gruul Turf")];
+        map["Rakdos Carnarium"] = [BounceLandTrigger("carnarium_etb", "Rakdos Carnarium")];
         map["Cabaretti Courtyard"] = [SncFetchTrigger("cabaretti_etb", "Cabaretti Courtyard", ["Mountain", "Forest", "Plains"])];
         map["Maestros Theater"] = [SncFetchTrigger("maestros_etb", "Maestros Theater", ["Island", "Swamp", "Mountain"])];
         map["Riveteers Overlook"] = [SncFetchTrigger("riveteers_etb", "Riveteers Overlook", ["Swamp", "Mountain", "Forest"])];
@@ -202,17 +202,15 @@ internal static class LandTriggerRegistry
                     sourceName: cardName, basicOnly: true, postResolveLifeDelta: 1);
             });
 
-    private static TriggerDefinition BounceLandTrigger(string key) =>
+    /// <summary>
+    /// Tierra de rebote: al entrar, el controlador elige una tierra que controle (la propia incluida) y la devuelve a su mano.
+    /// Si la propia tierra es la única, se devuelve sin prompt.
+    /// </summary>
+    private static TriggerDefinition BounceLandTrigger(string key, string cardName) =>
         new(key, TriggerKind.EntersBattlefield, "ETB: Devolver tierra a mano",
             (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-            (s, i, e) =>
-            {
-                var landId = s.Battlefield.FirstOrDefault(id => id != i.SourceInstanceId && s.GetCard(id).ControllerId == i.ControllerId && CardTypeHelper.IsLand(s.GetCard(id).Definition));
-                if (landId == 0) landId = i.SourceInstanceId;
-                if (s.Cards.TryGetValue(landId, out var c) && c.CurrentZone == Zone.Battlefield)
-                {
-                    s.MoveCardZone(landId, Zone.Hand);
-                    e.Add(new ZoneChangedEvent(landId, Zone.Battlefield, Zone.Hand));
-                }
-            });
+            (s, i, e) => CardChoiceManager.Queue(
+                s, i.ControllerId, cardName, "Elige una tierra que controles para devolverla a tu mano",
+                Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+                CardChoiceOperation.ReturnToHand, 1, 1, e));
 }

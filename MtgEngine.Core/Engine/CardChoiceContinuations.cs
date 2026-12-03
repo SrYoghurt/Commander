@@ -26,12 +26,18 @@ public static class CardChoiceContinuations
 {
     public const string DestroyAllCreatures = "destroy_all_creatures";
     public const string RampLandSearch = "ramp_land_search";
+    public const string DrawAfterDiscard = "draw_after_discard";
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
         [DestroyAllCreatures] = ctx => InteractionEffectHandlers.DestroyAllMatching(ctx.State, CardFaceHelper.IsCreature, ctx.Events),
         [RampLandSearch] = ctx => ResourceEffectHandlers.RampLands(
-            ctx.State, ctx.ControllerId, ctx.Args[0], 0, ctx.Args[1] == 1, null, ctx.Events, ctx.SourceName)
+            ctx.State, ctx.ControllerId, ctx.Args[0], 0, ctx.Args[1] == 1, null, ctx.Events, ctx.SourceName),
+        [DrawAfterDiscard] = ctx =>
+        {
+            var discardedLand = ctx.ChosenCardIds.Any(id => CardTypeHelper.IsLand(ctx.State.GetCard(id).Definition));
+            ResourceEffectHandlers.DrawCards(ctx.State, ctx.ControllerId, discardedLand ? 2 : 1, 0, ctx.Events);
+        }
     };
 
     public static IReadOnlyCollection<string> Keys => Handlers.Keys;
@@ -41,6 +47,10 @@ public static class CardChoiceContinuations
 
     public static CardChoiceContinuation RampLandSearchFor(int controllerId, int searchCount, bool entersTapped) =>
         new(RampLandSearch, controllerId, [searchCount, entersTapped ? 1 : 0]);
+
+    /// <summary>Roba una carta, o dos si la carta descartada era una tierra (Lord Windgrace +2).</summary>
+    public static CardChoiceContinuation DrawAfterDiscardFor(int controllerId) =>
+        new(DrawAfterDiscard, controllerId, []);
 
     public static void Run(
         CardChoiceContinuation? continuation, GameState state, string sourceName,
