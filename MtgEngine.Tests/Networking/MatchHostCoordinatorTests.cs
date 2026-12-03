@@ -138,6 +138,55 @@ public sealed class MatchHostCoordinatorTests
         Assert.False(coordinator.IsActive);
     }
 
+    [Fact]
+    public void BotSeat_ShouldAutoResolvePendingCardChoiceWithoutSoftlock()
+    {
+        var cmdr = Def("cmdr", "Korvold", "Creature", ["Legendary"]);
+        var cornered = new CardDefinition
+        {
+            OracleId = "cornered",
+            ScryfallId = "cornered",
+            Name = "Cornered by Black Mages",
+            ManaCost = "{0}",
+            ManaValue = 0,
+            TypeLine = "Sorcery",
+            Types = ["Sorcery"],
+            ColorIdentity = ["B"]
+        };
+        var catalog = new CardCatalog([cmdr, cornered]);
+        var deck = new DeckList("Test", [new DeckEntry(1, cmdr.Name)], [new DeckEntry(99, cornered.Name)], [], []);
+        var setups = new (long PeerId, string Name, DeckList Deck)[]
+        {
+            (1, "Humano", deck),
+            (-2, "Bot 2", deck)
+        };
+
+        var coordinator = new MatchHostCoordinator();
+        coordinator.StartMatch(setups, catalog, new Random(7));
+
+        // En partida 2P el turno 1 salta Draw (CR 103.8a): una ronda de prioridad pasa de Upkeep a PrecombatMain
+        Assert.True(coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new PassPriorityAction(0))).IsSuccess);
+        var mainRes = coordinator.AdvanceBotPriority(1);
+        Assert.True(mainRes.IsSuccess);
+
+        Assert.True(coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new RefereeCreateTokenAction(0, 1, "Bear", 2, 2))).IsSuccess);
+        var tokensRes = coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new RefereeCreateTokenAction(0, 1, "Wolf", 2, 2)));
+        Assert.True(tokensRes.IsSuccess);
+
+        var mainView = MatchJsonSerializer.DeserializeViewState(tokensRes.PeerPayloads[1].ViewJson)!;
+        var spellId = mainView.ViewerHand[0].InstanceId;
+        var castRes = coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new CastSpellAction(0, spellId, TargetIds: [1])));
+        Assert.True(castRes.IsSuccess, castRes.ErrorReason);
+
+        Assert.True(coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new PassPriorityAction(0))).IsSuccess);
+        var resolved = coordinator.AdvanceBotPriority(1);
+        Assert.True(resolved.IsSuccess, resolved.ErrorReason);
+
+        var afterView = MatchJsonSerializer.DeserializeViewState(resolved.PeerPayloads[1].ViewJson)!;
+        Assert.Null(afterView.WaitingForCardChoicePlayerName);
+        Assert.Single(afterView.Battlefield, c => c.ControllerId == 1);
+    }
+
     private static (IReadOnlyList<(long PeerId, string Name, DeckList Deck)> Setups, CardCatalog Catalog) CreateFourPeerSetups()
     {
         var cmdr = Def("cmdr", "Korvold", "Creature", ["Legendary"]);

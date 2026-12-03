@@ -46,6 +46,14 @@ public partial class ActionPromptBar : PanelContainer
             return;
         }
 
+        if (state.PendingCardChoice is null && !string.IsNullOrWhiteSpace(state.WaitingForCardChoicePlayerName))
+        {
+            Visible = true;
+            _cancelButton.Visible = false;
+            _promptLabel.Text = $"Esperando a que {state.WaitingForCardChoicePlayerName} elija cartas...";
+            return;
+        }
+
         _cancelButton.Visible = true;
         Visible = ps.HasPendingPrompt;
         if (!ps.HasPendingPrompt) return;

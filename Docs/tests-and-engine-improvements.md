@@ -18,6 +18,7 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la ra
 - [x] Protección contra duplicados en los registros de hechizos (`SpellEffectRegistryIntegrityTests`): detecta nombres repetidos dentro de una sección, solapes entre secciones y secciones nuevas de `BuildRegistry` sin cubrir. Solo actúa al ejecutar los tests, no al arrancar el juego.
 - [x] Prueba de contrato de definiciones: objetivo sin `TargetPrompt`, modales con `TargetKind` en el nivel superior y costes adicionales sin `ExtraCastCheck`.
 - [x] `CombatDamageResolver` revisado por lectura (sin ejecutar): `AssignDamageToBlockers` calcula todas las asignaciones antes de aplicar daño (CR 510.1c), con Deathtouch asigna 1 por bloqueador, el sobrante va al último bloqueador sin Trample o al jugador con Trample, y un atacante bloqueado cuyos bloqueadores desaparecen no hace daño.
+- [x] Núcleo genérico de elecciones de cartas por zona (`CardChoiceManager`, `CardChoiceFilterEvaluator`, `CardChoiceContinuations`, `ResolveCardChoiceAction`) con proyección privada (`PendingCardChoiceView`), diálogo reutilizado (`LibrarySearchDialog` + `CardChoiceDialogModel`), soporte de bots/concesión y migración de 15 cartas (*Life from the Loam*, *Faithful Mending*, *Frantic Search*, *Cornered by Black Mages*, *Time Wipe*, *Roiling Regrowth*, *Planar Engineering*, tierras de rebote, *Lord Windgrace +2*, *Nissa -3*, *Korvold*, *Zethi* y *The Gitrog Monster*).
 
 ### Pendiente
 
@@ -27,7 +28,6 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la ra
 - [ ] Medir los archivos que más crecieron (`SpellCostCalculator`, `TriggerManager`, `LayerEvaluator`) contra el límite de 250 líneas de `GEMINI.md`.
 - [ ] Añadir un test de Deathtouch con Trample y varios bloqueadores (la lectura indica que el código es correcto).
 - [ ] Confirmar en los tests que los rechazos esperados comprueban `ErrorCode`, que LIFO se valida con `StackItemResolvedEvent` y que el Commander Tax se prueba con 3 y 4 maná.
-- [ ] `Cornered by Black Mages` y `Life from the Loam` eligen automáticamente (`FirstOrDefault` y `Take(3)`); deberían abrir un prompt de elección. Además, `Cornered by Black Mages` usa `0` como "no encontrada": verificar que ningún `InstanceId` valga 0.
 - [ ] Verificar contra el texto Oracle `High Tide`, `Veil of Summer`, `Opt` y `Consider`, que parecen simplificados; si es a propósito, anotarlo en el registro.
 - [ ] Emitir un evento cuando un hechizo se anula por objetivo ilegal (`SpellEffectRegistry.TryResolve` hoy devuelve `true` sin evento).
 - [ ] Buscar las cartas en el registro con `CardNameNormalizer` en lugar de `OrdinalIgnoreCase`, conservando los alias de doble cara (`Malakir Rebirth // Malakir Mire`).
@@ -76,7 +76,6 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 ## Prioridad actual
 
 1. Manejar de forma centralizada las excepciones de pago en `StackResolver`.
-2. Hacer interactivas `Cornered by Black Mages` y `Life from the Loam`.
-3. Verificar contra Oracle las cartas simplificadas y emitir un evento al anular un hechizo por objetivo ilegal.
-4. Revisar que los tests usen `ErrorCode`, eventos de daño y eventos de resolución.
-5. Medir el tamaño de los archivos que más crecieron.
+2. Verificar contra Oracle las cartas simplificadas y emitir un evento al anular un hechizo por objetivo ilegal.
+3. Revisar que los tests usen `ErrorCode`, eventos de daño y eventos de resolución.
+4. Medir el tamaño de los archivos que más crecieron.

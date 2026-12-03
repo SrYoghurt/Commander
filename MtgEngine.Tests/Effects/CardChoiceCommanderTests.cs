@@ -127,9 +127,11 @@ public sealed class CardChoiceCommanderTests
         var gitrog = AddPermanent(state, "The Gitrog Monster", ["Creature"]);
         var keptLand = AddPermanent(state, "Forest", ["Land"]);
         var sacrificedLand = AddPermanent(state, "Swamp", ["Land"]);
-        var engine = StartAtMain1(state);
+        var engine = new GameEngine(state);
+        engine.StartMatch();
 
-        TriggerHandlers.ResolveGitrogUpkeep(state, Item(state, gitrog), new List<GameEvent>());
+        // El disparo real de Upkeep se resuelve al pasar prioridad y abre la elección.
+        PassRound(engine);
         var choice = Assert.Single(state.PendingCardChoices);
         Assert.Equal(0, choice.MinSelect);
         Assert.Equal(2, choice.EligibleCardInstanceIds.Count);
@@ -147,9 +149,10 @@ public sealed class CardChoiceCommanderTests
         var state = CreateBaseState();
         var gitrog = AddPermanent(state, "The Gitrog Monster", ["Creature"]);
         var land = AddPermanent(state, "Forest", ["Land"]);
-        var engine = StartAtMain1(state);
+        var engine = new GameEngine(state);
+        engine.StartMatch();
 
-        TriggerHandlers.ResolveGitrogUpkeep(state, Item(state, gitrog), new List<GameEvent>());
+        PassRound(engine);
         var choice = Assert.Single(state.PendingCardChoices);
 
         Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, choice.ChoiceId, [])).IsSuccess);
@@ -163,9 +166,10 @@ public sealed class CardChoiceCommanderTests
     {
         var state = CreateBaseState();
         var gitrog = AddPermanent(state, "The Gitrog Monster", ["Creature"]);
-        StartAtMain1(state);
+        var engine = new GameEngine(state);
+        engine.StartMatch();
 
-        TriggerHandlers.ResolveGitrogUpkeep(state, Item(state, gitrog), new List<GameEvent>());
+        PassRound(engine);
 
         Assert.Empty(state.PendingCardChoices);
         Assert.Equal(Zone.Graveyard, state.GetCard(gitrog).CurrentZone);

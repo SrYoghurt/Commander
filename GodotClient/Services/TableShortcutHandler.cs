@@ -15,7 +15,8 @@ public static class TableShortcutHandler
         PlayerViewState? state,
         Control? focusOwner)
     {
-        if (!tableVisible || state is null || state.IsInMulliganPhase || state.PendingLibrarySearch is not null
+        if (!tableVisible || state is null || state.IsInMulliganPhase
+            || state.PendingLibrarySearch is not null || state.PendingCardChoice is not null
             || state.PriorityPlayerId != state.ViewerPlayerId)
         {
             return null;

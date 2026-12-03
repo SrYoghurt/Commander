@@ -16,19 +16,6 @@ public partial class LibrarySearchDialog : PanelContainer
 {
     private static readonly PackedScene CardTileScene = GD.Load<PackedScene>("res://UI/Table/CardTileView.tscn");
 
-    private sealed record ChoiceModel(
-        bool IsCardChoice,
-        int Id,
-        string Heading,
-        string SourceName,
-        string PromptText,
-        int MinSelect,
-        int MaxSelect,
-        bool SupportsShocklandLifePay,
-        bool RequireDifferentNames,
-        IReadOnlyList<CardView> Options,
-        bool IsSplitBattlefieldAndHand);
-
     private readonly List<int> _selectedIds = [];
     private readonly List<CardTileView> _tiles = [];
     private Label _titleLabel = null!;
@@ -43,7 +30,7 @@ public partial class LibrarySearchDialog : PanelContainer
 
     private int _viewerPlayerId;
     private (bool IsCardChoice, int Id)? _activeKey;
-    private ChoiceModel? _search;
+    private CardChoiceDialogModel? _search;
     private DeckCatalogService? _catalog;
 
     public event Action<CardView>? CardHovered;
@@ -66,13 +53,12 @@ public partial class LibrarySearchDialog : PanelContainer
     {
         _viewerPlayerId = state.ViewerPlayerId;
         _catalog = catalog;
-        var next = ResolveModel(state);
+        var next = CardChoiceDialogModel.FromViewState(state);
         if (next is null) { _activeKey = null; _search = null; _selectedIds.Clear(); Visible = false; ClearTiles(); return; }
 
-        var key = (next.IsCardChoice, next.Id);
-        var isNew = _activeKey != key;
+        var isNew = _activeKey != next.Key;
         _search = next;
-        _activeKey = key;
+        _activeKey = next.Key;
         if (isNew) { _selectedIds.Clear(); _filterEdit.Text = string.Empty; _shocklandCheck.ButtonPressed = false; }
 
         Visible = true;
@@ -80,26 +66,6 @@ public partial class LibrarySearchDialog : PanelContainer
         _promptLabel.Text = next.PromptText;
         RenderGrid();
         UpdateButtons();
-    }
-
-    private static ChoiceModel? ResolveModel(PlayerViewState state)
-    {
-        if (state.PendingLibrarySearch is { } search)
-        {
-            return new ChoiceModel(
-                false, search.SearchId, "Buscar en Biblioteca", search.SourceName, search.PromptText,
-                search.MinSelect, search.MaxSelect, search.SupportsShocklandLifePay, search.RequireDifferentNames,
-                search.Options, search.IsSplitBattlefieldAndHand);
-        }
-
-        if (state.PendingCardChoice is { } choice)
-        {
-            return new ChoiceModel(
-                true, choice.ChoiceId, $"Elegir cartas — {choice.ZoneLabel}", choice.SourceName, choice.PromptText,
-                choice.MinSelect, choice.MaxSelect, false, false, choice.Options, false);
-        }
-
-        return null;
     }
 
     private void RenderGrid()
@@ -129,39 +95,27 @@ public partial class LibrarySearchDialog : PanelContainer
     {
         if (_search is null) return;
         if (_selectedIds.Remove(card.InstanceId)) { RenderGrid(); UpdateButtons(); return; }
-        if (_search.RequireDifferentNames && HasSelectedSameName(card.Name)) return;
+        if (_search.RequireDifferentNames && _search.HasSelectedSameName(_selectedIds, card.Name)) return;
         if (_search.MaxSelect == 1) _selectedIds.Clear();
         if (_selectedIds.Count < _search.MaxSelect) _selectedIds.Add(card.InstanceId);
         RenderGrid(); UpdateButtons();
     }
 
-    private bool HasSelectedSameName(string name) =>
-        _search is not null && _selectedIds.Any(id =>
-            _search.Options.FirstOrDefault(c => c.InstanceId == id)?.Name.Equals(name, StringComparison.OrdinalIgnoreCase) == true);
-
     private void UpdateButtons()
     {
         if (_search is null) return;
         var names = _selectedIds
-            .Select((id, idx) => FormatSelectedLabel(id, idx))
+            .Select((id, idx) => _search.FormatSelectedLabel(id, idx))
             .Where(n => !string.IsNullOrEmpty(n)).ToArray();
         _summaryLabel.Text = names.Length == 0
             ? $"Seleccionadas: 0 / {_search.MaxSelect}"
             : $"Seleccionadas ({names.Length}/{_search.MaxSelect}): {string.Join(", ", names)}";
-        var hasShock = _search.SupportsShocklandLifePay && _selectedIds.Any(id =>
-            _search.Options.FirstOrDefault(c => c.InstanceId == id)?.HasOptionalPayLifeOnEnter == true);
+        var hasShock = _search.HasSelectedShockland(_selectedIds);
         _shocklandCheck.Visible = hasShock;
         if (!hasShock) _shocklandCheck.ButtonPressed = false;
         _failToFindButton.Text = _search.IsCardChoice ? "No elegir ninguna" : _failToFindDefaultText;
         _failToFindButton.Visible = _search.MinSelect == 0;
         _confirmButton.Disabled = _selectedIds.Count < _search.MinSelect || _selectedIds.Count > _search.MaxSelect;
-    }
-
-    private string FormatSelectedLabel(int cardId, int index)
-    {
-        var name = _search?.Options.FirstOrDefault(c => c.InstanceId == cardId)?.Name ?? string.Empty;
-        if (string.IsNullOrEmpty(name) || _search?.IsSplitBattlefieldAndHand != true) return name;
-        return index == 0 ? $"{name} [Campo girada]" : $"{name} [Mano]";
     }
 
     private void ClearTiles()
@@ -180,13 +134,8 @@ public partial class LibrarySearchDialog : PanelContainer
         _filterEdit.TextChanged -= OnFilterChanged; _failToFindButton.Pressed -= OnFailToFind; _confirmButton.Pressed -= OnConfirm;
     }
 
-    private PlayerAction BuildResolveAction(IReadOnlyList<int> selectedIds, bool payLifeForShocklands) =>
-        _search!.IsCardChoice
-            ? new ResolveCardChoiceAction(_viewerPlayerId, _search.Id, selectedIds)
-            : new ResolveLibrarySearchAction(_viewerPlayerId, _search.Id, selectedIds, payLifeForShocklands);
-
     private void OnFilterChanged(string _) => RenderGrid();
     private void OnTileHovered(CardView card) => CardHovered?.Invoke(card);
-    private void OnFailToFind() { if (_search is not null) SearchResolved?.Invoke(BuildResolveAction([], false)); }
-    private void OnConfirm() { if (_search is not null) SearchResolved?.Invoke(BuildResolveAction(_selectedIds.ToArray(), _shocklandCheck.ButtonPressed)); }
+    private void OnFailToFind() { if (_search is not null) SearchResolved?.Invoke(_search.BuildResolveAction(_viewerPlayerId, [], false)); }
+    private void OnConfirm() { if (_search is not null) SearchResolved?.Invoke(_search.BuildResolveAction(_viewerPlayerId, _selectedIds.ToArray(), _shocklandCheck.ButtonPressed)); }
 }

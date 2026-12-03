@@ -49,18 +49,12 @@ public static partial class PlaneswalkerAndEquipHandlers
         return true;
     }
 
-    /// <summary>
-    /// El jugador elige qué carta de su mano descarta y después roba una carta (dos si la descartada era una tierra).
-    /// Con la mano vacía simplemente roba una carta.
-    /// </summary>
-    public static void ResolveWindgracePlusTwo(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
-    {
+    public static void ResolveWindgracePlusTwo(GameState state, StackItem item, ManaColor? _, List<GameEvent> events) =>
         CardChoiceManager.Queue(
             state, item.ControllerId, "Lord Windgrace", "Elige una carta de tu mano para descartar",
             Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
             CardChoiceOperation.Discard, 1, 1, events,
             CardChoiceContinuations.DrawAfterDiscardFor(item.ControllerId));
-    }
 
     public static void ResolveWindgraceMinusThree(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
     {

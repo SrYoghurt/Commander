@@ -11,17 +11,18 @@ public static class CardChoiceFilterEvaluator
     public static IReadOnlyList<int> GetEligibleCardIds(
         GameState state, int chooserId, Zone sourceZone, CardChoiceScope scope, CardChoiceFilter filter) =>
         CandidateIds(state, chooserId, sourceZone, scope)
-            .Where(id => IsEligible(state, id, filter))
+            .Where(id => IsEligible(state, id, sourceZone, filter))
             .ToArray();
 
-    private static bool IsEligible(GameState state, int cardId, CardChoiceFilter filter)
+    private static bool IsEligible(GameState state, int cardId, Zone sourceZone, CardChoiceFilter filter)
     {
         if (filter.ExcludeCardIds?.Contains(cardId) == true)
         {
             return false;
         }
 
-        return filter.IncludeCardIds?.Contains(cardId) == true || Matches(state.GetCard(cardId), filter);
+        return filter.IncludeCardIds?.Contains(cardId) == true
+            || Matches(state, state.GetCard(cardId), sourceZone, filter);
     }
 
     private static IEnumerable<int> CandidateIds(GameState state, int chooserId, Zone zone, CardChoiceScope scope)
@@ -46,7 +47,7 @@ public static class CardChoiceFilterEvaluator
         _ => true
     };
 
-    private static bool Matches(CardInstance card, CardChoiceFilter filter)
+    private static bool Matches(GameState state, CardInstance card, Zone sourceZone, CardChoiceFilter filter)
     {
         if (filter.MaxManaValue is decimal maxManaValue && card.Definition.ManaValue > maxManaValue)
         {
@@ -54,6 +55,11 @@ public static class CardChoiceFilterEvaluator
         }
 
         return filter.Types is not { Count: > 0 } types
-            || types.Any(type => CardTypeHelper.HasType(card.Definition, type));
+            || types.Any(type => MatchesType(state, card, sourceZone, type));
     }
+
+    private static bool MatchesType(GameState state, CardInstance card, Zone sourceZone, string type) =>
+        sourceZone == Zone.Battlefield && type.Equals("Creature", StringComparison.OrdinalIgnoreCase)
+            ? CardCharacteristicEvaluator.IsCreature(state, card)
+            : CardTypeHelper.HasType(card.Definition, type);
 }
