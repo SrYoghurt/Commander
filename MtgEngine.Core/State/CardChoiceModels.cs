@@ -25,10 +25,14 @@ public enum CardChoiceOperation
 
 /// <summary>
 /// Filtro declarativo de cartas elegibles: cualquiera de los tipos indicados y valor de maná máximo opcional.
+/// ExcludeCardIds saca cartas concretas (p. ej. la propia fuente, "otro permanente");
+/// IncludeCardIds añade cartas que, estando en la zona y el alcance indicados, son elegibles aunque no cumplan los tipos.
 /// </summary>
 public sealed record CardChoiceFilter(
     IReadOnlyList<string>? Types = null,
-    decimal? MaxManaValue = null);
+    decimal? MaxManaValue = null,
+    IReadOnlyList<int>? ExcludeCardIds = null,
+    IReadOnlyList<int>? IncludeCardIds = null);
 
 /// <summary>
 /// Resto de un efecto que debe ejecutarse justo después de resolver una elección de cartas.

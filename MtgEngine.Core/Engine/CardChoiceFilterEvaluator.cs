@@ -11,8 +11,18 @@ public static class CardChoiceFilterEvaluator
     public static IReadOnlyList<int> GetEligibleCardIds(
         GameState state, int chooserId, Zone sourceZone, CardChoiceScope scope, CardChoiceFilter filter) =>
         CandidateIds(state, chooserId, sourceZone, scope)
-            .Where(id => Matches(state.GetCard(id), filter))
+            .Where(id => IsEligible(state, id, filter))
             .ToArray();
+
+    private static bool IsEligible(GameState state, int cardId, CardChoiceFilter filter)
+    {
+        if (filter.ExcludeCardIds?.Contains(cardId) == true)
+        {
+            return false;
+        }
+
+        return filter.IncludeCardIds?.Contains(cardId) == true || Matches(state.GetCard(cardId), filter);
+    }
 
     private static IEnumerable<int> CandidateIds(GameState state, int chooserId, Zone zone, CardChoiceScope scope)
     {

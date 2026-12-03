@@ -12,6 +12,8 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static partial class PlaneswalkerAndEquipHandlers
 {
+    private static readonly string[] PermanentCardTypes = ["Artifact", "Creature", "Enchantment", "Land", "Planeswalker", "Battle"];
+
     [GeneratedRegex(@"Equip\s+(\{[^\r\n\(\)]+\})", RegexOptions.IgnoreCase)]
     private static partial Regex EquipCostRegex();
 
@@ -136,6 +138,18 @@ public static partial class PlaneswalkerAndEquipHandlers
             token.HasSummoningSickness = true;
             events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
         }
+    }
+
+    /// <summary>
+    /// Nissa, Vital Force -3: el jugador elige una carta de permanente de su cementerio para devolverla a su mano.
+    /// Se elige al resolver (no se fija como objetivo al activar) porque no existe un TargetKind para ese caso.
+    /// </summary>
+    public static void ResolveNissaVitalForceMinusThree(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)
+    {
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Nissa, Vital Force", "Elige una carta de permanente de tu cementerio para devolverla a tu mano",
+            Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: PermanentCardTypes),
+            CardChoiceOperation.ReturnToHand, 1, 1, events);
     }
 
     public static void ResolveWrennPlusOne(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)

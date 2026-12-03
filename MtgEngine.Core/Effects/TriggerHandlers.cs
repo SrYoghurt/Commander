@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -10,13 +11,16 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static class TriggerHandlers
 {
+    /// <summary>
+    /// Korvold: el controlador elige otro permanente que controle y lo sacrifica.
+    /// Si no controla otro permanente no sucede nada (no hay penalización).
+    /// </summary>
     public static void ResolveKorvoldSacrificeOther(GameState state, StackItem item, List<GameEvent> events)
     {
-        var victimId = PickExpendablePermanent(state, item.ControllerId, item.SourceInstanceId);
-        if (victimId is int id)
-        {
-            PermanentLifecycleHelper.SacrificePermanent(state, id, events);
-        }
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Korvold, Fae-Cursed King", "Elige otro permanente que controles para sacrificarlo",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(ExcludeCardIds: [item.SourceInstanceId]),
+            CardChoiceOperation.Sacrifice, 1, 1, events);
     }
 
     public static void ResolveKorvoldOnSacrifice(GameState state, StackItem item, List<GameEvent> events)
@@ -93,21 +97,17 @@ public static class TriggerHandlers
         ResourceEffectHandlers.DrawCards(state, item.ControllerId, 1, 0, events);
     }
 
+    /// <summary>
+    /// Zethi: el controlador elige de cero a dos instantáneos de su cementerio para exiliarlos con un contador Kick.
+    /// El máximo de 2 se conserva porque el motor no expone cuántas veces se pagó multikicker.
+    /// </summary>
     public static void ResolveZethiEtb(GameState state, StackItem item, List<GameEvent> events)
     {
-        var player = state.GetPlayer(item.ControllerId);
-        var instants = player.Graveyard
-            .Where(id => CardTypeHelper.HasType(state.GetCard(id).Definition, "Instant"))
-            .Take(2)
-            .ToArray();
-
-        foreach (var id in instants)
-        {
-            var card = state.GetCard(id);
-            state.MoveCardZone(id, Zone.Exile);
-            card.Counters[CounterType.Kick] = 1;
-            events.Add(new ZoneChangedEvent(id, Zone.Graveyard, Zone.Exile));
-        }
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Zethi, Arcane Blademaster", "Elige hasta 2 instantáneos de tu cementerio para exiliarlos",
+            Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Instant"]),
+            CardChoiceOperation.Exile, 0, 2, events,
+            CardChoiceContinuations.MarkKickCountersFor(item.ControllerId));
     }
 
     public static void ResolveZethiAttack(GameState state, StackItem item, List<GameEvent> events)
@@ -138,21 +138,18 @@ public static class TriggerHandlers
         }
     }
 
+    /// <summary>
+    /// The Gitrog Monster: el controlador puede elegir una tierra para sacrificar; si no elige ninguna
+    /// (o no controla tierras), se sacrifica The Gitrog Monster.
+    /// </summary>
     public static void ResolveGitrogUpkeep(GameState state, StackItem item, List<GameEvent> events)
     {
-        var landId = state.Battlefield.FirstOrDefault(id =>
-        {
-            var c = state.GetCard(id);
-            return c.ControllerId == item.ControllerId && CardTypeHelper.IsLand(c.Definition);
-        });
-
-        if (landId != 0)
-        {
-            PermanentLifecycleHelper.SacrificePermanent(state, landId, events);
-            return;
-        }
-
-        PermanentLifecycleHelper.SacrificePermanent(state, item.SourceInstanceId, events);
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "The Gitrog Monster",
+            "Elige una tierra para sacrificar, o ninguna para sacrificar a The Gitrog Monster",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.Sacrifice, 0, 1, events,
+            CardChoiceContinuations.SacrificeSourceUnlessChosenFor(item.ControllerId, item.SourceInstanceId));
     }
 
     public static void ResolveLumraEtb(GameState state, StackItem item, List<GameEvent> events)
@@ -223,18 +220,5 @@ public static class TriggerHandlers
 
         ResourceEffectHandlers.AdjustLife(opponent, -amount, events);
         events.Add(new DamageDealtEvent(sourceId, opponent.PlayerId, amount, IsCombatDamage: false, IsCommanderDamage: false));
-    }
-
-    private static int? PickExpendablePermanent(GameState state, int controllerId, int excludedId)
-    {
-        var candidates = state.Battlefield
-            .Where(id => id != excludedId && state.GetCard(id).ControllerId == controllerId)
-            .Select(state.GetCard)
-            .OrderBy(c => c.Definition.Name.Equals("Treasure", StringComparison.OrdinalIgnoreCase) ? 0
-                : c.IsToken ? 1
-                : c.IsCommander ? 3 : 2)
-            .ThenBy(c => c.Definition.ManaValue)
-            .ToArray();
-        return candidates.Length > 0 ? candidates[0].InstanceId : null;
     }
 }

@@ -30,14 +30,7 @@ internal static class PlaneswalkerAbilityRegistry
                 land.UntilEndOfTurnKeywords.Add("Haste");
                 e.Add(new PermanentTappedEvent(land.InstanceId, false));
             }),
-            new ActivatedAbilityDefinition(1, "-3: Devolver carta del cementerio a mano", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: (s, i, _, e) =>
-            {
-                var gy = s.GetPlayer(i.ControllerId).Graveyard;
-                if (gy.Count == 0) return;
-                var cardId = gy[^1];
-                s.MoveCardZone(cardId, Zone.Hand);
-                e.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Hand));
-            })
+            new ActivatedAbilityDefinition(1, "-3: Devolver permanente del cementerio a mano", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveNissaVitalForceMinusThree)
         ];
 
         map["Wrenn and Seven"] =
