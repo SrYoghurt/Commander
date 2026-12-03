@@ -85,9 +85,20 @@ public sealed class SelfPlayInvariantTests
             new DeclareAttackersAction(0, new Dictionary<int, int> { [korvoldId] = 1 })));
         Assert.True(current.IsSuccess, current.ErrorReason);
 
-        for (var i = 0; i < 16 && !DeserializeView(current, 1).Players[1].HasLost; i++)
+        for (var i = 0; i < 24 && !DeserializeView(current, 1).Players[1].HasLost; i++)
         {
-            var holder = DeserializeView(current, 1).PriorityPlayerId;
+            var currentView = DeserializeView(current, 1);
+
+            // El disparo de ataque de Korvold pide elegir qué otro permanente sacrificar: J1 elige la primera opción.
+            if (currentView.PendingCardChoice is { } choice)
+            {
+                current = coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(
+                    new ResolveCardChoiceAction(0, choice.ChoiceId, [choice.Options[0].InstanceId])));
+                Assert.True(current.IsSuccess, current.ErrorReason);
+                continue;
+            }
+
+            var holder = currentView.PriorityPlayerId;
             var peer = holder == 0 ? 1L : (holder + 1) * 10L;
             current = coordinator.ProcessPeerAction(peer, MatchJsonSerializer.SerializeAction(new PassPriorityAction(holder)));
             Assert.True(current.IsSuccess, current.ErrorReason);

@@ -32,7 +32,8 @@ public static class CardChoiceContinuations
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
-        [DestroyAllCreatures] = ctx => InteractionEffectHandlers.DestroyAllMatching(ctx.State, CardFaceHelper.IsCreature, ctx.Events),
+        [DestroyAllCreatures] = ctx => InteractionEffectHandlers.DestroyAllMatching(
+            ctx.State, (CardInstance card) => CardCharacteristicEvaluator.IsCreature(ctx.State, card), ctx.Events),
         [RampLandSearch] = ctx => ResourceEffectHandlers.RampLands(
             ctx.State, ctx.ControllerId, ctx.Args[0], 0, ctx.Args[1] == 1, null, ctx.Events, ctx.SourceName),
         [DrawAfterDiscard] = ctx =>

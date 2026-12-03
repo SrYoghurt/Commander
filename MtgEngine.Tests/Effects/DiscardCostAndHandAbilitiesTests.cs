@@ -70,7 +70,9 @@ public sealed class DiscardCostAndHandAbilitiesTests
 
         var engine = new GameEngine(state);
         engine.StartMatch();
-        while (state.CurrentStep != TurnStep.Main1) PassRound(engine);
+
+        // El disparo de mantenimiento de Gitrog ahora pide elegir la tierra a sacrificar: se elige la primera elegible.
+        while (state.CurrentStep != TurnStep.Main1) PassRoundResolvingCardChoices(engine);
 
         state.Players[0].ManaPool.Add(ManaColor.Green, 1);
         Assert.False(engine.CanExecuteAction(new ActivateAbilityAction(0, soulId, 0, CostCardIds: [bearHand])));
@@ -207,6 +209,32 @@ public sealed class DiscardCostAndHandAbilitiesTests
         {
             var holderId = engine.State.Players[engine.State.PriorityPlayerIndex].PlayerId;
             var res = engine.ExecuteAction(new PassPriorityAction(holderId));
+            Assert.True(res.IsSuccess, res.ErrorReason);
+        }
+    }
+
+    /// <summary>
+    /// Igual que PassRound, pero si aparece una elección de cartas pendiente la resuelve eligiendo la primera carta elegible.
+    /// </summary>
+    private static void PassRoundResolvingCardChoices(GameEngine engine)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            ResolvePendingCardChoices(engine);
+            var holderId = engine.State.Players[engine.State.PriorityPlayerIndex].PlayerId;
+            var res = engine.ExecuteAction(new PassPriorityAction(holderId));
+            Assert.True(res.IsSuccess, res.ErrorReason);
+        }
+
+        ResolvePendingCardChoices(engine);
+    }
+
+    private static void ResolvePendingCardChoices(GameEngine engine)
+    {
+        while (engine.State.PendingCardChoices.Count > 0)
+        {
+            var choice = engine.State.PendingCardChoices[0];
+            var res = engine.ExecuteAction(new ResolveCardChoiceAction(choice.PlayerId, choice.ChoiceId, [choice.EligibleCardInstanceIds[0]]));
             Assert.True(res.IsSuccess, res.ErrorReason);
         }
     }

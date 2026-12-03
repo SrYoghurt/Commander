@@ -142,6 +142,29 @@ public sealed class CardChoiceTriggerTests
     }
 
     [Fact]
+    public void WindgracePlusTwo_ShouldPromptForTheDiscardWhenActivatedThroughTheEngine()
+    {
+        var state = CreateBaseState();
+        var windgrace = state.CreateCardInstance(
+            Def("lw", "Lord Windgrace", ["Planeswalker"], ["Windgrace"], string.Empty, ["Legendary"], "5"), 0, Zone.Battlefield);
+        windgrace.Counters[CounterType.Loyalty] = 5;
+        var engine = StartAtMain1(state);
+        ClearHand(state, 0);
+        var land = AddLand(state, "Forest", Zone.Hand);
+        var spell = AddSpell(state, "Lightning Bolt");
+
+        Assert.True(engine.ExecuteAction(new ActivateAbilityAction(0, windgrace.InstanceId, 0)).IsSuccess);
+        Assert.Equal(7, windgrace.Counters[CounterType.Loyalty]);
+        PassRound(engine);
+
+        var choice = Assert.Single(state.PendingCardChoices);
+        Assert.Equal(2, choice.EligibleCardInstanceIds.Count);
+        Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, choice.ChoiceId, [spell])).IsSuccess);
+        Assert.Equal(Zone.Graveyard, state.GetCard(spell).CurrentZone);
+        Assert.Equal(Zone.Hand, state.GetCard(land).CurrentZone);
+    }
+
+    [Fact]
     public void Continuations_ShouldRegisterTheDrawAfterDiscardKey()
     {
         Assert.Contains(CardChoiceContinuations.DrawAfterDiscard, CardChoiceContinuations.Keys);
@@ -214,7 +237,8 @@ public sealed class CardChoiceTriggerTests
     }
 
     private static CardDefinition Def(
-        string id, string name, string[] types, string[] subtypes, string oracleText, string[]? supertypes = null) => new()
+        string id, string name, string[] types, string[] subtypes, string oracleText,
+        string[]? supertypes = null, string? loyalty = null) => new()
     {
         OracleId = id,
         ScryfallId = id,
@@ -224,6 +248,7 @@ public sealed class CardChoiceTriggerTests
         Subtypes = subtypes,
         Supertypes = supertypes ?? [],
         Keywords = [],
-        OracleText = oracleText
+        OracleText = oracleText,
+        BaseLoyalty = loyalty
     };
 }
