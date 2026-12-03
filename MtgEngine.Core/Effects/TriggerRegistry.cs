@@ -25,6 +25,11 @@ public static class TriggerRegistry
 
     public static TriggerDefinition? FindByKey(string triggerKey)
     {
+        if (KeywordTriggerRegistry.FindByKey(triggerKey) is { } kwTrigger)
+        {
+            return kwTrigger;
+        }
+
         if (triggerKey == CombatDamageTriggerRegistry.BelloAnimatedCombatDraw.TriggerKey)
         {
             return CombatDamageTriggerRegistry.BelloAnimatedCombatDraw;

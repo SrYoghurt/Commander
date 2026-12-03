@@ -1,3 +1,4 @@
+using MtgEngine.Core.Cards;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -110,16 +111,19 @@ public sealed class TurnMachine
         foreach (var permanentId in state.Battlefield)
         {
             var card = state.GetCard(permanentId);
-            if (card.ControllerId != activePlayerId)
-            {
-                continue;
-            }
+            if (card.AnimationEffect?.ExpiresAtControllerTurnStartPlayerId == activePlayerId) card.AnimationEffect = null;
+            if (card.ControllerId != activePlayerId) continue;
 
             card.HasSummoningSickness = false;
             card.HasActivatedLoyaltyAbilityThisTurn = false;
             card.HasActivatedOncePerTurnAbility = false;
-            if (!card.IsTapped)
+            if (!card.IsTapped) continue;
+
+            var stun = card.Counters.GetValueOrDefault(CounterType.Stun, 0);
+            if (stun > 0)
             {
+                if (stun == 1) card.Counters.Remove(CounterType.Stun);
+                else card.Counters[CounterType.Stun] = stun - 1;
                 continue;
             }
 
@@ -148,9 +152,32 @@ public sealed class TurnMachine
             perm.UntilEndOfTurnPowerBonus = 0;
             perm.UntilEndOfTurnToughnessBonus = 0;
             perm.UntilEndOfTurnKeywords.Clear();
+            if (perm.AnimationEffect?.ExpiresAtEndOfTurn == true) perm.AnimationEffect = null;
         }
 
         EmptyAllManaPools(state);
+        var activePlayer = state.Players[state.ActivePlayerIndex];
+        var excess = activePlayer.Hand.Count - PlayerState.DefaultMaxHandSize;
+        if (!activePlayer.HasLost && excess > 0 && !StaticPermissionRules.HasNoMaximumHandSize(state, activePlayer.PlayerId))
+        {
+            CardChoiceManager.Queue(
+                state, activePlayer.PlayerId, "Paso de Limpieza",
+                $"Descarta {excess} carta(s) hasta tu límite de mano ({PlayerState.DefaultMaxHandSize})",
+                Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
+                CardChoiceOperation.Discard, excess, excess, events,
+                CardChoiceContinuations.FinishCleanupAndStartNextTurnFor(activePlayer.PlayerId));
+            return;
+        }
+
+        StartNextTurnAfterCleanup(state, events);
+    }
+
+    public static void FinishCleanupTransition(GameState state, List<GameEvent> events) =>
+        new TurnMachine(new PriorityManager(), new CombatManager(), new StateBasedActionProcessor())
+            .StartNextTurnAfterCleanup(state, events);
+
+    private void StartNextTurnAfterCleanup(GameState state, List<GameEvent> events)
+    {
         state.ActivePlayerIndex = ResolveNextActivePlayerIndex(state);
         state.TurnNumber++;
         StartTurn(state, events);
@@ -193,6 +220,7 @@ public sealed class TurnMachine
             player.InstantSorceryCastThisTurn = 0;
             player.CastBlueOrBlackSpellThisTurn = false;
             player.SpellsCannotBeCounteredThisTurn = false;
+            player.CantGainLifeThisTurn = false;
         }
     }
 
@@ -204,16 +232,6 @@ public sealed class TurnMachine
         }
     }
 
-    private static int FindStepIndex(TurnStep step)
-    {
-        for (var i = 0; i < StepOrder.Length; i++)
-        {
-            if (StepOrder[i].Step == step)
-            {
-                return i;
-            }
-        }
-
-        return 0;
-    }
+    private static int FindStepIndex(TurnStep step) =>
+        Math.Max(0, Array.FindIndex(StepOrder, s => s.Step == step));
 }

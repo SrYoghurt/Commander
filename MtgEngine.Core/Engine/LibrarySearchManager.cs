@@ -24,7 +24,7 @@ public sealed class LibrarySearchManager
         var eligible = LibrarySearchFilterEvaluator.GetEligibleCardIds(state, libraryOwner, filterKind, allowedSubtypes, maxNumericValue);
         if (eligible.Count == 0 || maxSelect <= 0)
         {
-            FinishEmptySearch(libraryOwner, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana, events);
+            FinishEmptySearch(state, libraryOwner, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana, events);
             return;
         }
 
@@ -107,7 +107,7 @@ public sealed class LibrarySearchManager
             QueueRealmsUnchartedSplitIfNeeded(state, libraryOwner, pending, selected, events);
         }
 
-        ApplyPostResolveEffects(libraryOwner, pending.PostResolveLifeDelta, pending.PostResolveBonusBlackMana, events);
+        ApplyPostResolveEffects(state, libraryOwner, pending.PostResolveLifeDelta, pending.PostResolveBonusBlackMana, events);
         events.Add(new LibrarySearchResolvedEvent(action.PlayerId, pending.SearchId, selected.Count));
     }
 
@@ -129,10 +129,10 @@ public sealed class LibrarySearchManager
     }
 
     private static void FinishEmptySearch(
-        PlayerState player, bool shuffleAfter, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
+        GameState state, PlayerState player, bool shuffleAfter, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
     {
         if (shuffleAfter) ResourceEffectHandlers.ShuffleList(player.Library);
-        ApplyPostResolveEffects(player, lifeDelta, bonusBlackMana, events);
+        ApplyPostResolveEffects(state, player, lifeDelta, bonusBlackMana, events);
         events.Add(new LibrarySearchResolvedEvent(player.PlayerId, 0, 0));
     }
 
@@ -230,9 +230,9 @@ public sealed class LibrarySearchManager
             CardChoiceOperation.PutIntoGraveyard, gyCount, gyCount, events);
     }
 
-    private static void ApplyPostResolveEffects(PlayerState player, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
+    private static void ApplyPostResolveEffects(GameState state, PlayerState player, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
     {
-        if (lifeDelta != 0) ResourceEffectHandlers.AdjustLife(player, lifeDelta, events);
+        if (lifeDelta != 0) ResourceEffectHandlers.AdjustLife(state, player, lifeDelta, events);
         if (bonusBlackMana <= 0) return;
         player.ManaPool.Add(ManaColor.Black, bonusBlackMana);
         events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Black, bonusBlackMana));

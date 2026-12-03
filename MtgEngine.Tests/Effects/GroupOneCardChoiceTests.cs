@@ -178,6 +178,7 @@ public sealed class GroupOneCardChoiceTests
         var nissaChoice = Assert.Single(state.PendingCardChoices);
         Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, nissaChoice.ChoiceId, [gyLand])).IsSuccess);
         Assert.False(state.GetCard(gyLand).IsTapped);
-        Assert.Equal(6, state.GetCard(gyLand).UntilEndOfTurnPowerBonus);
+        Assert.True(CardCharacteristicEvaluator.IsCreature(state, state.GetCard(gyLand)));
+        Assert.Equal(6, CardCharacteristicEvaluator.GetEffectivePower(state, state.GetCard(gyLand)));
     }
 }

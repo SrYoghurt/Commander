@@ -54,6 +54,7 @@ public sealed class TriggerManager
             CardDrawnEvent cd => cd.PlayerId,
             PermanentEnteredBattlefieldEvent pe => pe.ControllerId,
             SpellPutOnStackEvent sp => sp.ControllerId,
+            AbilityActivatedEvent ab => ab.ControllerId,
             LifeChangedEvent lifeEv => lifeEv.PlayerId,
             PermanentTappedEvent pt => state.GetCard(pt.PermanentId).ControllerId,
             ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc => state.GetCard(zc.CardInstanceId).ControllerId,
@@ -65,6 +66,8 @@ public sealed class TriggerManager
             DamageDealtEvent dmg => [dmg.TargetId],
             PermanentEnteredBattlefieldEvent pe => [pe.PermanentId],
             SpellPutOnStackEvent sp => [sp.StackItemId],
+            AbilityActivatedEvent ab => [ab.StackItemId],
+            AttackersDeclaredEvent { AttackerToDefenderMap.Count: 1 } ad => [ad.AttackerToDefenderMap.Keys.First()],
             PermanentTappedEvent pt => [pt.PermanentId],
             _ => []
         };
@@ -80,7 +83,7 @@ public sealed class TriggerManager
                 pending.Add((CombatDamageTriggerRegistry.BelloAnimatedCombatDraw, source, triggerValue, triggeredPlayerId, targetIds));
             }
 
-            foreach (var def in TriggerRegistry.GetTriggers(source.Definition))
+            foreach (var def in TriggerRegistry.GetTriggers(source.Definition).Concat(KeywordTriggerRegistry.GetTriggersFor(state, source)))
             {
                 if (!kinds.Contains(def.Kind) || !def.Matches(state, source, ev))
                 {
@@ -119,7 +122,8 @@ public sealed class TriggerManager
             [TriggerKind.LandToGraveyard],
         PermanentSacrificedEvent => [TriggerKind.Sacrificed],
         AttackersDeclaredEvent => [TriggerKind.Attacks],
-        SpellPutOnStackEvent => [TriggerKind.SpellCast],
+        SpellPutOnStackEvent => [TriggerKind.SpellCast, TriggerKind.Targeted],
+        AbilityActivatedEvent => [TriggerKind.Targeted],
         PhaseChangedEvent { Step: TurnStep.Upkeep } => [TriggerKind.Upkeep],
         PhaseChangedEvent { Step: TurnStep.Main1 } => [TriggerKind.PrecombatMain],
         PhaseChangedEvent { Step: TurnStep.BeginningOfCombat } => [TriggerKind.BeginningOfCombat],

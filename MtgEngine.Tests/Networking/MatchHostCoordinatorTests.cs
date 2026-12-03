@@ -2,6 +2,7 @@ using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Networking;
+using MtgEngine.Core.Views;
 
 namespace MtgEngine.Tests.Networking;
 
@@ -97,7 +98,19 @@ public sealed class MatchHostCoordinatorTests
         var endTurnResult = coordinator.ProcessPeerAction(1, MatchJsonSerializer.SerializeAction(new EndTurnAction(0)));
         Assert.True(endTurnResult.IsSuccess, endTurnResult.ErrorReason);
 
-        var view = MatchJsonSerializer.DeserializeViewState(endTurnResult.PeerPayloads[1].ViewJson)!;
+        // Turno 1 de 4P roba a 8 cartas: Cleanup pausa para descartar 1 antes de iniciar el Turno 2
+        var cleanupView = MatchJsonSerializer.DeserializeViewState(endTurnResult.PeerPayloads[1].ViewJson)!;
+        var discardChoice = Assert.IsType<PendingCardChoiceView>(cleanupView.PendingCardChoice);
+        Assert.Equal(1, discardChoice.MinSelect);
+
+        var discardRes = coordinator.ProcessPeerAction(
+            1, MatchJsonSerializer.SerializeAction(new ResolveCardChoiceAction(0, discardChoice.ChoiceId, [discardChoice.Options[0].InstanceId])));
+        Assert.True(discardRes.IsSuccess, discardRes.ErrorReason);
+
+        var botAdvance = coordinator.AdvanceBotPriority(1);
+        Assert.True(botAdvance.IsSuccess, botAdvance.ErrorReason);
+
+        var view = MatchJsonSerializer.DeserializeViewState(botAdvance.PeerPayloads[1].ViewJson)!;
         Assert.Equal(2, view.TurnNumber);
         Assert.Equal(1, view.ActivePlayerId);
         Assert.Equal(0, view.PriorityPlayerId);

@@ -83,6 +83,11 @@ public sealed class CombatValidator
             return $"La carta {attacker.Definition.Name} no puede atacar.";
         }
 
+        if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Defender"))
+        {
+            return $"{attacker.Definition.Name} tiene Defender y no puede atacar.";
+        }
+
         if (attacker.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, attacker, "Haste"))
         {
             return $"{attacker.Definition.Name} tiene mareo de invocación.";
@@ -118,11 +123,11 @@ public sealed class CombatValidator
         }
 
         var attacker = state.GetCard(attackerId);
-        if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Unblockable"))
-            return $"{attacker.Definition.Name} es imbloqueable este turno.";
+        if (IsUnblockable(state, attacker))
+            return $"{attacker.Definition.Name} es imbloqueable.";
         return CanCreatureBlockAttacker(state, blocker, attacker)
             ? null
-            : $"{blocker.Definition.Name} no puede bloquear a {attacker.Definition.Name} (Flying).";
+            : $"{blocker.Definition.Name} no puede bloquear a {attacker.Definition.Name}.";
     }
 
     public static bool AnyDefenderHasLegalBlocker(GameState state)
@@ -147,11 +152,40 @@ public sealed class CombatValidator
 
     private static bool CanCreatureBlockAttacker(GameState state, CardInstance blocker, CardInstance attacker)
     {
-        if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Unblockable")) return false;
+        if (IsUnblockable(state, attacker)) return false;
+        if (HasActiveLandwalk(state, attacker, blocker.ControllerId)) return false;
+
+        var attackerShadow = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Shadow");
+        var blockerShadow = CardCharacteristicEvaluator.HasKeyword(state, blocker, "Shadow");
+        if (attackerShadow != blockerShadow) return false;
+
         var needsFlyingOrReach = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Flying");
         return !needsFlyingOrReach
             || CardCharacteristicEvaluator.HasKeyword(state, blocker, "Flying")
             || CardCharacteristicEvaluator.HasKeyword(state, blocker, "Reach");
+    }
+
+    private static bool IsUnblockable(GameState state, CardInstance attacker) =>
+        CardCharacteristicEvaluator.HasKeyword(state, attacker, "Unblockable")
+        || attacker.Definition.OracleText.Contains("can't be blocked.", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasActiveLandwalk(GameState state, CardInstance attacker, int defenderId)
+    {
+        foreach (var kw in CardCharacteristicEvaluator.GetEffectiveKeywords(state, attacker))
+        {
+            if (!kw.EndsWith("walk", StringComparison.OrdinalIgnoreCase) || kw.Length <= 4) continue;
+            var subtype = kw[..^4];
+            var hasLand = state.Battlefield.Any(id =>
+            {
+                var c = state.GetCard(id);
+                return c.ControllerId == defenderId
+                    && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, c)
+                        .Any(st => st.Equals(subtype, StringComparison.OrdinalIgnoreCase));
+            });
+            if (hasLand) return true;
+        }
+
+        return false;
     }
 
     private static string? ValidateMenace(GameState state, IReadOnlyDictionary<int, int> blockerToAttacker)

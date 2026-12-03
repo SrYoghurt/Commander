@@ -49,6 +49,7 @@ public sealed class CardInstance
         UntilEndOfTurnKeywords = [.. source.UntilEndOfTurnKeywords];
         UntilEndOfTurnPowerBonus = source.UntilEndOfTurnPowerBonus;
         UntilEndOfTurnToughnessBonus = source.UntilEndOfTurnToughnessBonus;
+        AnimationEffect = source.AnimationEffect;
     }
 
     public int InstanceId { get; }
@@ -78,9 +79,21 @@ public sealed class CardInstance
     public List<string> UntilEndOfTurnKeywords { get; } = [];
     public int UntilEndOfTurnPowerBonus { get; set; }
     public int UntilEndOfTurnToughnessBonus { get; set; }
+    public PermanentAnimationEffect? AnimationEffect { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.
     /// </summary>
     public CardInstance Clone() => new(this);
 }
+
+/// <summary>
+/// Efecto de animación de permanente en Capa 4 + 6 + 7b (ej. Nissa, Raging Ravine, Restless Ridgeline).
+/// </summary>
+public sealed record PermanentAnimationEffect(
+    int BasePower,
+    int BaseToughness,
+    IReadOnlyList<string> AddedSubtypes,
+    IReadOnlyList<string> AddedKeywords,
+    bool ExpiresAtEndOfTurn,
+    int? ExpiresAtControllerTurnStartPlayerId = null);

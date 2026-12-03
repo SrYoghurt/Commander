@@ -36,6 +36,12 @@ public static class StaticPermissionRules
         "Augur of Autumn"
     };
 
+    private static readonly HashSet<string> NoMaxHandSizePermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Reliquary Tower",
+        "Thought Vessel"
+    };
+
     private static readonly Dictionary<string, int> AttackTaxPerCreature = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Propaganda"] = 2
@@ -80,6 +86,38 @@ public static class StaticPermissionRules
 
     public static bool CanLookAtTopOfLibrary(GameState state, int playerId) =>
         ControlsAny(state, playerId, TopLibraryPeekPermits);
+
+    public static bool HasNoMaximumHandSize(GameState state, int playerId) =>
+        state.Battlefield.Any(id =>
+        {
+            var c = state.GetCard(id);
+            return c.ControllerId == playerId
+                && (NoMaxHandSizePermits.Contains(CardFaceHelper.GetName(c))
+                    || c.Definition.OracleText.Contains("You have no maximum hand size", StringComparison.OrdinalIgnoreCase));
+        });
+
+    public static bool CanPlayerGainLife(GameState state, int playerId)
+    {
+        if (state.GetPlayer(playerId).CantGainLifeThisTurn) return false;
+        foreach (var id in state.Battlefield)
+        {
+            var c = state.GetCard(id);
+            var name = CardFaceHelper.GetName(c);
+            var oracle = c.Definition.OracleText;
+            if (name.Equals("Sulfuric Vortex", StringComparison.OrdinalIgnoreCase)
+                || oracle.Contains("gains no life instead", StringComparison.OrdinalIgnoreCase)
+                || oracle.Contains("Players can't gain life", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (c.ControllerId != playerId
+                && (name.Equals("The Lord of Pain", StringComparison.OrdinalIgnoreCase)
+                    || (oracle.Contains("Your opponents can't gain life.", StringComparison.OrdinalIgnoreCase)
+                        && !oracle.Contains("this turn", StringComparison.OrdinalIgnoreCase))))
+                return false;
+        }
+
+        return true;
+    }
 
     public static bool IsRestrictedToOwnTurnCasting(GameState state, int casterId)
     {

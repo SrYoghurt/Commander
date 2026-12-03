@@ -23,7 +23,11 @@ public sealed class TurnStructureTests
         AdvanceToStep(engine, TurnStep.Draw);
         Assert.Equal(8, engine.State.Players[0].Hand.Count); // 7 iniciales + robo de turno 1 (Commander 4P)
 
-        var turnOneEvents = PassUntil(engine, s => s.TurnNumber == 2, "turno 2");
+        var turnOneEvents = PassUntil(engine, s => s.PendingCardChoices.Count > 0, "descarte en Cleanup");
+        var cleanupChoice = Assert.Single(engine.State.PendingCardChoices);
+        Run(engine, new ResolveCardChoiceAction(0, cleanupChoice.ChoiceId, [cleanupChoice.EligibleCardInstanceIds[0]]));
+        Assert.Equal(7, engine.State.Players[0].Hand.Count);
+        Assert.Equal(2, engine.State.TurnNumber);
         var visitedSteps = turnOneEvents.OfType<PhaseChangedEvent>().Select(e => e.Step).ToList();
         Assert.Contains(TurnStep.EndOfCombat, visitedSteps);
         Assert.Contains(TurnStep.Main2, visitedSteps);

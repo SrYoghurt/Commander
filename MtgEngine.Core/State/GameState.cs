@@ -181,6 +181,7 @@ public sealed class GameState
         card.UntilEndOfTurnPowerBonus = 0;
         card.UntilEndOfTurnToughnessBonus = 0;
         card.UntilEndOfTurnKeywords.Clear();
+        card.AnimationEffect = null;
         card.ControllerId = card.OwnerId;
         card.Counters.Clear();
         DetachCardRelations(card);

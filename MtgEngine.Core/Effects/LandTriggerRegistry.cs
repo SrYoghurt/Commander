@@ -42,7 +42,14 @@ internal static class LandTriggerRegistry
         [
             new TriggerDefinition("bloodfell_etb", TriggerKind.EntersBattlefield, "ETB: +1 vida",
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-                (s, i, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 1, e))
+                (s, i, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 1, e))
+        ];
+
+        map["Raging Ravine"] =
+        [
+            new TriggerDefinition("raging_ravine_atk", TriggerKind.Attacks, "Ataque: +1/+1 contador",
+                (_, self, ev) => ev is AttackersDeclaredEvent ad && ad.AttackerToDefenderMap.ContainsKey(self.InstanceId),
+                (s, i, _) => { if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield) c.Counters[CounterType.PlusOnePlusOne] = c.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1; })
         ];
 
         map["Bojuka Bog"] =

@@ -23,7 +23,7 @@ internal static class CreatureAbilityRegistry
         [
             new ActivatedAbilityDefinition(0, "{4}, Sacrificar tierra: +2 vidas",
                 ManaCost: "{4}", SacrificeControlledType: "Land",
-                Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 2, e))
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 2, e))
         ];
 
         map["Beledros Witherbloom"] =
@@ -178,7 +178,7 @@ internal static class CreatureAbilityRegistry
         map["Soul of Windgrace"] =
         [
             new ActivatedAbilityDefinition(0, "{G}, Descartar tierra: +3 vidas", ManaCost: "{G}", DiscardFromHandCount: 1, DiscardLandOnly: true,
-                Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 3, e)),
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 3, e)),
             new ActivatedAbilityDefinition(1, "{1}{R}, Descartar tierra: Robar 1 carta", ManaCost: "{1}{R}", DiscardFromHandCount: 1, DiscardLandOnly: true,
                 Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e)),
             new ActivatedAbilityDefinition(2, "{2}{B}, Descartar tierra: Indestructible y girar", ManaCost: "{2}{B}", DiscardFromHandCount: 1, DiscardLandOnly: true,

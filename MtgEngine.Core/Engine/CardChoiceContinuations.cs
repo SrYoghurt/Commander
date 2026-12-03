@@ -37,6 +37,9 @@ public static class CardChoiceContinuations
     public const string UntapControlledLandsAfter = "untap_controlled_lands_after";
     public const string WorldsoulsRageGraveyardLands = "worldsouls_rage_gy_lands";
     public const string DrawCardsAfter = "draw_cards_after";
+    public const string AnimateLandsPermanently = "animate_lands_permanently";
+    public const string LegendRuleKeepChosen = "legend_rule_keep_chosen";
+    public const string FinishCleanupAndStartNextTurn = "finish_cleanup_next_turn";
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
@@ -88,7 +91,10 @@ public static class CardChoiceContinuations
                 CardChoiceOperation.ReturnToBattlefieldTapped, 0, remaining, ctx.Events);
         },
         [DrawCardsAfter] = ctx =>
-            ResourceEffectHandlers.DrawCards(ctx.State, ctx.ControllerId, ctx.Args[0], 0, ctx.Events)
+            ResourceEffectHandlers.DrawCards(ctx.State, ctx.ControllerId, ctx.Args[0], 0, ctx.Events),
+        [AnimateLandsPermanently] = ctx => AnimatePermanently(ctx.State, ctx.ChosenCardIds, ctx.Args[0], ctx.Args[1], ctx.Events),
+        [LegendRuleKeepChosen] = ctx => ApplyLegendRuleKeepChosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
+        [FinishCleanupAndStartNextTurn] = ctx => TurnMachine.FinishCleanupTransition(ctx.State, ctx.Events)
     };
 
     public static IReadOnlyCollection<string> Keys => Handlers.Keys;
@@ -106,6 +112,30 @@ public static class CardChoiceContinuations
     public static CardChoiceContinuation UntapControlledLandsAfterFor(int controllerId, int count) => new(UntapControlledLandsAfter, controllerId, [count]);
     public static CardChoiceContinuation WorldsoulsRageGraveyardLandsFor(int controllerId, int maxTotal) => new(WorldsoulsRageGraveyardLands, controllerId, [maxTotal]);
     public static CardChoiceContinuation DrawCardsAfterFor(int controllerId, int count) => new(DrawCardsAfter, controllerId, [count]);
+    public static CardChoiceContinuation AnimateLandsPermanentlyFor(int controllerId, int power, int toughness) => new(AnimateLandsPermanently, controllerId, [power, toughness]);
+    public static CardChoiceContinuation LegendRuleKeepChosenFor(int controllerId, IReadOnlyList<int> duplicateIds) => new(LegendRuleKeepChosen, controllerId, duplicateIds);
+    public static CardChoiceContinuation FinishCleanupAndStartNextTurnFor(int controllerId) => new(FinishCleanupAndStartNextTurn, controllerId, []);
+
+    private static void ApplyLegendRuleKeepChosen(GameState state, IReadOnlyList<int> groupIds, IReadOnlyList<int> chosenIds, List<GameEvent> events)
+    {
+        var keptId = chosenIds.Count > 0 ? chosenIds[0] : (groupIds.Count > 0 ? groupIds[0] : -1);
+        foreach (var id in groupIds)
+        {
+            if (id == keptId || !state.Cards.TryGetValue(id, out var c) || c.CurrentZone != Zone.Battlefield) continue;
+            state.MoveCardZone(id, Zone.Graveyard);
+            events.Add(new ZoneChangedEvent(id, Zone.Battlefield, Zone.Graveyard));
+        }
+    }
+
+    private static void AnimatePermanently(GameState state, IReadOnlyList<int> ids, int power, int toughness, List<GameEvent> events)
+    {
+        foreach (var id in ids)
+        {
+            if (!state.Cards.TryGetValue(id, out var c) || c.CurrentZone != Zone.Battlefield) continue;
+            c.AnimationEffect = new PermanentAnimationEffect(power, toughness, ["Elemental"], [], ExpiresAtEndOfTurn: false);
+            if (c.IsTapped) { c.IsTapped = false; events.Add(new PermanentTappedEvent(id, false)); }
+        }
+    }
 
     private static void CreateCatWarriors(GameState state, int controllerId, int count, List<GameEvent> events)
     {

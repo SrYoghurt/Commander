@@ -189,15 +189,8 @@ public sealed class CombatDamageResolver
 
     private static void ApplyLifelinkIfPresent(GameState state, CardInstance source, int amount, List<GameEvent> events)
     {
-        if (amount <= 0 || !CardCharacteristicEvaluator.HasKeyword(state, source, "Lifelink"))
-        {
-            return;
-        }
-
-        var controller = state.GetPlayer(source.ControllerId);
-        var oldLife = controller.Life;
-        controller.Life += amount;
-        events.Add(new LifeChangedEvent(controller.PlayerId, oldLife, controller.Life));
+        if (amount <= 0 || !CardCharacteristicEvaluator.HasKeyword(state, source, "Lifelink")) return;
+        Effects.ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(source.ControllerId), amount, events);
     }
 
     private static bool AnyCombatCreatureHasFirstOrDoubleStrike(GameState state) =>

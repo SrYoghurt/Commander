@@ -54,6 +54,8 @@ public sealed class PlayerState
         InstantSorceryCastThisTurn = source.InstantSorceryCastThisTurn;
         CastBlueOrBlackSpellThisTurn = source.CastBlueOrBlackSpellThisTurn;
         SpellsCannotBeCounteredThisTurn = source.SpellsCannotBeCounteredThisTurn;
+        AttemptedDrawFromEmptyLibrary = source.AttemptedDrawFromEmptyLibrary;
+        CantGainLifeThisTurn = source.CantGainLifeThisTurn;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
         HasKeptOpeningHand = source.HasKeptOpeningHand;
@@ -84,6 +86,8 @@ public sealed class PlayerState
     public int InstantSorceryCastThisTurn { get; set; }
     public bool CastBlueOrBlackSpellThisTurn { get; set; }
     public bool SpellsCannotBeCounteredThisTurn { get; set; }
+    public bool AttemptedDrawFromEmptyLibrary { get; set; }
+    public bool CantGainLifeThisTurn { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }
     public bool HasKeptOpeningHand { get; set; }

@@ -16,11 +16,22 @@ internal static class BotDecisionResolver
         if (botSeats.Count == 0) return;
         for (var guard = 0; guard < 16; guard++)
         {
+            if (TryResolveCommanderReplacement(engine, botSeats, collectedEvents)) continue;
             if (TryResolveLibrarySearch(engine, botSeats, collectedEvents)) continue;
             if (TryResolveCardChoice(engine, botSeats, collectedEvents)) continue;
             if (TryResolveTargetChoice(engine, botSeats, collectedEvents)) continue;
             return;
         }
+    }
+
+    private static bool TryResolveCommanderReplacement(GameEngine engine, HashSet<int> botSeats, List<GameEvent> collectedEvents)
+    {
+        var pending = engine.State.PendingCommanderReplacements.FirstOrDefault(p => botSeats.Contains(p.PlayerId));
+        if (pending is null) return false;
+        var res = engine.ExecuteAction(new ChooseCommanderZoneReplacementAction(pending.PlayerId, pending.CardInstanceId, MoveToCommandZone: true));
+        if (!res.IsSuccess) return false;
+        collectedEvents.AddRange(res.Events);
+        return true;
     }
 
     private static bool TryResolveLibrarySearch(GameEngine engine, HashSet<int> botSeats, List<GameEvent> collectedEvents)

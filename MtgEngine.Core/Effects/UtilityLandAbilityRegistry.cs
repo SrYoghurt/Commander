@@ -119,6 +119,24 @@ internal static class UtilityLandAbilityRegistry
                         target.UntilEndOfTurnKeywords.Add("Lifelink");
                 })
         ];
+        map["Raging Ravine"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}{R}{G}: Animar como Elemental 3/3 hasta fin de turno", ManaCost: "{2}{R}{G}",
+                Resolve: (s, i, _, _) =>
+                {
+                    if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield)
+                        c.AnimationEffect = new PermanentAnimationEffect(3, 3, ["Elemental"], [], ExpiresAtEndOfTurn: true);
+                })
+        ];
+        map["Restless Ridgeline"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}{R}{G}: Animar como Dinosaur 3/4 hasta fin de turno", ManaCost: "{2}{R}{G}",
+                Resolve: (s, i, _, _) =>
+                {
+                    if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield)
+                        c.AnimationEffect = new PermanentAnimationEffect(3, 4, ["Dinosaur"], [], ExpiresAtEndOfTurn: true);
+                })
+        ];
 
         RegisterFilterLand(map, "Mystic Gate", "{W/U}", ManaColor.White, ManaColor.Blue, "{W}", "{U}");
         RegisterFilterLand(map, "Graven Cairns", "{B/R}", ManaColor.Black, ManaColor.Red, "{B}", "{R}");

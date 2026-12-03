@@ -49,7 +49,7 @@ public static class ScriptStepExecutor
             case ScriptVerb.TuckTarget: ScriptZoneExecutor.ExecuteBounceOrTuck(state, item, step, toLibrary: true, events); break;
             case ScriptVerb.CounterSpell: InteractionEffectHandlers.CounterTargetSpell(state, item, 0, events); break;
             case ScriptVerb.DrawCards: ResourceEffectHandlers.DrawCards(state, ResolvePlayerTarget(item, step), amount, 0, events); break;
-            case ScriptVerb.GainLife: ResourceEffectHandlers.AdjustLife(state.GetPlayer(ResolvePlayerTarget(item, step)), amount, events); break;
+            case ScriptVerb.GainLife: ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(ResolvePlayerTarget(item, step)), amount, events); break;
             case ScriptVerb.LoseLife: ExecuteLoseLife(state, item, step, amount, events); break;
             case ScriptVerb.AddMana: if (amount > 0) ResourceEffectHandlers.AddMana(state, item.ControllerId, step.ManaColor, amount, events); break;
             case ScriptVerb.MillCards: PermanentLifecycleHelper.MillCards(state, ResolvePlayerTarget(item, step), amount, events); break;
@@ -77,7 +77,10 @@ public static class ScriptStepExecutor
             case ScriptVerb.Surveil: ScriptZoneExecutor.ExecuteSurveil(state, item.ControllerId, amount, events); break;
             case ScriptVerb.RegenerateTarget: ScriptPermanentExecutor.ExecutePump(state, item, step with { Keywords = ["Indestructible"] }); break;
             case ScriptVerb.AddExtraTurn: for (var i = 0; i < Math.Max(1, amount); i++) state.ExtraTurnPlayerIds.Add(item.ControllerId); break;
-            case ScriptVerb.AnimateSelf: ScriptPermanentExecutor.ExecutePump(state, item, step with { TargetSelf = true }); break;
+            case ScriptVerb.AnimateSelf:
+                if (state.Cards.TryGetValue(item.SourceInstanceId, out var animSelf) && animSelf.CurrentZone == Zone.Battlefield)
+                    animSelf.AnimationEffect = new PermanentAnimationEffect(Math.Max(1, step.PowerDelta), Math.Max(1, step.ToughnessDelta), [], [.. step.Keywords], ExpiresAtEndOfTurn: true);
+                break;
         }
     }
 

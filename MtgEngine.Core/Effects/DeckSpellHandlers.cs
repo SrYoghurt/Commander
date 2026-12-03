@@ -49,7 +49,7 @@ public static class DeckSpellHandlers
         string sourceName = "Descarte")
     {
         var player = state.GetPlayer(controllerId);
-        if (lifeGain != 0) ResourceEffectHandlers.AdjustLife(player, lifeGain, events);
+        if (lifeGain != 0) ResourceEffectHandlers.AdjustLife(state, player, lifeGain, events);
         ResourceEffectHandlers.DrawCards(state, controllerId, drawCount, 0, events);
         var then = untapLandCount > 0 ? CardChoiceContinuations.UntapControlledLandsAfterFor(controllerId, untapLandCount) : null;
 
@@ -92,7 +92,7 @@ public static class DeckSpellHandlers
         var controller = state.GetPlayer(target.ControllerId);
         state.MoveCardToBottomOfLibrary(target.InstanceId);
         events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Library));
-        if (toughness > 0) ResourceEffectHandlers.AdjustLife(controller, toughness, events);
+        if (toughness > 0) ResourceEffectHandlers.AdjustLife(state, controller, toughness, events);
     }
 
     public static void FatalPushEffect(GameState state, StackItem item, List<GameEvent> events)
@@ -156,7 +156,7 @@ public static class DeckSpellHandlers
             ResourceEffectHandlers.AdjustLife(opponent, -item.XValue, events);
             totalDrained += item.XValue;
         }
-        ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), totalDrained, events);
+        ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(item.ControllerId), totalDrained, events);
     }
 
     public static void ChandrasIgnitionEffect(GameState state, StackItem item, List<GameEvent> events)

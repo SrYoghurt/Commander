@@ -164,8 +164,8 @@ public static partial class PlaneswalkerAndEquipHandlers
 
     public static void ResolveNissaSageMinusSeven(GameState state, StackItem item, ManaColor? _, List<GameEvent> events) =>
         CardChoiceManager.Queue(
-            state, item.ControllerId, "Nissa, Sage Animist", "Elige hasta 6 tierras que controles para enderezarlas y darles +6/+6",
+            state, item.ControllerId, "Nissa, Sage Animist", "Elige hasta 6 tierras que controles para enderezarlas y convertirlas en Elementals 6/6",
             Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
             CardChoiceOperation.SelectOnly, 0, 6, events,
-            CardChoiceContinuations.PumpUntilEndOfTurnFor(item.ControllerId, 6, 6, untap: true));
+            CardChoiceContinuations.AnimateLandsPermanentlyFor(item.ControllerId, 6, 6));
 }

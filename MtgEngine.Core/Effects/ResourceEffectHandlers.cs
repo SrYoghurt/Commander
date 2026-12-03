@@ -27,11 +27,15 @@ public static class ResourceEffectHandlers
     /// </summary>
     public static void DrawSingleCard(GameState state, PlayerState player, List<GameEvent> events)
     {
-        if (player.Library.Count == 0) return;
-
         if (player.AbundancePreference != AbundanceDrawMode.Normal && ControlsCard(state, player.PlayerId, "Abundance"))
         {
             ResolveAbundanceDraw(state, player, player.AbundancePreference == AbundanceDrawMode.Land, events);
+            return;
+        }
+
+        if (player.Library.Count == 0)
+        {
+            player.AttemptedDrawFromEmptyLibrary = true;
             return;
         }
 
@@ -168,6 +172,12 @@ public static class ResourceEffectHandlers
         var token = state.CreateCardInstance(tokenDef, controllerId, Zone.Battlefield, isToken: true);
         token.HasSummoningSickness = isCreature && !CardCharacteristicEvaluator.HasKeyword(token, "Haste");
         events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
+    }
+
+    public static void AdjustLife(GameState state, PlayerState player, int delta, List<GameEvent> events)
+    {
+        if (delta > 0 && !StaticPermissionRules.CanPlayerGainLife(state, player.PlayerId)) return;
+        AdjustLife(player, delta, events);
     }
 
     public static void AdjustLife(PlayerState player, int delta, List<GameEvent> events)

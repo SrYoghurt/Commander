@@ -25,9 +25,7 @@ internal static class PlaneswalkerAbilityRegistry
                 if (i.TargetIds.Count == 0) return;
                 var land = s.GetCard(i.TargetIds[0]);
                 land.IsTapped = false;
-                land.UntilEndOfTurnPowerBonus += 5;
-                land.UntilEndOfTurnToughnessBonus += 5;
-                land.UntilEndOfTurnKeywords.Add("Haste");
+                land.AnimationEffect = new PermanentAnimationEffect(5, 5, ["Elemental"], ["Haste"], ExpiresAtEndOfTurn: false, ExpiresAtControllerTurnStartPlayerId: i.ControllerId);
                 e.Add(new PermanentTappedEvent(land.InstanceId, false));
             }),
             new ActivatedAbilityDefinition(1, "-3: Devolver permanente del cementerio a mano", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveNissaVitalForceMinusThree)
@@ -37,10 +35,17 @@ internal static class PlaneswalkerAbilityRegistry
         [
             new ActivatedAbilityDefinition(0, "+1: Revelar 4, tierras a mano", LoyaltyDelta: 1, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWrennPlusOne),
             new ActivatedAbilityDefinition(1, "0: Tierras de mano al campo giradas", LoyaltyDelta: 0, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveWrennZero),
-            new ActivatedAbilityDefinition(2, "-3: Crear Treefolk X/X Reach", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: (s, i, _, e) =>
+            new ActivatedAbilityDefinition(2, "-3: Crear Treefolk */* Reach", LoyaltyDelta: -3, SorcerySpeedOnly: true, Resolve: (s, i, _, e) =>
             {
-                var lands = s.Battlefield.Count(id => s.GetCard(id).ControllerId == i.ControllerId && CardFaceHelper.IsLand(s.GetCard(id)));
-                ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treefolk", lands, lands, e);
+                var token = s.CreateCardInstance(new CardDefinition
+                {
+                    OracleId = "token:treefolk", ScryfallId = string.Empty, Name = "Treefolk",
+                    TypeLine = "Creature Token — Treefolk", Types = ["Creature"], Subtypes = ["Treefolk"],
+                    Keywords = ["Reach"], BasePower = "*", BaseToughness = "*",
+                    OracleText = "This token's power and toughness are each equal to the number of lands you control."
+                }, i.ControllerId, Zone.Battlefield, isToken: true);
+                token.HasSummoningSickness = true;
+                e.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
             })
         ];
 

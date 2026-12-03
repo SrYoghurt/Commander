@@ -20,5 +20,6 @@ public enum TriggerKind
     CardDrawn = 12,
     BeginningOfCombat = 13,
     DamageDealt = 14,
-    LandTappedForMana = 15
+    LandTappedForMana = 15,
+    Targeted = 16
 }

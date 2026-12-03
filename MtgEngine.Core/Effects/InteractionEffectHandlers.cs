@@ -100,7 +100,7 @@ public static class InteractionEffectHandlers
 
         if (targetControllerLifeGain > 0)
         {
-            ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetController), targetControllerLifeGain, events);
+            ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(targetController), targetControllerLifeGain, events);
         }
 
         if (createBeastToken)
@@ -135,7 +135,7 @@ public static class InteractionEffectHandlers
 
         if (gainLifeEqualToPower && power > 0)
         {
-            ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetController), power, events);
+            ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(targetController), power, events);
         }
 
         if (controllerSearchesBasicLand)

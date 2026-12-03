@@ -191,7 +191,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
 
         map["Herald of the Pantheon"] = [new TriggerDefinition("herald_ench", TriggerKind.SpellCast, "Hechizo Encantamiento: +1 vida",
             (s, self, ev) => ev is SpellPutOnStackEvent sp && sp.ControllerId == self.ControllerId && CardTypeHelper.HasType(s.GetCard(sp.CardInstanceId).Definition, "Enchantment"),
-            (s, i, e) => ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), 1, e))];
+            (s, i, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 1, e))];
 
         map["Mahadi, Emporium Master"] = [new TriggerDefinition("mahadi_end", TriggerKind.EndStep, "End Step: Treasure por criatura muerta",
             (s, self, ev) => ev is PhaseChangedEvent { Step: TurnStep.EndStep } && s.Players[s.ActivePlayerIndex].PlayerId == self.ControllerId && s.CreaturesDiedThisTurnCount > 0,
