@@ -182,8 +182,10 @@ public static class SpellEffectRegistry
         map["Condemn"] = Target(TargetKind.Creature, "Elige criatura atacante", DeckSpellHandlers.CondemnTarget, (s, _, t) => SpellCastRules.RequireAttackingCreature(s, t));
         map["Cornered by Black Mages"] = Target(TargetKind.Player, "Elige oponente objetivo", (s, i, e) =>
         {
-            var creatureId = s.Battlefield.FirstOrDefault(id => s.GetCard(id).ControllerId == i.TargetIds[0] && CardFaceHelper.IsCreature(s.GetCard(id)));
-            if (creatureId != 0) PermanentLifecycleHelper.SacrificePermanent(s, creatureId, e);
+            CardChoiceManager.Queue(
+                s, i.TargetIds[0], "Cornered by Black Mages", "Elige una criatura que controles para sacrificarla",
+                Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Creature"]),
+                CardChoiceOperation.Sacrifice, 1, 1, e);
             ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Wizard", 0, 1, e, "Creature Token — Wizard");
         });
         map["Leap"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => DeckSpellHandlers.GrantUntilEndOfTurn(s, i, ["Flying"], false, true, e));

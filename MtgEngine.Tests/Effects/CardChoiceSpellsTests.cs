@@ -96,6 +96,51 @@ public sealed class CardChoiceSpellsTests
         Assert.All(cardIds, id => Assert.Equal(Zone.Graveyard, state.GetCard(id).CurrentZone));
     }
 
+    [Fact]
+    public void CorneredByBlackMages_ShouldLetTheTargetOpponentChooseTheSacrificedCreature()
+    {
+        var state = CreateBaseState();
+        var cornered = state.CreateCardInstance(Def("cbm", "Cornered by Black Mages", "{2}{B}", ["Instant"]), 0, Zone.Hand).InstanceId;
+        var kept = state.CreateCardInstance(Def("b1", "Bear One", "{1}{G}", ["Creature"]), 1, Zone.Battlefield).InstanceId;
+        var sacrificed = state.CreateCardInstance(Def("b2", "Bear Two", "{1}{G}", ["Creature"]), 1, Zone.Battlefield).InstanceId;
+        var engine = new GameEngine(state);
+        engine.StartMatch();
+        AdvanceToMain1(engine);
+
+        state.Players[0].ManaPool.Add(ManaColor.Black, 3);
+        Assert.True(engine.ExecuteAction(new CastSpellAction(0, cornered, [1])).IsSuccess);
+        PassRound(engine);
+
+        var choice = Assert.Single(state.PendingCardChoices);
+        Assert.Equal(1, choice.PlayerId);
+        Assert.Equal(2, choice.EligibleCardInstanceIds.Count);
+
+        var result = engine.ExecuteAction(new ResolveCardChoiceAction(1, choice.ChoiceId, [sacrificed]));
+
+        Assert.True(result.IsSuccess, result.ErrorReason);
+        Assert.Equal(Zone.Graveyard, state.GetCard(sacrificed).CurrentZone);
+        Assert.Equal(Zone.Battlefield, state.GetCard(kept).CurrentZone);
+        Assert.Contains(state.Battlefield, id => state.GetCard(id).Definition.Name == "Wizard" && state.GetCard(id).ControllerId == 0);
+    }
+
+    [Fact]
+    public void CorneredByBlackMages_ShouldSacrificeWithoutPromptWhenTheOpponentHasOneCreature()
+    {
+        var state = CreateBaseState();
+        var cornered = state.CreateCardInstance(Def("cbm", "Cornered by Black Mages", "{2}{B}", ["Instant"]), 0, Zone.Hand).InstanceId;
+        var onlyCreature = state.CreateCardInstance(Def("b1", "Bear One", "{1}{G}", ["Creature"]), 1, Zone.Battlefield).InstanceId;
+        var engine = new GameEngine(state);
+        engine.StartMatch();
+        AdvanceToMain1(engine);
+
+        state.Players[0].ManaPool.Add(ManaColor.Black, 3);
+        Assert.True(engine.ExecuteAction(new CastSpellAction(0, cornered, [1])).IsSuccess);
+        PassRound(engine);
+
+        Assert.Empty(state.PendingCardChoices);
+        Assert.Equal(Zone.Graveyard, state.GetCard(onlyCreature).CurrentZone);
+    }
+
     private static GameState CreateBaseState()
     {
         var players = Enumerable.Range(0, 4).Select(i => new PlayerState(i, $"J{i + 1}")).ToList();
