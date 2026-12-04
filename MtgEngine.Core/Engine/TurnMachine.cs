@@ -157,6 +157,7 @@ public sealed class TurnMachine
 
         EmptyAllManaPools(state);
         var activePlayer = state.Players[state.ActivePlayerIndex];
+        ExpireExilePlayPermissions(state, activePlayer.PlayerId);
         var excess = activePlayer.Hand.Count - PlayerState.DefaultMaxHandSize;
         if (!activePlayer.HasLost && excess > 0 && !StaticPermissionRules.HasNoMaximumHandSize(state, activePlayer.PlayerId))
         {
@@ -222,6 +223,17 @@ public sealed class TurnMachine
             player.SpellsCannotBeCounteredThisTurn = false;
             player.CantGainLifeThisTurn = false;
             player.CardsDrawnThisTurn = 0;
+        }
+    }
+
+    private static void ExpireExilePlayPermissions(GameState state, int activePlayerId)
+    {
+        foreach (var card in state.Cards.Values)
+        {
+            if (card.CurrentZone != Zone.Exile || card.ExilePlayPermission is not { } ep) continue;
+            var expired = ep.Expiry == ExilePlayExpiry.EndOfCurrentTurn
+                || (ep.Expiry == ExilePlayExpiry.EndOfAllowedPlayerNextTurn && activePlayerId == ep.AllowedPlayerId && state.TurnNumber > ep.GrantedOnTurnNumber);
+            if (expired) card.ExilePlayPermission = null;
         }
     }
 

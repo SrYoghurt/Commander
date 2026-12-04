@@ -173,6 +173,32 @@ internal static class DeckSpecificTriggerRegistry
                     }
                 })
         ];
+
+        map["Ob Nixilis, Captive Kingpin"] =
+        [
+            new TriggerDefinition("ob_nixilis_one_life", TriggerKind.OpponentLostLife, "Oponente pierde exactamente 1 vida: +1/+1 y exiliar jugable",
+                (_, self, ev) => ev is LifeChangedEvent lc && lc.PlayerId != self.ControllerId && (lc.OldLife - lc.NewLife) == 1,
+                (s, i, e) =>
+                {
+                    if (s.Cards.TryGetValue(i.SourceInstanceId, out var ob) && ob.CurrentZone == Zone.Battlefield)
+                        PermanentLifecycleHelper.AddCounters(ob, i.ControllerId, CounterType.PlusOnePlusOne, 1, e);
+                    PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 1, ExilePlayExpiry.EndOfAllowedPlayerNextTurn, e);
+                })
+        ];
+
+        map["Evendo Brushrazer"] =
+        [
+            new TriggerDefinition("evendo_sac_nontoken", TriggerKind.Sacrificed, "Sacrificas no-token: exiliar carta superior jugable",
+                (s, self, ev) => ev is PermanentSacrificedEvent ps && ps.ControllerId == self.ControllerId && !s.GetCard(ps.PermanentId).IsToken,
+                (s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 1, ExilePlayExpiry.Indefinite, e))
+        ];
+
+        map["Pest"] =
+        [
+            new TriggerDefinition("pest_dies_gain_life", TriggerKind.Dies, "Muere: ganar 1 vida",
+                (_, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc && zc.CardInstanceId == self.InstanceId,
+                (s, i, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 1, e))
+        ];
     }
 
     private static void RegisterDrainOnAnyCreatureDies(

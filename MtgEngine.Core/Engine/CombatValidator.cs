@@ -26,9 +26,17 @@ public sealed class CombatValidator
         foreach (var (attackerId, defenderId) in action.AttackerToDefenderMap)
         {
             var error = ValidateSingleAttacker(state, action.PlayerId, attackerId, defenderId);
-            if (error is not null)
+            if (error is not null) return error;
+        }
+
+        if (action.AttackerToPlaneswalkerMap is not null)
+        {
+            foreach (var (attackerId, pwId) in action.AttackerToPlaneswalkerMap)
             {
-                return error;
+                if (action.AttackerToDefenderMap.ContainsKey(attackerId))
+                    return $"El atacante {attackerId} no puede atacar a un jugador y a un Planeswalker a la vez.";
+                var error = ValidatePlaneswalkerAttacker(state, action.PlayerId, attackerId, pwId);
+                if (error is not null) return error;
             }
         }
 
@@ -71,33 +79,44 @@ public sealed class CombatValidator
 
     private static string? ValidateSingleAttacker(GameState state, int playerId, int attackerId, int defenderId)
     {
+        var creatureErr = ValidateAttackerCreature(state, playerId, attackerId);
+        if (creatureErr is not null) return creatureErr;
+
+        var defender = state.Players.FirstOrDefault(p => p.PlayerId == defenderId);
+        return defender is null || defender.HasLost || defender.PlayerId == playerId
+            ? $"Jugador defensor {defenderId} inválido."
+            : null;
+    }
+
+    private static string? ValidatePlaneswalkerAttacker(GameState state, int playerId, int attackerId, int pwId)
+    {
+        var creatureErr = ValidateAttackerCreature(state, playerId, attackerId);
+        if (creatureErr is not null) return creatureErr;
+
+        if (!state.Cards.TryGetValue(pwId, out var pw) || pw.CurrentZone != Zone.Battlefield || !CardFaceHelper.IsPlaneswalker(pw))
+            return $"El objetivo {pwId} no es un Planeswalker en el campo de batalla.";
+
+        var defender = state.Players.FirstOrDefault(p => p.PlayerId == pw.ControllerId);
+        return defender is null || defender.HasLost || defender.PlayerId == playerId
+            ? $"No puedes atacar a un Planeswalker controlado por ti o por un jugador eliminado."
+            : null;
+    }
+
+    private static string? ValidateAttackerCreature(GameState state, int playerId, int attackerId)
+    {
         if (!state.Cards.TryGetValue(attackerId, out var attacker)
             || attacker.CurrentZone != Zone.Battlefield
             || attacker.ControllerId != playerId)
-        {
             return $"El atacante {attackerId} no está bajo tu control en el campo.";
-        }
 
         if (!CardCharacteristicEvaluator.IsCreature(state, attacker) || attacker.IsTapped)
-        {
             return $"La carta {attacker.Definition.Name} no puede atacar.";
-        }
 
         if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Defender"))
-        {
             return $"{attacker.Definition.Name} tiene Defender y no puede atacar.";
-        }
 
         if (attacker.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, attacker, "Haste"))
-        {
             return $"{attacker.Definition.Name} tiene mareo de invocación.";
-        }
-
-        var defender = state.Players.FirstOrDefault(p => p.PlayerId == defenderId);
-        if (defender is null || defender.HasLost || defender.PlayerId == playerId)
-        {
-            return $"Jugador defensor {defenderId} inválido.";
-        }
 
         return null;
     }

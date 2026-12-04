@@ -50,6 +50,7 @@ public static class CardChoiceFilterEvaluator
     {
         if (filter.MaxManaValue is decimal maxManaValue && card.Definition.ManaValue > maxManaValue) return false;
         if (filter.OnlyTapped && !card.IsTapped) return false;
+        if (filter.OnlyUntapped && card.IsTapped) return false;
         if (filter.RequireTargetable && sourceZone == Zone.Battlefield
             && !CardCharacteristicEvaluator.CanBeTargetedBy(state, card, chooserId)) return false;
         if (filter.ExcludeTypes is { Count: > 0 } excluded && excluded.Any(t => MatchesType(state, card, sourceZone, t))) return false;

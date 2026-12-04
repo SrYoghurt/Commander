@@ -9,6 +9,19 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static class PermanentLifecycleHelper
 {
+    public static void ExileTopPlayable(GameState state, int controllerId, int count, ExilePlayExpiry expiry, List<GameEvent> events)
+    {
+        var player = state.GetPlayer(controllerId);
+        for (var i = 0; i < count && player.Library.Count > 0; i++)
+        {
+            var topId = player.Library[^1];
+            var card = state.GetCard(topId);
+            state.MoveCardZone(topId, Zone.Exile);
+            card.ExilePlayPermission = new PlayFromExilePermission(controllerId, expiry, state.TurnNumber);
+            events.Add(new ZoneChangedEvent(topId, Zone.Library, Zone.Exile));
+        }
+    }
+
     public static void AddCounters(CardInstance card, int controllerId, CounterType type, int amount, List<GameEvent> events)
     {
         if (amount <= 0) return;

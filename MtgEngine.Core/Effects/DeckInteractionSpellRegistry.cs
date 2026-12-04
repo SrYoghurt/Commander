@@ -76,6 +76,32 @@ internal static class DeckInteractionSpellRegistry
             CardChoiceContinuations.DrawChosenPlusOneFor(i.ControllerId)));
         map["Valakut Awakening // Valakut Stoneforge"] = valakut;
         map["Valakut Awakening"] = valakut;
+
+        map["Act on Impulse"] = NoTarget((s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 3, ExilePlayExpiry.EndOfCurrentTurn, e));
+        map["Wrenn's Resolve"] = NoTarget((s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 2, ExilePlayExpiry.EndOfAllowedPlayerNextTurn, e));
+        map["Light Up the Stage"] = NoTarget((s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 2, ExilePlayExpiry.EndOfAllowedPlayerNextTurn, e));
+
+        map["Peel from Reality"] = new(TargetKind.None, string.Empty, (s, i, e) =>
+        {
+            foreach (var tid in i.TargetIds)
+            {
+                if (!s.Cards.TryGetValue(tid, out var c) || c.CurrentZone != Zone.Battlefield) continue;
+                s.MoveCardZone(tid, Zone.Hand);
+                e.Add(new ZoneChangedEvent(tid, Zone.Battlefield, Zone.Hand));
+            }
+        }, TargetSlots:
+        [
+            new(TargetKind.ControlledCreature, "Elige una criatura que controles"),
+            new(TargetKind.Creature, "Elige una criatura que no controles", SpellCastRules.RequireOpponentControl)
+        ]);
+
+        map["Pest Infestation"] = new(TargetKind.None, string.Empty, (s, i, e) =>
+        {
+            foreach (var tid in i.TargetIds)
+                InteractionEffectHandlers.DestroyTarget(s, i with { TargetIds = [tid] }, false, false, 0, e);
+            for (var k = 0; k < i.XValue * 2; k++)
+                ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Pest", 1, 1, e, "Creature Token — Pest");
+        }, TargetSlots: [new(TargetKind.ArtifactOrEnchantment, "Elige hasta X artefactos/encantamientos", UpToX: true)]);
     }
 
     private static SpellEffectDefinition NoTarget(Action<GameState, StackItem, List<GameEvent>> resolve) =>

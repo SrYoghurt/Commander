@@ -42,7 +42,8 @@ public sealed record CardChoiceFilter(
     IReadOnlyList<string>? ExcludeTypes = null,
     bool RequireTargetable = false,
     bool OnlyTapped = false,
-    bool OnlyIncludedIds = false);
+    bool OnlyIncludedIds = false,
+    bool OnlyUntapped = false);
 
 /// <summary>
 /// Resto de un efecto que debe ejecutarse justo después de resolver una elección de cartas.

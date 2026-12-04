@@ -38,6 +38,7 @@ public sealed class GameState
         PendingCardChoices = [];
         PendingTargetChoices = [];
         PendingDieReturnIds = [];
+        PendingForcedSacrificeIds = [];
         ExtraTurnPlayerIds = [];
         TurnNumber = 1;
         CurrentPhase = TurnPhase.Beginning;
@@ -56,6 +57,7 @@ public sealed class GameState
         PendingCardChoices = [.. source.PendingCardChoices];
         PendingTargetChoices = [.. source.PendingTargetChoices];
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
+        PendingForcedSacrificeIds = [.. source.PendingForcedSacrificeIds];
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
@@ -94,6 +96,7 @@ public sealed class GameState
         IsInMulliganPhase || PendingCommanderReplacements.Count > 0 || PendingLibrarySearches.Count > 0
         || PendingCardChoices.Count > 0 || PendingTargetChoices.Count > 0;
     public List<int> PendingDieReturnIds { get; }
+    public List<int> PendingForcedSacrificeIds { get; }
     public List<int> ExtraTurnPlayerIds { get; }
 
     public PlayerState GetPlayer(int playerId) =>
@@ -122,12 +125,9 @@ public sealed class GameState
     {
         var card = GetCard(instanceId);
         var previousZone = card.CurrentZone;
-        if (previousZone == destination)
-        {
-            return;
-        }
-
+        if (previousZone == destination) return;
         RemoveFromZoneCollection(card);
+        if (previousZone == Zone.Exile) { card.ExilePlayPermission = null; card.AttachedToId = null; }
         if (previousZone == Zone.Battlefield)
         {
             if (destination == Zone.Graveyard && CardFaceHelper.IsCreature(card))
@@ -136,6 +136,8 @@ public sealed class GameState
                 if (card.ReturnToBattlefieldTappedOnDie && !card.IsToken && !PendingDieReturnIds.Contains(card.InstanceId))
                     PendingDieReturnIds.Add(card.InstanceId);
             }
+            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
+                PendingForcedSacrificeIds.Add(animateHostId);
             GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
             ResetOnLeavingBattlefield(card);
         }
@@ -151,6 +153,8 @@ public sealed class GameState
         var previousZone = card.CurrentZone;
         if (previousZone == Zone.Battlefield)
         {
+            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
+                PendingForcedSacrificeIds.Add(animateHostId);
             GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
             ResetOnLeavingBattlefield(card);
         }
@@ -182,6 +186,7 @@ public sealed class GameState
         card.UntilEndOfTurnToughnessBonus = 0;
         card.UntilEndOfTurnKeywords.Clear();
         card.AnimationEffect = null;
+        card.KickedTimes = 0;
         card.ControllerId = card.OwnerId;
         card.Counters.Clear();
         DetachCardRelations(card);

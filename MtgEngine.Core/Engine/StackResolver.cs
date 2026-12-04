@@ -14,10 +14,8 @@ public sealed class StackResolver
 {
     private readonly PriorityManager _priority;
 
-    public StackResolver(PriorityManager priority)
-    {
+    public StackResolver(PriorityManager priority) =>
         _priority = priority ?? throw new ArgumentNullException(nameof(priority));
-    }
 
     public void PutSpellOnStack(GameState state, CastSpellAction action, List<GameEvent> events)
     {
@@ -26,7 +24,7 @@ public sealed class StackResolver
         var sourceZone = card.CurrentZone;
 
         var manaBefore = player.ManaPool.Total;
-        PaySpellCost(state, player, card, sourceZone, action.XValue, events);
+        PaySpellCost(state, player, card, sourceZone, action, events);
         var noManaSpent = player.ManaPool.Total == manaBefore;
         var (nonlandDiscard, sacMv) = PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         player.SpellsCastThisTurn++;
@@ -48,7 +46,9 @@ public sealed class StackResolver
             DiscardedNonlandCard = nonlandDiscard,
             TargetIds = targets,
             SelectedModes = action.SelectedModes ?? [],
-            XValue = action.XValue
+            XValue = action.XValue,
+            CastOption = action.CastOption,
+            KickerCount = action.KickerCount
         };
 
         state.Stack.Add(stackItem);
@@ -77,12 +77,7 @@ public sealed class StackResolver
             TargetIds = targets
         };
 
-        if (ability.IsManaAbility)
-        {
-            ability.Resolve?.Invoke(state, stackItem, action.ManaChoice, events);
-            state.ConsecutivePasses = 0;
-            return;
-        }
+        if (ability.IsManaAbility) { ability.Resolve?.Invoke(state, stackItem, action.ManaChoice, events); state.ConsecutivePasses = 0; return; }
 
         state.Stack.Add(stackItem);
         events.Add(new AbilityActivatedEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, ability.Label, targets));
@@ -119,12 +114,7 @@ public sealed class StackResolver
             DisplayLabel = $"{card.Definition.Name}: {ability.Label}",
             TargetIds = targets
         };
-        if (ability.IsManaAbility)
-        {
-            ability.Resolve?.Invoke(state, stackItem, null, events);
-            state.ConsecutivePasses = 0;
-            return;
-        }
+        if (ability.IsManaAbility) { ability.Resolve?.Invoke(state, stackItem, null, events); state.ConsecutivePasses = 0; return; }
 
         state.Stack.Add(stackItem);
         events.Add(new AbilityActivatedEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, ability.Label, targets));
@@ -210,11 +200,17 @@ public sealed class StackResolver
         }
     }
 
-    private static void PaySpellCost(GameState state, PlayerState player, CardInstance card, Zone sourceZone, int xValue, List<GameEvent> events)
+    private static void PaySpellCost(GameState state, PlayerState player, CardInstance card, Zone sourceZone, CastSpellAction action, List<GameEvent> events)
     {
-        var cost = ManaCostParser.Parse(card.Definition.ManaCost);
+        var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
+        var cost = SpellCastOptionResolver.ResolveEffectiveCost(card, spellDef, action.CastOption, action.KickerCount, action.SelectedModes);
+        if (sourceZone == Zone.Exile && card.ExilePlayPermission is { } ep)
+        {
+            if (ep.FreeCast) return;
+            if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
+        }
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone);
-        if (!ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, xValue, genericReduction, player.Life, out var lifePaid))
+        if (!ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life, out var lifePaid))
             throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
         if (lifePaid > 0) ResourceEffectHandlers.AdjustLife(player, -lifePaid, events);
         if (sourceZone == Zone.Command) player.IncrementCommanderCastCount(card.InstanceId);
@@ -223,22 +219,20 @@ public sealed class StackResolver
     private static void ResolveSpellCard(GameState state, StackItem topItem, List<GameEvent> events)
     {
         var card = state.GetCard(topItem.SourceInstanceId);
-        if (topItem.IsCopy)
-        {
-            SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);
-            return;
-        }
+        if (topItem.IsCopy) { SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events); return; }
+        if (AuraRules.IsAura(card.Definition)) { AuraRules.ResolveAuraSpell(state, topItem, card, events); return; }
 
         var entersBattlefield = !CardTypeHelper.IsInstantOrSorcery(card.Definition);
-        var exilesSelf = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.ExileOnResolve == true;
+        var exilesSelf = topItem.CastOption == CastOptionKind.Flashback
+            || SpellEffectRegistry.GetDefinition(card.Definition.Name)?.ExileOnResolve == true;
         var destination = entersBattlefield ? Zone.Battlefield : (exilesSelf ? Zone.Exile : Zone.Graveyard);
 
         state.MoveCardZone(card.InstanceId, destination);
         if (entersBattlefield)
         {
             card.ControllerId = topItem.ControllerId;
-            card.HasSummoningSickness = CardTypeHelper.IsCreature(card.Definition)
-                && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
+            card.KickedTimes = topItem.CastOption == CastOptionKind.Kicker ? topItem.KickerCount : 0;
+            card.HasSummoningSickness = CardTypeHelper.IsCreature(card.Definition) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
             PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card, topItem.XValue, state);
         }
 

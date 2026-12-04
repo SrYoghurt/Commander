@@ -23,6 +23,21 @@ internal static class ModalSpellRegistry
         map["Red Elemental Blast"] = Modal(
             new("Contrarrestar hechizo azul", TargetKind.SpellOnStack, "Elige hechizo azul en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e, onlyIfBlue: true), (s, _, t) => SpellCastRules.RequireBlueSpellOnStack(s, t)),
             new("Destruir permanente azul", TargetKind.Permanent, "Elige permanente azul objetivo", (s, i, e) => DestroyBluePermanent(s, i, e), (s, _, t) => SpellCastRules.RequireBluePermanent(s, t)));
+
+        map["Final Showdown"] = new(TargetKind.None, string.Empty, (_, _, _) => { }, AllowMultipleModes: true, Modes:
+        [
+            new("+ {1}: Todas las criaturas pierden habilidades EOT", TargetKind.None, string.Empty,
+                (s, _, _) => { foreach (var id in s.Battlefield) { var c = s.GetCard(id); if (CardCharacteristicEvaluator.IsCreature(s, c)) c.UntilEndOfTurnKeywords.Clear(); } },
+                AdditionalManaCost: "{1}"),
+            new("+ {1}: Criatura que controlas gana Indestructible EOT", TargetKind.None, string.Empty,
+                (s, i, e) => Engine.CardChoiceManager.Queue(s, i.ControllerId, "Final Showdown", "Elige una criatura que controles para darle Indestructible",
+                    Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Creature"]), CardChoiceOperation.SelectOnly, 1, 1, e,
+                    Engine.CardChoiceContinuations.GrantIndestructibleEotFor(i.ControllerId)),
+                AdditionalManaCost: "{1}"),
+            new("+ {3}{W}{W}: Destruir todas las criaturas", TargetKind.None, string.Empty,
+                (s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, c => CardCharacteristicEvaluator.IsCreature(s, c), e),
+                AdditionalManaCost: "{3}{W}{W}")
+        ]);
     }
 
     private static SpellEffectDefinition Modal(params SpellModeDefinition[] modes) =>

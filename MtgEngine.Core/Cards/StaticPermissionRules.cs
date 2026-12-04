@@ -56,8 +56,14 @@ public static class StaticPermissionRules
                 : "No puedes lanzar a Rakdos, Lord of Riots salvo que un oponente haya perdido vida este turno."
     };
 
+    public static bool CanPlayFromExile(CardInstance card, int playerId) =>
+        card.CurrentZone == Zone.Exile
+        && card.ExilePlayPermission is { } ep
+        && ep.AllowedPlayerId == playerId;
+
     public static bool CanPlayLandFromZone(GameState state, PlayerState player, CardInstance card)
     {
+        if (CanPlayFromExile(card, player.PlayerId)) return true;
         if (card.OwnerId != player.PlayerId) return false;
         if (card.CurrentZone == Zone.Hand) return true;
         if (card.CurrentZone == Zone.Graveyard) return ControlsAny(state, player.PlayerId, GraveyardLandPlayPermits);
@@ -71,9 +77,11 @@ public static class StaticPermissionRules
 
     public static bool CanCastSpellFromZone(GameState state, PlayerState player, CardInstance card)
     {
+        if (CanPlayFromExile(card, player.PlayerId)) return true;
         if (card.OwnerId != player.PlayerId) return false;
         if (card.CurrentZone == Zone.Hand) return true;
         if (card.CurrentZone == Zone.Command && card.IsCommander) return true;
+        if (card.CurrentZone == Zone.Graveyard && SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _)) return true;
         if (card.CurrentZone == Zone.Library)
         {
             return IsTopOfLibrary(player, card.InstanceId)

@@ -41,6 +41,9 @@ public static class CardChoiceContinuations
     public const string LegendRuleKeepChosen = "legend_rule_keep_chosen";
     public const string FinishCleanupAndStartNextTurn = "finish_cleanup_next_turn";
     public const string SacrificeUnchosenLands = "sacrifice_unchosen_lands";
+    public const string HideawayLinkAndBottomRest = "hideaway_link_and_bottom";
+    public const string CrewVehicle = "crew_vehicle";
+    public const string GrantIndestructibleEot = "grant_indestructible_eot";
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
@@ -96,7 +99,10 @@ public static class CardChoiceContinuations
         [AnimateLandsPermanently] = ctx => AnimatePermanently(ctx.State, ctx.ChosenCardIds, ctx.Args[0], ctx.Args[1], ctx.Events),
         [LegendRuleKeepChosen] = ctx => ApplyLegendRuleKeepChosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
         [FinishCleanupAndStartNextTurn] = ctx => TurnMachine.FinishCleanupTransition(ctx.State, ctx.Events),
-        [SacrificeUnchosenLands] = ctx => ApplySacrificeUnchosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events)
+        [SacrificeUnchosenLands] = ctx => ApplySacrificeUnchosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
+        [HideawayLinkAndBottomRest] = ctx => ApplyHideawayLink(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
+        [CrewVehicle] = ctx => VehicleCrewRules.ApplyCrewSelection(ctx.State, ctx.Args[0], ctx.Args[1], ctx.ChosenCardIds, ctx.Events),
+        [GrantIndestructibleEot] = ctx => { foreach (var id in ctx.ChosenCardIds) if (ctx.State.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Battlefield) c.UntilEndOfTurnKeywords.Add("Indestructible"); }
     };
 
     public static IReadOnlyCollection<string> Keys => Handlers.Keys;
@@ -118,6 +124,25 @@ public static class CardChoiceContinuations
     public static CardChoiceContinuation LegendRuleKeepChosenFor(int controllerId, IReadOnlyList<int> duplicateIds) => new(LegendRuleKeepChosen, controllerId, duplicateIds);
     public static CardChoiceContinuation FinishCleanupAndStartNextTurnFor(int controllerId) => new(FinishCleanupAndStartNextTurn, controllerId, []);
     public static CardChoiceContinuation SacrificeUnchosenLandsFor(int controllerId, IReadOnlyList<int> allLandIds) => new(SacrificeUnchosenLands, controllerId, allLandIds);
+    public static CardChoiceContinuation HideawayLinkAndBottomRestFor(int controllerId, int sourceLandId, IReadOnlyList<int> topIds) =>
+        new(HideawayLinkAndBottomRest, controllerId, [sourceLandId, .. topIds]);
+    public static CardChoiceContinuation CrewVehicleFor(int controllerId, int vehicleId, int crewPower) =>
+        new(CrewVehicle, controllerId, [vehicleId, crewPower]);
+    public static CardChoiceContinuation GrantIndestructibleEotFor(int controllerId) => new(GrantIndestructibleEot, controllerId, []);
+
+    private static void ApplyHideawayLink(GameState state, IReadOnlyList<int> args, IReadOnlyList<int> chosenIds, List<GameEvent> events)
+    {
+        if (args.Count == 0) return;
+        var sourceLandId = args[0];
+        var chosenId = chosenIds.Count > 0 ? chosenIds[0] : -1;
+        if (chosenId > 0 && state.Cards.TryGetValue(chosenId, out var hidden)) hidden.AttachedToId = sourceLandId;
+        foreach (var id in args.Skip(1))
+        {
+            if (id == chosenId || !state.Cards.TryGetValue(id, out var rem) || rem.CurrentZone != Zone.Library) continue;
+            state.MoveCardToBottomOfLibrary(id);
+            events.Add(new ZoneChangedEvent(id, Zone.Library, Zone.Library));
+        }
+    }
 
     private static void ApplySacrificeUnchosen(GameState state, IReadOnlyList<int> allIds, IReadOnlyList<int> chosenIds, List<GameEvent> events)
     {

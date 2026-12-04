@@ -96,6 +96,11 @@ public sealed class StateBasedActionProcessor
     private static bool ShouldDieFromState(GameState state, CardInstance card)
     {
         if (CardFaceHelper.IsPlaneswalker(card) && card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) <= 0) return true;
+        if (AuraRules.IsAura(card.Definition)
+            && (card.AttachedToId is not int hostId
+                || !state.Cards.TryGetValue(hostId, out var host)
+                || !AuraRules.CanStayAttachedTo(state, card, host)))
+            return true;
         if (!CardCharacteristicEvaluator.IsCreature(state, card)) return false;
 
         var toughness = CardCharacteristicEvaluator.GetEffectiveToughness(state, card);
@@ -159,7 +164,16 @@ public sealed class StateBasedActionProcessor
 
     private static bool ProcessPendingDieReturns(GameState state, List<GameEvent> events)
     {
-        if (state.PendingDieReturnIds.Count == 0) return false;
+        var changed = false;
+        if (state.PendingForcedSacrificeIds.Count > 0)
+        {
+            var sacIds = state.PendingForcedSacrificeIds.ToArray();
+            state.PendingForcedSacrificeIds.Clear();
+            foreach (var id in sacIds) PermanentLifecycleHelper.SacrificePermanent(state, id, events);
+            changed = true;
+        }
+
+        if (state.PendingDieReturnIds.Count == 0) return changed;
         var ids = state.PendingDieReturnIds.ToArray();
         state.PendingDieReturnIds.Clear();
         foreach (var cardId in ids)

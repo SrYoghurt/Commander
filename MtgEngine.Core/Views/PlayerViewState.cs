@@ -59,6 +59,7 @@ public sealed record PlayerViewState
     public PendingTargetChoiceView? PendingTargetChoice { get; init; }
     public string? WaitingForTargetChoicePlayerName { get; init; }
     public CardView? ViewerTopLibraryCard { get; init; }
+    public IReadOnlyList<CardView> ViewerPlayableExile { get; init; } = [];
     public int UndoCount { get; init; }
 }
 

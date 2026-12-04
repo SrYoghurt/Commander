@@ -77,7 +77,7 @@ public static class TargetChoiceManager
                 : "El jugador objetivo no es válido para esta elección.";
         }
 
-        var nonPlayerKind = pending.TargetKind == TargetKind.CreatureOrPlayer ? TargetKind.Creature : pending.TargetKind;
+        var nonPlayerKind = pending.TargetKind == TargetKind.CreatureOrPlayer ? TargetKind.CreatureOrPlaneswalker : pending.TargetKind;
         return pending.EligibleCardIds.Contains(targetId)
             && SpellTargetValidator.IsTargetStillLegal(state, pending.PlayerId, nonPlayerKind, targetId)
             ? null
@@ -137,7 +137,7 @@ public static class TargetChoiceManager
         if (kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard)
             return state.Players.SelectMany(p => p.Graveyard).Where(id => SpellTargetValidator.IsTargetStillLegal(state, chooserId, kind, id)).ToArray();
 
-        var boardKind = kind == TargetKind.CreatureOrPlayer ? TargetKind.Creature : kind;
+        var boardKind = kind == TargetKind.CreatureOrPlayer ? TargetKind.CreatureOrPlaneswalker : kind;
         return state.Battlefield.Where(id => SpellTargetValidator.IsTargetStillLegal(state, chooserId, boardKind, id)).ToArray();
     }
 
@@ -197,12 +197,15 @@ public static class TargetChoiceManager
             return;
         }
 
-        if (!state.Cards.TryGetValue(targetId, out var creature) || creature.CurrentZone != Zone.Battlefield) return;
-        var creatureDmg = source is not null
-            ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, creature.ControllerId, baseAmount, isCombatDamage: false)
+        if (!state.Cards.TryGetValue(targetId, out var perm) || perm.CurrentZone != Zone.Battlefield) return;
+        var permDmg = source is not null
+            ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, perm.ControllerId, baseAmount, isCombatDamage: false)
             : baseAmount;
-        if (creatureDmg <= 0) return;
-        creature.DamageMarked += creatureDmg;
-        events.Add(new DamageDealtEvent(sourceInstanceId, creature.InstanceId, creatureDmg, IsCombatDamage: false, IsCommanderDamage: false));
+        if (permDmg <= 0) return;
+        if (CardFaceHelper.IsPlaneswalker(perm))
+            perm.Counters[CounterType.Loyalty] = Math.Max(0, perm.Counters.GetValueOrDefault(CounterType.Loyalty, 0) - permDmg);
+        if (CardCharacteristicEvaluator.IsCreature(state, perm))
+            perm.DamageMarked += permDmg;
+        events.Add(new DamageDealtEvent(sourceInstanceId, perm.InstanceId, permDmg, IsCombatDamage: false, IsCommanderDamage: false));
     }
 }

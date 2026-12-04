@@ -27,14 +27,14 @@ public static class InteractionEffectHandlers
             return;
         }
 
-        if (!state.Cards.TryGetValue(targetId, out var creature) || creature.CurrentZone != Zone.Battlefield)
-        {
-            return;
-        }
-
-        var finalCreatureDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, creature.ControllerId, amount, isCombatDamage: false);
-        creature.DamageMarked += finalCreatureDmg;
-        events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalCreatureDmg, IsCombatDamage: false, IsCommanderDamage: false));
+        if (!state.Cards.TryGetValue(targetId, out var target) || target.CurrentZone != Zone.Battlefield) return;
+        var finalTargetDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, target.ControllerId, amount, isCombatDamage: false);
+        if (finalTargetDmg <= 0) return;
+        if (CardFaceHelper.IsPlaneswalker(target))
+            target.Counters[CounterType.Loyalty] = Math.Max(0, target.Counters.GetValueOrDefault(CounterType.Loyalty, 0) - finalTargetDmg);
+        if (CardCharacteristicEvaluator.IsCreature(state, target))
+            target.DamageMarked += finalTargetDmg;
+        events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalTargetDmg, IsCombatDamage: false, IsCommanderDamage: false));
     }
 
     public static void DamageAllCreatures(
