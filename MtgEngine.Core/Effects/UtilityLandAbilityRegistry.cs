@@ -137,10 +137,33 @@ internal static class UtilityLandAbilityRegistry
                         c.AnimationEffect = new PermanentAnimationEffect(3, 4, ["Dinosaur"], [], ExpiresAtEndOfTurn: true);
                 })
         ];
+        map["Mosswort Bridge"] =
+        [
+            new ActivatedAbilityDefinition(0, "{G}, {T}: Jugar carta Hideaway gratis (poder >= 10)", ManaCost: "{G}", RequiresTap: true,
+                ExtraValidator: (s, c) => s.Battlefield.Select(s.GetCard)
+                    .Where(p => p.ControllerId == c.ControllerId && CardCharacteristicEvaluator.IsCreature(s, p))
+                    .Sum(p => Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(s, p))) >= 10
+                    ? null : "Requiere criaturas con fuerza total 10 o mayor.",
+                Resolve: (s, i, _, _) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId))
+        ];
+        map["Spinerock Knoll"] =
+        [
+            new ActivatedAbilityDefinition(0, "{R}, {T}: Jugar carta Hideaway gratis (7+ daño a oponente)", ManaCost: "{R}", RequiresTap: true,
+                ExtraValidator: (s, c) => s.Players.Any(p => p.PlayerId != c.ControllerId && p.LifeLostThisTurn >= 7)
+                    ? null : "Requiere que un oponente haya recibido 7+ daño este turno.",
+                Resolve: (s, i, _, _) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId))
+        ];
 
         RegisterFilterLand(map, "Mystic Gate", "{W/U}", ManaColor.White, ManaColor.Blue, "{W}", "{U}");
         RegisterFilterLand(map, "Graven Cairns", "{B/R}", ManaColor.Black, ManaColor.Red, "{B}", "{R}");
         RegisterFilterLand(map, "Twilight Mire", "{B/G}", ManaColor.Black, ManaColor.Green, "{B}", "{G}");
+    }
+
+    private static void UnlockHideawayCard(GameState state, int controllerId, int landId)
+    {
+        var hidden = state.Cards.Values.FirstOrDefault(c => c.CurrentZone == Zone.Exile && c.AttachedToId == landId);
+        if (hidden is not null)
+            hidden.ExilePlayPermission = new PlayFromExilePermission(controllerId, ExilePlayExpiry.EndOfCurrentTurn, state.TurnNumber, FreeCast: true, LinkedSourceId: landId);
     }
 
     private static int CountBlackPermanents(GameState state, int controllerId) =>

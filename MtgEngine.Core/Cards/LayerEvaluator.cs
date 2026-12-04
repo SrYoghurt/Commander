@@ -144,6 +144,13 @@ public static class LayerEvaluator
 
         if (card.CurrentZone == Zone.Battlefield && isCreature)
         {
+            foreach (var attId in card.Attachments)
+            {
+                if (!state.Cards.TryGetValue(attId, out var att) || att.CurrentZone != Zone.Battlefield) continue;
+                var (ap, at, _) = Effects.AuraRules.GetAuraModifiers(att);
+                power += ap;
+                toughness += at;
+            }
             foreach (var buff in context.StaticBuffs)
             {
                 if (buff.ControllerId != card.ControllerId || buff.AttackingOnly) continue;
@@ -160,8 +167,9 @@ public static class LayerEvaluator
         foreach (var attachmentId in card.Attachments)
         {
             if (!state.Cards.TryGetValue(attachmentId, out var attachment) || attachment.CurrentZone != Zone.Battlefield) continue;
-            if (!AttachmentKeywordRegistry.TryGetValue(attachment.Definition.Name, out var granted)) continue;
-            foreach (var kw in granted) yield return kw;
+            if (AttachmentKeywordRegistry.TryGetValue(attachment.Definition.Name, out var granted))
+                foreach (var kw in granted) yield return kw;
+            foreach (var kw in Effects.AuraRules.GetAuraModifiers(attachment).Keywords) yield return kw;
         }
     }
 

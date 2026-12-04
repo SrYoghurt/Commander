@@ -55,13 +55,28 @@ public sealed record TapPermanentForManaAction(
     int PermanentId,
     ManaColor ManaChoice) : PlayerAction(PlayerId);
 
+/// <summary>
+/// Opción de lanzamiento unificada para costes alternativos o adicionales (Kicker, Overload, Flashback, Spectacle, Spree).
+/// </summary>
+public enum CastOptionKind
+{
+    Normal = 0,
+    Kicker = 1,
+    Overload = 2,
+    Flashback = 3,
+    Spectacle = 4,
+    Spree = 5
+}
+
 public sealed record CastSpellAction(
     int PlayerId,
     int CardInstanceId,
     IReadOnlyList<int>? TargetIds = null,
     IReadOnlyList<int>? SelectedModes = null,
     int XValue = 0,
-    int? AdditionalCostCardId = null) : PlayerAction(PlayerId);
+    int? AdditionalCostCardId = null,
+    CastOptionKind CastOption = CastOptionKind.Normal,
+    int KickerCount = 0) : PlayerAction(PlayerId);
 
 public sealed record ActivateAbilityAction(
     int PlayerId,
@@ -79,7 +94,8 @@ public sealed record ActivateHandAbilityAction(
 
 public sealed record DeclareAttackersAction(
     int PlayerId,
-    IReadOnlyDictionary<int, int> AttackerToDefenderMap) : PlayerAction(PlayerId);
+    IReadOnlyDictionary<int, int> AttackerToDefenderMap,
+    IReadOnlyDictionary<int, int>? AttackerToPlaneswalkerMap = null) : PlayerAction(PlayerId);
 
 public sealed record DeclareBlockersAction(
     int PlayerId,

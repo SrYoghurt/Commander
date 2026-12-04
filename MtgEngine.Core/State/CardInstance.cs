@@ -50,6 +50,8 @@ public sealed class CardInstance
         UntilEndOfTurnPowerBonus = source.UntilEndOfTurnPowerBonus;
         UntilEndOfTurnToughnessBonus = source.UntilEndOfTurnToughnessBonus;
         AnimationEffect = source.AnimationEffect;
+        ExilePlayPermission = source.ExilePlayPermission;
+        KickedTimes = source.KickedTimes;
     }
 
     public int InstanceId { get; }
@@ -80,6 +82,8 @@ public sealed class CardInstance
     public int UntilEndOfTurnPowerBonus { get; set; }
     public int UntilEndOfTurnToughnessBonus { get; set; }
     public PermanentAnimationEffect? AnimationEffect { get; set; }
+    public PlayFromExilePermission? ExilePlayPermission { get; set; }
+    public int KickedTimes { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.
@@ -97,3 +101,21 @@ public sealed record PermanentAnimationEffect(
     IReadOnlyList<string> AddedKeywords,
     bool ExpiresAtEndOfTurn,
     int? ExpiresAtControllerTurnStartPlayerId = null);
+
+public enum ExilePlayExpiry
+{
+    EndOfCurrentTurn,
+    EndOfAllowedPlayerNextTurn,
+    Indefinite
+}
+
+/// <summary>
+/// Permiso declarativo para jugar o lanzar una carta desde el exilio con caducidad opcional.
+/// </summary>
+public sealed record PlayFromExilePermission(
+    int AllowedPlayerId,
+    ExilePlayExpiry Expiry,
+    int GrantedOnTurnNumber,
+    bool FreeCast = false,
+    bool SpendManaAsAnyColor = false,
+    int? LinkedSourceId = null);

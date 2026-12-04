@@ -1,3 +1,5 @@
+using MtgEngine.Core.Actions;
+
 namespace MtgEngine.Core.State;
 
 /// <summary>
@@ -19,6 +21,8 @@ public sealed record StackItem
     public IReadOnlyList<int> TargetIds { get; init; } = [];
     public IReadOnlyList<int> SelectedModes { get; init; } = [];
     public int XValue { get; init; }
+    public CastOptionKind CastOption { get; init; } = CastOptionKind.Normal;
+    public int KickerCount { get; init; }
 
     /// <summary>
     /// Valor de maná del permanente sacrificado como coste adicional del hechizo (ej. Eldritch Evolution).

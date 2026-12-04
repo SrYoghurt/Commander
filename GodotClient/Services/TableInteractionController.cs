@@ -42,10 +42,8 @@ public sealed class TableInteractionController
     {
         action = null;
         if (TryHandlePendingTargetChoice(state, card, out action)) return true;
-        if (Combat.TryAssignBlockerTarget(state, card))
-        {
-            return true;
-        }
+        if (Combat.TryAssignAttackerPlaneswalker(state, card)) return true;
+        if (Combat.TryAssignBlockerTarget(state, card)) return true;
 
         return Prompts.IsWaitingForCardTarget
             && Prompts.TryResolveCardClick(state, card, out action);

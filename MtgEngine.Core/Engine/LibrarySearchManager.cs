@@ -153,6 +153,8 @@ public sealed class LibrarySearchManager
             var card = state.GetCard(selected[i]);
             var (dest, forceTapped) = ResolveTargetZone(pending.Destination, i);
             state.MoveCardZone(card.InstanceId, dest);
+            if (dest == Zone.Exile && pending.PlayerId != pending.LibraryOwnerId)
+                card.ExilePlayPermission = new PlayFromExilePermission(pending.PlayerId, ExilePlayExpiry.Indefinite, state.TurnNumber, SpendManaAsAnyColor: true);
             events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Library, dest));
             if (dest != Zone.Battlefield) continue;
 

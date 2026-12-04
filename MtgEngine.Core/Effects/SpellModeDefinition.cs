@@ -11,4 +11,5 @@ public sealed record SpellModeDefinition(
     TargetKind TargetKind,
     string TargetPrompt,
     Action<GameState, StackItem, List<GameEvent>> Resolve,
-    Func<GameState, int, int, string?>? ExtraTargetCheck = null);
+    Func<GameState, int, int, string?>? ExtraTargetCheck = null,
+    string AdditionalManaCost = "");

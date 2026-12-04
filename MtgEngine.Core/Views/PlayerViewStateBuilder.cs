@@ -75,6 +75,10 @@ public static class PlayerViewStateBuilder
             ViewerTopLibraryCard = viewer.Library.Count > 0 && StaticPermissionRules.CanLookAtTopOfLibrary(state, viewerPlayerId)
                 ? BuildCardView(state, state.GetCard(viewer.Library[^1]), layerCtx)
                 : null,
+            ViewerPlayableExile = state.Cards.Values
+                .Where(c => StaticPermissionRules.CanPlayFromExile(c, viewerPlayerId))
+                .Select(c => BuildCardView(state, c, layerCtx))
+                .ToArray(),
             UndoCount = undoCount
         };
     }
@@ -116,9 +120,12 @@ public static class PlayerViewStateBuilder
         var owner = state.GetPlayer(card.OwnerId);
         var manaCostText = card.IsTransformed && card.Definition.BackFace is { } bfCost ? bfCost.ManaCost : card.Definition.ManaCost;
         var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
-        var canCastZone = card.CurrentZone == Zone.Hand || (card.CurrentZone == Zone.Command && card.IsCommander);
+        var canCastZone = card.CurrentZone == Zone.Hand
+            || (card.CurrentZone == Zone.Command && card.IsCommander)
+            || (card.CurrentZone == Zone.Exile && card.ExilePlayPermission is not null);
+        var payer = card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { } ep ? state.GetPlayer(ep.AllowedPlayerId) : owner;
         var autoTapPlan = canCastZone && !CardFaceHelper.IsLand(card)
-            ? AutoTapSolver.SolveForSpell(state, owner, card, card.CurrentZone)
+            ? AutoTapSolver.SolveForSpell(state, payer, card, card.CurrentZone)
             : AutoTapPlan.CannotAfford;
         var chars = LayerEvaluator.Evaluate(state, card, layerCtx);
 
@@ -146,7 +153,8 @@ public static class PlayerViewStateBuilder
             AvailableTapManaColors = ManaProductionRules.GetAvailableTapColors(state, card),
             AvailableAbilities = BuildBattlefieldAbilities(state, controller, card),
             AvailableHandAbilities = BuildHandAbilities(state, owner, card),
-            RequiredTargetKind = spellDef?.TargetKind ?? TargetKind.None,
+            RequiredTargetKind = spellDef?.TargetKind
+                ?? (AuraRules.IsAura(card.Definition) ? AuraRules.GetEnchantTargetKind(card.Definition) : TargetKind.None),
             RequiredAdditionalCost = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None,
             XCount = ManaCostParser.Parse(manaCostText).XCount,
             MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, owner, card, card.CurrentZone) : 0,

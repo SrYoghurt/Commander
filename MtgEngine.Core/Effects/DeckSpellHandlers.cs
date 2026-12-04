@@ -228,4 +228,16 @@ public static class DeckSpellHandlers
 
         InteractionEffectHandlers.DamageAllCreatures(state, item.SourceInstanceId, 6, events);
     }
+
+    public static void CyclonicRiftEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.CastOption != Actions.CastOptionKind.Overload) { BounceTarget(state, item, 0, events); return; }
+        foreach (var id in state.Battlefield.ToArray())
+        {
+            var c = state.GetCard(id);
+            if (c.ControllerId == item.ControllerId || CardFaceHelper.IsLand(c)) continue;
+            state.MoveCardZone(id, Zone.Hand);
+            events.Add(new ZoneChangedEvent(id, Zone.Battlefield, Zone.Hand));
+        }
+    }
 }

@@ -55,15 +55,18 @@ internal static class TutorSpellRegistry
 
         map["Insatiable Avarice"] = new(
             TargetKind.None, string.Empty, (_, _, _) => { },
+            AllowMultipleModes: true,
             Modes:
             [
-                new("Tutor: Buscar 1 carta al tope de tu biblioteca", TargetKind.None, string.Empty,
+                new("+ {2}: Buscar 1 carta al tope de tu biblioteca", TargetKind.None, string.Empty,
                     (s, i, e) => LibrarySearchManager.QueueSearch(
                         s, i.ControllerId, "Insatiable Avarice",
                         "Elige 1 carta de tu mazo (baraja y va al tope)",
-                        LibrarySearchFilterKind.AnyCard, LibrarySearchDestination.TopOfLibrary, 1, e)),
-                new("Jugador objetivo roba 3 cartas y pierde 3 vidas", TargetKind.Player, "Elige jugador objetivo",
-                    (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.TargetIds[0], 3, 3, e))
+                        LibrarySearchFilterKind.AnyCard, LibrarySearchDestination.TopOfLibrary, 1, e),
+                    AdditionalManaCost: "{2}"),
+                new("+ {B}{B}: Jugador objetivo roba 3 cartas y pierde 3 vidas", TargetKind.Player, "Elige jugador objetivo",
+                    (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.TargetIds[0], 3, 3, e),
+                    AdditionalManaCost: "{B}{B}")
             ]);
 
         map["Scheming Symmetry"] = new(

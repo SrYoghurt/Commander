@@ -27,20 +27,17 @@ public static class ActivatedAbilityRegistry
     public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (Registry.TryGetValue(definition.Name, out var list))
-        {
-            return list;
-        }
+        IReadOnlyList<ActivatedAbilityDefinition> baseList = Registry.TryGetValue(definition.Name, out var list)
+            ? list
+            : CompiledScriptRegistry.GetActivatedAbilities(definition.Name) is { Count: > 0 } scripted
+                ? scripted
+                : PlaneswalkerAndEquipHandlers.TryGetEquipAbility(definition, out var equip)
+                    ? [equip]
+                    : [];
 
-        var scripted = CompiledScriptRegistry.GetActivatedAbilities(definition.Name);
-        if (scripted.Count > 0)
-        {
-            return scripted;
-        }
-
-        return PlaneswalkerAndEquipHandlers.TryGetEquipAbility(definition, out var equip)
-            ? [equip]
-            : [];
+        if (VehicleCrewRules.TryGetCrewAbility(definition, baseList.Count, out var crew))
+            return [.. baseList, crew];
+        return baseList;
     }
 
     public static ActivatedAbilityDefinition? GetAbility(CardInstance card, int abilityIndex) =>

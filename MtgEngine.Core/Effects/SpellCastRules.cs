@@ -109,8 +109,12 @@ public static class SpellCastRules
     {
         if (spellDef?.Modes is not { Count: > 0 } modes)
             return selectedModes is { Count: > 0 } ? $"{cardName} no es un hechizo modal." : null;
-        if (selectedModes is null || selectedModes.Count != 1 || selectedModes[0] < 0 || selectedModes[0] >= modes.Count)
-            return $"{cardName} requiere elegir un modo válido.";
+        if (selectedModes is null || selectedModes.Count == 0)
+            return $"{cardName} requiere elegir al menos un modo válido.";
+        if (!spellDef.AllowMultipleModes && selectedModes.Count != 1)
+            return $"{cardName} requiere elegir exactamente 1 modo.";
+        if (selectedModes.Distinct().Count() != selectedModes.Count || selectedModes.Any(m => m < 0 || m >= modes.Count))
+            return $"{cardName} tiene modos duplicados o fuera de rango.";
         return null;
     }
 

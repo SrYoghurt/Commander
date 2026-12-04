@@ -1,3 +1,4 @@
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
@@ -33,25 +34,33 @@ public static class SpellEffectRegistry
             return false;
         }
 
-        if (def.Modes is { Count: > 0 } modes)
-        {
-            if (item.SelectedModes.Count == 0 || item.SelectedModes[0] < 0 || item.SelectedModes[0] >= modes.Count) return true;
-            var mode = modes[item.SelectedModes[0]];
-            if (mode.TargetKind != TargetKind.None &&
-                (item.TargetIds.Count == 0 || !SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, mode.TargetKind, item.TargetIds[0])))
-                return true;
-            mode.Resolve(state, item, events);
-            return true;
-        }
+        if (def.Modes is { Count: > 0 } modes) { ResolveModalSpell(state, item, modes, events); return true; }
 
-        if (def.TargetKind != TargetKind.None &&
-            (item.TargetIds.Count == 0 || !SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, def.TargetKind, item.TargetIds[0])))
+        if (item.CastOption != CastOptionKind.Overload && def.TargetSlots is null)
         {
-            return true;
+            var effKind = item.CastOption == CastOptionKind.Kicker && def.KickedTargetKind is TargetKind kk ? kk : def.TargetKind;
+            if (effKind != TargetKind.None &&
+                (item.TargetIds.Count == 0 || !SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, effKind, item.TargetIds[0])))
+                return true;
         }
 
         def.Resolve(state, item, events);
         return true;
+    }
+
+    private static void ResolveModalSpell(GameState state, StackItem item, IReadOnlyList<SpellModeDefinition> modes, List<GameEvent> events)
+    {
+        var cursor = 0;
+        foreach (var modeIdx in item.SelectedModes)
+        {
+            if (modeIdx < 0 || modeIdx >= modes.Count) continue;
+            var mode = modes[modeIdx];
+            if (mode.TargetKind == TargetKind.None) { mode.Resolve(state, item, events); continue; }
+            if (cursor >= item.TargetIds.Count) continue;
+            var tid = item.TargetIds[cursor++];
+            if (SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, mode.TargetKind, tid))
+                mode.Resolve(state, item with { TargetIds = [tid] }, events);
+        }
     }
 
     private static Dictionary<string, SpellEffectDefinition> BuildRegistry()
@@ -185,14 +194,14 @@ public static class SpellEffectRegistry
         map["Disenchant"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
         map["Nature's Claim"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e, targetControllerLifeGain: 4));
         map["Wear Down"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
-        map["Tear Asunder"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.ExileTarget(s, i, false, false, e));
+        map["Tear Asunder"] = new(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento (o no-tierra si fue Kicked)", (s, i, e) => InteractionEffectHandlers.ExileTarget(s, i, false, false, e), KickedTargetKind: TargetKind.NonlandPermanent);
         map["Chaos Warp"] = Target(TargetKind.Permanent, "Elige permanente objetivo", InteractionEffectHandlers.ChaosWarpTarget);
         map["Counterspell"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e));
         map["Dovin's Veto"] = Target(TargetKind.SpellOnStack, "Elige hechizo no-criatura en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e), (s, _, t) => SpellCastRules.RequireNoncreatureSpellOnStack(s, t));
         map["An Offer You Can't Refuse"] = Target(TargetKind.SpellOnStack, "Elige hechizo no-criatura en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 2, e), (s, _, t) => SpellCastRules.RequireNoncreatureSpellOnStack(s, t));
         map["Tibalt's Trickery"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e));
         map["Snap"] = Target(TargetKind.Creature, "Elige criatura objetivo", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 2, e, "Snap"));
-        map["Cyclonic Rift"] = Target(TargetKind.NonlandPermanent, "Elige permanente no tierra que no controlas", (s, i, e) => DeckSpellHandlers.BounceTarget(s, i, 0, e), SpellCastRules.RequireOpponentControl);
+        map["Cyclonic Rift"] = Target(TargetKind.NonlandPermanent, "Elige permanente no tierra que no controlas", (s, i, e) => DeckSpellHandlers.CyclonicRiftEffect(s, i, e), SpellCastRules.RequireOpponentControl);
         map["Condemn"] = Target(TargetKind.Creature, "Elige criatura atacante", DeckSpellHandlers.CondemnTarget, (s, _, t) => SpellCastRules.RequireAttackingCreature(s, t));
         map["Cornered by Black Mages"] = Target(TargetKind.Player, "Elige oponente objetivo", (s, i, e) =>
         {

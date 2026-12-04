@@ -27,7 +27,9 @@ public static class TableTargetFilter
         if (card.CurrentZone != Zone.Battlefield) return false;
         return kind switch
         {
-            TargetKind.Creature or TargetKind.CreatureOrPlayer => HasType(card, "Creature"),
+            TargetKind.Creature => HasType(card, "Creature"),
+            TargetKind.CreatureOrPlayer or TargetKind.CreatureOrPlaneswalker => HasType(card, "Creature") || HasType(card, "Planeswalker"),
+            TargetKind.Planeswalker => HasType(card, "Planeswalker"),
             TargetKind.ControlledCreature => card.ControllerId == viewerPlayerId && HasType(card, "Creature"),
             TargetKind.Land => HasType(card, "Land"),
             TargetKind.ControlledLand => card.ControllerId == viewerPlayerId && HasType(card, "Land"),
@@ -43,13 +45,14 @@ public static class TableTargetFilter
 
     public static bool IsSpellCastSource(int viewerPlayerId, CardView card) =>
         (card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && !HasType(card, "Land"))
-        || (card.CurrentZone == Zone.Command && card.OwnerId == viewerPlayerId && card.IsCommander);
+        || (card.CurrentZone == Zone.Command && card.OwnerId == viewerPlayerId && card.IsCommander)
+        || (card.CurrentZone == Zone.Exile && !HasType(card, "Land"));
 
     public static string BuildTargetPromptText(string name, TargetKind kind) => kind switch
     {
         TargetKind.SpellOnStack => $"Elige hechizo en la pila para {name}:",
         TargetKind.Player => $"Elige jugador objetivo para {name}:",
-        TargetKind.CreatureOrPlayer => $"Clic en criatura o elige jugador para {name}:",
+        TargetKind.CreatureOrPlayer => $"Clic en criatura/planeswalker o elige jugador para {name}:",
         TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard => $"Elige carta del cementerio para {name}:",
         _ => $"Haz clic en el objetivo en mesa para {name}:"
     };

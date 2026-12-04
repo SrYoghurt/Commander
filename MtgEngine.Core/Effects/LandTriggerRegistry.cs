@@ -116,6 +116,8 @@ internal static class LandTriggerRegistry
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
                 (s, i, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: false, ["Forest"], e, "Wood Elves"))
         ];
+        map["Mosswort Bridge"] = [HideawayTrigger("mosswort_hideaway", "Mosswort Bridge")];
+        map["Spinerock Knoll"] = [HideawayTrigger("spinerock_hideaway", "Spinerock Knoll")];
     }
 
     private static TriggerDefinition EtbSearch(
@@ -197,6 +199,22 @@ internal static class LandTriggerRegistry
     /// Tierra de rebote: al entrar, el controlador elige una tierra que controle (la propia incluida) y la devuelve a su mano.
     /// Si la propia tierra es la única, se devuelve sin prompt.
     /// </summary>
+    private static TriggerDefinition HideawayTrigger(string key, string cardName) =>
+        new(key, TriggerKind.EntersBattlefield, "Hideaway 4: Exiliar 1 de las 4 superiores",
+            (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+            (s, i, e) =>
+            {
+                var lib = s.GetPlayer(i.ControllerId).Library;
+                var take = Math.Min(4, lib.Count);
+                if (take == 0) return;
+                var topIds = Enumerable.Range(1, take).Select(off => lib[^off]).ToArray();
+                CardChoiceManager.Queue(
+                    s, i.ControllerId, cardName, "Hideaway 4: elige 1 carta para exiliar (el resto va al fondo)",
+                    Zone.Library, CardChoiceScope.Own, new CardChoiceFilter(IncludeCardIds: topIds, OnlyIncludedIds: true),
+                    CardChoiceOperation.Exile, 1, 1, e,
+                    CardChoiceContinuations.HideawayLinkAndBottomRestFor(i.ControllerId, i.SourceInstanceId, topIds));
+            });
+
     private static TriggerDefinition BounceLandTrigger(string key, string cardName) =>
         new(key, TriggerKind.EntersBattlefield, "ETB: Devolver tierra a mano",
             (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,

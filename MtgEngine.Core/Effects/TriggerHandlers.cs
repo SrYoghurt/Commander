@@ -89,10 +89,11 @@ public static class TriggerHandlers
     /// </summary>
     public static void ResolveZethiEtb(GameState state, StackItem item, List<GameEvent> events)
     {
+        var maxKick = state.Cards.TryGetValue(item.SourceInstanceId, out var z) && z.KickedTimes > 0 ? z.KickedTimes : 2;
         CardChoiceManager.Queue(
-            state, item.ControllerId, "Zethi, Arcane Blademaster", "Elige hasta 2 instantáneos de tu cementerio para exiliarlos",
+            state, item.ControllerId, "Zethi, Arcane Blademaster", $"Elige hasta {maxKick} instantáneos de tu cementerio para exiliarlos",
             Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Instant"]),
-            CardChoiceOperation.Exile, 0, 2, events,
+            CardChoiceOperation.Exile, 0, maxKick, events,
             CardChoiceContinuations.MarkKickCountersFor(item.ControllerId));
     }
 
