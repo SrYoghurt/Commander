@@ -219,7 +219,7 @@ public static class SpellEffectRegistry
         map["Supreme Verdict"] = NoTarget((s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, (CardInstance c) => CardCharacteristicEvaluator.IsCreature(s, c), e));
         map["Time Wipe"] = NoTarget(DeckSpellHandlers.TimeWipeEffect);
         map["Culling Ritual"] = NoTarget(DeckSpellHandlers.CullingRitualEffect);
-        map["Planetary Annihilation"] = NoTarget((s, i, e) => InteractionEffectHandlers.DamageAllCreatures(s, i.SourceInstanceId, 6, e));
+        map["Planetary Annihilation"] = NoTarget(DeckSpellHandlers.PlanetaryAnnihilationEffect);
     }
 
     private static SpellEffectDefinition NoTarget(

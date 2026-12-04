@@ -221,6 +221,7 @@ public sealed class TurnMachine
             player.CastBlueOrBlackSpellThisTurn = false;
             player.SpellsCannotBeCounteredThisTurn = false;
             player.CantGainLifeThisTurn = false;
+            player.CardsDrawnThisTurn = 0;
         }
     }
 

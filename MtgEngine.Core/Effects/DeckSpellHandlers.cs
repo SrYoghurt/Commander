@@ -142,7 +142,7 @@ public static class DeckSpellHandlers
         if (item.TargetIds.Count > 0 && state.Cards.TryGetValue(item.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
         {
             foreach (var kw in keywords) target.UntilEndOfTurnKeywords.Add(kw);
-            if (addPlusOneCounter) target.Counters[CounterType.PlusOnePlusOne] = target.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1;
+            if (addPlusOneCounter) PermanentLifecycleHelper.AddCounters(target, item.ControllerId, CounterType.PlusOnePlusOne, 1, events);
         }
         if (drawCard) ResourceEffectHandlers.DrawCards(state, item.ControllerId, 1, 0, events);
     }
@@ -208,5 +208,24 @@ public static class DeckSpellHandlers
             Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"], OnlyTapped: true),
             CardChoiceOperation.SelectOnly, 0, maxCount, events,
             CardChoiceContinuations.UntapChosenFor(controllerId));
+    }
+
+    public static void PlanetaryAnnihilationEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        foreach (var player in state.Players.Where(p => !p.HasLost))
+        {
+            var landIds = state.Battlefield
+                .Where(id => state.GetCard(id).ControllerId == player.PlayerId && CardFaceHelper.IsLand(state.GetCard(id)))
+                .ToArray();
+            if (landIds.Length <= 6) continue;
+            CardChoiceManager.Queue(
+                state, player.PlayerId, "Planetary Annihilation",
+                "Elige 6 tierras que controles para conservar (sacrificarás el resto)",
+                Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+                CardChoiceOperation.SelectOnly, 6, 6, events,
+                CardChoiceContinuations.SacrificeUnchosenLandsFor(player.PlayerId, landIds));
+        }
+
+        InteractionEffectHandlers.DamageAllCreatures(state, item.SourceInstanceId, 6, events);
     }
 }

@@ -53,13 +53,21 @@ internal static class PendingChoiceViewBuilder
             .Where(id => state.Players.Any(p => p.PlayerId == id && !p.HasLost))
             .ToArray();
         var cards = pending.EligibleCardIds
-            .Where(id => state.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Battlefield)
+            .Where(id => IsEligibleNonPlayerTargetVisible(state, pending.TargetKind, id))
             .ToArray();
 
         return new PendingTargetChoiceView(
             pending.ChoiceId, pending.SourceName, pending.PromptText,
             pending.TargetKind, pending.IsOptional, players, cards);
     }
+
+    private static bool IsEligibleNonPlayerTargetVisible(GameState state, Effects.TargetKind kind, int id) => kind switch
+    {
+        Effects.TargetKind.SpellOnStack => state.Stack.Any(s => s.StackItemId == id),
+        Effects.TargetKind.LandInOwnGraveyard or Effects.TargetKind.CreatureInGraveyard or Effects.TargetKind.CardInGraveyard =>
+            state.Cards.TryGetValue(id, out var gy) && gy.CurrentZone == Zone.Graveyard,
+        _ => state.Cards.TryGetValue(id, out var bf) && bf.CurrentZone == Zone.Battlefield
+    };
 
     private static string GetZoneLabel(Zone zone) => zone switch
     {

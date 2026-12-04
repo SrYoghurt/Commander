@@ -40,6 +40,7 @@ public static class CardChoiceContinuations
     public const string AnimateLandsPermanently = "animate_lands_permanently";
     public const string LegendRuleKeepChosen = "legend_rule_keep_chosen";
     public const string FinishCleanupAndStartNextTurn = "finish_cleanup_next_turn";
+    public const string SacrificeUnchosenLands = "sacrifice_unchosen_lands";
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
@@ -94,7 +95,8 @@ public static class CardChoiceContinuations
             ResourceEffectHandlers.DrawCards(ctx.State, ctx.ControllerId, ctx.Args[0], 0, ctx.Events),
         [AnimateLandsPermanently] = ctx => AnimatePermanently(ctx.State, ctx.ChosenCardIds, ctx.Args[0], ctx.Args[1], ctx.Events),
         [LegendRuleKeepChosen] = ctx => ApplyLegendRuleKeepChosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
-        [FinishCleanupAndStartNextTurn] = ctx => TurnMachine.FinishCleanupTransition(ctx.State, ctx.Events)
+        [FinishCleanupAndStartNextTurn] = ctx => TurnMachine.FinishCleanupTransition(ctx.State, ctx.Events),
+        [SacrificeUnchosenLands] = ctx => ApplySacrificeUnchosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events)
     };
 
     public static IReadOnlyCollection<string> Keys => Handlers.Keys;
@@ -115,6 +117,14 @@ public static class CardChoiceContinuations
     public static CardChoiceContinuation AnimateLandsPermanentlyFor(int controllerId, int power, int toughness) => new(AnimateLandsPermanently, controllerId, [power, toughness]);
     public static CardChoiceContinuation LegendRuleKeepChosenFor(int controllerId, IReadOnlyList<int> duplicateIds) => new(LegendRuleKeepChosen, controllerId, duplicateIds);
     public static CardChoiceContinuation FinishCleanupAndStartNextTurnFor(int controllerId) => new(FinishCleanupAndStartNextTurn, controllerId, []);
+    public static CardChoiceContinuation SacrificeUnchosenLandsFor(int controllerId, IReadOnlyList<int> allLandIds) => new(SacrificeUnchosenLands, controllerId, allLandIds);
+
+    private static void ApplySacrificeUnchosen(GameState state, IReadOnlyList<int> allIds, IReadOnlyList<int> chosenIds, List<GameEvent> events)
+    {
+        var kept = new HashSet<int>(chosenIds);
+        foreach (var id in allIds)
+            if (!kept.Contains(id)) PermanentLifecycleHelper.SacrificePermanent(state, id, events);
+    }
 
     private static void ApplyLegendRuleKeepChosen(GameState state, IReadOnlyList<int> groupIds, IReadOnlyList<int> chosenIds, List<GameEvent> events)
     {

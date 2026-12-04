@@ -21,5 +21,9 @@ public enum TriggerKind
     BeginningOfCombat = 13,
     DamageDealt = 14,
     LandTappedForMana = 15,
-    Targeted = 16
+    Targeted = 16,
+    SpellCountered = 17,
+    CountersAdded = 18,
+    CardLeftGraveyard = 19,
+    CreatureToGraveyard = 20
 }

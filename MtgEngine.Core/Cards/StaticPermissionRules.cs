@@ -1,3 +1,4 @@
+using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Cards;
@@ -163,6 +164,32 @@ public static class StaticPermissionRules
         }
 
         return false;
+    }
+
+    public static bool HasDelirium(GameState state, int playerId)
+    {
+        var types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in state.GetPlayer(playerId).Graveyard)
+        {
+            foreach (var t in state.GetCard(id).Definition.Types) types.Add(t);
+            if (types.Count >= 4) return true;
+        }
+        return false;
+    }
+
+    public static int CountDevotion(GameState state, int controllerId, ManaColor color)
+    {
+        var total = 0;
+        foreach (var id in state.Battlefield)
+        {
+            var perm = state.GetCard(id);
+            if (perm.ControllerId != controllerId || string.IsNullOrWhiteSpace(perm.Definition.ManaCost)) continue;
+            var cost = ManaCostParser.Parse(perm.Definition.ManaCost);
+            total += cost.GetRequiredFixed(color)
+                + cost.HybridRequirements.Count(h => h.Options.Contains(color))
+                + cost.PhyrexianRequirements.Count(p => p == color);
+        }
+        return total;
     }
 
     private static bool IsTopOfLibrary(PlayerState player, int cardInstanceId) =>

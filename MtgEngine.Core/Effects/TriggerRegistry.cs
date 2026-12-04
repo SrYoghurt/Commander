@@ -55,6 +55,7 @@ public static class TriggerRegistry
         CombatDamageTriggerRegistry.Register(map);
         DfcTriggerRegistry.Register(map);
         LandfallAndUpkeepTriggerRegistry.Register(map);
+        DeckSpecificTriggerRegistry.Register(map);
         return map;
     }
 

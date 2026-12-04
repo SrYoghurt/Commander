@@ -25,7 +25,9 @@ public sealed class StackResolver
         var card = state.GetCard(action.CardInstanceId);
         var sourceZone = card.CurrentZone;
 
+        var manaBefore = player.ManaPool.Total;
         PaySpellCost(state, player, card, sourceZone, action.XValue, events);
+        var noManaSpent = player.ManaPool.Total == manaBefore;
         var (nonlandDiscard, sacMv) = PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         player.SpellsCastThisTurn++;
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) player.InstantSorceryCastThisTurn++;
@@ -50,7 +52,7 @@ public sealed class StackResolver
         };
 
         state.Stack.Add(stackItem);
-        events.Add(new SpellPutOnStackEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, targets));
+        events.Add(new SpellPutOnStackEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, targets, sourceZone, noManaSpent));
         _priority.GrantPriorityToPlayer(state, player.PlayerId, events);
     }
 
@@ -131,11 +133,7 @@ public sealed class StackResolver
 
     public void ResolveTopOfStack(GameState state, List<GameEvent> events)
     {
-        if (state.Stack.Count == 0)
-        {
-            return;
-        }
-
+        if (state.Stack.Count == 0) return;
         var topItem = state.Stack[^1];
         state.Stack.RemoveAt(state.Stack.Count - 1);
 
@@ -200,6 +198,7 @@ public sealed class StackResolver
             card.HasActivatedLoyaltyAbilityThisTurn = true;
             var current = card.Counters.GetValueOrDefault(CounterType.Loyalty, 0);
             card.Counters[CounterType.Loyalty] = Math.Max(0, current + ability.LoyaltyDelta);
+            if (ability.LoyaltyDelta > 0) events.Add(new CountersAddedEvent(card.InstanceId, player.PlayerId, CounterType.Loyalty, ability.LoyaltyDelta));
         }
 
         if (ability.SacrificeSelf) PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
@@ -224,6 +223,12 @@ public sealed class StackResolver
     private static void ResolveSpellCard(GameState state, StackItem topItem, List<GameEvent> events)
     {
         var card = state.GetCard(topItem.SourceInstanceId);
+        if (topItem.IsCopy)
+        {
+            SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);
+            return;
+        }
+
         var entersBattlefield = !CardTypeHelper.IsInstantOrSorcery(card.Definition);
         var exilesSelf = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.ExileOnResolve == true;
         var destination = entersBattlefield ? Zone.Battlefield : (exilesSelf ? Zone.Exile : Zone.Graveyard);
@@ -238,11 +243,7 @@ public sealed class StackResolver
         }
 
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Stack, destination));
-        if (entersBattlefield)
-        {
-            events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
-        }
-
+        if (entersBattlefield) events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
         SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);
     }
 }

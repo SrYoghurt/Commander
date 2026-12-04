@@ -2,37 +2,63 @@ using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
+using MtgEngine.Core.Scripting;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Engine;
 
 /// <summary>
-/// Gestiona elecciones pendientes de objetivo (jugador o criatura) para disparadores como Bojuka Bog,
-/// Valakut, Omnath o Mayhem Devil. Si hay un único objetivo obligatorio se aplica sin prompt.
+/// Gestiona elecciones pendientes de objetivo para disparadores, scripts Forge y copias de hechizos (Zethi).
+/// Si hay un único objetivo obligatorio se aplica sin prompt.
 /// </summary>
 public static class TargetChoiceManager
 {
     public static void Queue(
         GameState state, int chooserId, int sourceInstanceId, string sourceName, string promptText,
-        TargetKind targetKind, TargetChoiceEffectKind effectKind, int amount, bool isOptional, List<GameEvent> events)
+        TargetKind targetKind, TargetChoiceEffectKind effectKind, int amount, bool isOptional, List<GameEvent> events,
+        Func<int, bool>? playerFilter = null, Func<int, bool>? cardFilter = null)
     {
-        var eligiblePlayers = GetEligiblePlayerIds(state, targetKind);
-        var eligibleCards = GetEligibleCardIds(state, chooserId, targetKind);
-        var totalEligible = eligiblePlayers.Length + eligibleCards.Length;
-        if (totalEligible == 0) return;
+        QueueInternal(state, chooserId, sourceInstanceId, sourceName, promptText, targetKind, effectKind, amount, isOptional, null, null, events, playerFilter, cardFilter);
+    }
 
-        var choice = new PendingTargetChoice(
-            state.AllocateChoiceId(), chooserId, sourceInstanceId, sourceName, promptText,
-            targetKind, effectKind, amount, isOptional, eligiblePlayers, eligibleCards);
+    public static void QueueScriptStep(
+        GameState state, StackItem item, string sourceName, ScriptStep step, List<GameEvent> events)
+    {
+        var prompt = string.IsNullOrWhiteSpace(step.TargetPrompt) ? "Elige un objetivo" : step.TargetPrompt;
+        QueueInternal(state, item.ControllerId, item.SourceInstanceId, sourceName, prompt,
+            step.TargetKind, TargetChoiceEffectKind.ExecuteScriptStep, 0, isOptional: false, item, step, events);
+    }
 
-        if (!isOptional && totalEligible == 1)
+    public static void QueueSpellCopy(
+        GameState state, int chooserId, CardInstance exiledSpell, string sourceName, TargetKind targetKind, List<GameEvent> events)
+    {
+        var prompt = $"Elige objetivo para lanzar copia de {exiledSpell.Definition.Name}";
+        QueueInternal(state, chooserId, exiledSpell.InstanceId, $"{sourceName} → {exiledSpell.Definition.Name}", prompt,
+            targetKind, TargetChoiceEffectKind.CastSpellCopy, 0, isOptional: true, null, null, events);
+    }
+
+    public static void CastSpellCopyOnStack(
+        GameState state, int controllerId, int sourceCardId, IReadOnlyList<int> targetIds, string sourceLabel, List<GameEvent> events)
+    {
+        if (!state.Cards.TryGetValue(sourceCardId, out var card)) return;
+        var player = state.GetPlayer(controllerId);
+        player.SpellsCastThisTurn++;
+        if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) player.InstantSorceryCastThisTurn++;
+        if (CardTypeHelper.HasColor(card.Definition, "U") || CardTypeHelper.HasColor(card.Definition, "B"))
+            player.CastBlueOrBlackSpellThisTurn = true;
+
+        var copyItem = new StackItem
         {
-            var isPlayer = eligiblePlayers.Length == 1;
-            Apply(state, choice, isPlayer ? eligiblePlayers[0] : eligibleCards[0], isPlayer, events);
-            return;
-        }
-
-        state.PendingTargetChoices.Add(choice);
+            StackItemId = state.AllocateStackItemId(),
+            SourceInstanceId = card.InstanceId,
+            ControllerId = controllerId,
+            IsSpell = true,
+            IsCopy = true,
+            DisplayLabel = $"{card.Definition.Name} (Copia {sourceLabel})",
+            TargetIds = targetIds
+        };
+        state.Stack.Add(copyItem);
+        events.Add(new SpellPutOnStackEvent(copyItem.StackItemId, card.InstanceId, controllerId, targetIds, Zone.Exile, NoManaSpent: true));
     }
 
     public static string? Validate(GameState state, ResolveTargetChoiceAction action)
@@ -51,10 +77,11 @@ public static class TargetChoiceManager
                 : "El jugador objetivo no es válido para esta elección.";
         }
 
-        var onBoard = state.Cards.TryGetValue(targetId, out var card) && card.CurrentZone == Zone.Battlefield;
-        return pending.EligibleCardIds.Contains(targetId) && onBoard
+        var nonPlayerKind = pending.TargetKind == TargetKind.CreatureOrPlayer ? TargetKind.Creature : pending.TargetKind;
+        return pending.EligibleCardIds.Contains(targetId)
+            && SpellTargetValidator.IsTargetStillLegal(state, pending.PlayerId, nonPlayerKind, targetId)
             ? null
-            : "La criatura objetivo no es válida o ya no está en el campo de batalla.";
+            : "El objetivo seleccionado no es válido o ya no es legal.";
     }
 
     public static void Execute(GameState state, ResolveTargetChoiceAction action, List<GameEvent> events)
@@ -64,9 +91,35 @@ public static class TargetChoiceManager
         state.PendingTargetChoices.Remove(pending);
 
         if (action.TargetId is int targetId)
-        {
             Apply(state, pending, targetId, action.TargetIsPlayer, events);
+    }
+
+    private static void QueueInternal(
+        GameState state, int chooserId, int sourceInstanceId, string sourceName, string promptText,
+        TargetKind targetKind, TargetChoiceEffectKind effectKind, int amount, bool isOptional,
+        StackItem? pendingStackItem, ScriptStep? pendingScriptStep, List<GameEvent> events,
+        Func<int, bool>? playerFilter = null, Func<int, bool>? cardFilter = null)
+    {
+        var eligiblePlayers = GetEligiblePlayerIds(state, targetKind);
+        if (playerFilter is not null) eligiblePlayers = eligiblePlayers.Where(playerFilter).ToArray();
+        var eligibleCards = GetEligibleCardIds(state, chooserId, targetKind);
+        if (cardFilter is not null) eligibleCards = eligibleCards.Where(cardFilter).ToArray();
+        var totalEligible = eligiblePlayers.Length + eligibleCards.Length;
+        if (totalEligible == 0) return;
+
+        var choice = new PendingTargetChoice(
+            state.AllocateChoiceId(), chooserId, sourceInstanceId, sourceName, promptText,
+            targetKind, effectKind, amount, isOptional, eligiblePlayers, eligibleCards,
+            pendingStackItem, pendingScriptStep);
+
+        if (!isOptional && totalEligible == 1)
+        {
+            var isPlayer = eligiblePlayers.Length == 1;
+            Apply(state, choice, isPlayer ? eligiblePlayers[0] : eligibleCards[0], isPlayer, events);
+            return;
         }
+
+        state.PendingTargetChoices.Add(choice);
     }
 
     private static PendingTargetChoice? Find(GameState state, int choiceId, int playerId) =>
@@ -79,27 +132,39 @@ public static class TargetChoiceManager
 
     private static int[] GetEligibleCardIds(GameState state, int chooserId, TargetKind kind)
     {
-        if (kind is not (TargetKind.Creature or TargetKind.CreatureOrPlayer)) return [];
-        return state.Battlefield
-            .Where(id => IsTargetableCreature(state, state.GetCard(id), chooserId))
-            .ToArray();
-    }
+        if (kind is TargetKind.None or TargetKind.Player) return [];
+        if (kind == TargetKind.SpellOnStack) return state.Stack.Where(s => s.IsSpell).Select(s => s.StackItemId).ToArray();
+        if (kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard)
+            return state.Players.SelectMany(p => p.Graveyard).Where(id => SpellTargetValidator.IsTargetStillLegal(state, chooserId, kind, id)).ToArray();
 
-    private static bool IsTargetableCreature(GameState state, CardInstance card, int chooserId) =>
-        CardCharacteristicEvaluator.IsCreature(state, card)
-        && CardCharacteristicEvaluator.CanBeTargetedBy(state, card, chooserId);
+        var boardKind = kind == TargetKind.CreatureOrPlayer ? TargetKind.Creature : kind;
+        return state.Battlefield.Where(id => SpellTargetValidator.IsTargetStillLegal(state, chooserId, boardKind, id)).ToArray();
+    }
 
     private static void Apply(GameState state, PendingTargetChoice choice, int targetId, bool isPlayer, List<GameEvent> events)
     {
-        if (choice.EffectKind == TargetChoiceEffectKind.ExilePlayerGraveyard && isPlayer)
+        switch (choice.EffectKind)
         {
-            ExilePlayerGraveyard(state, targetId, events);
-            return;
-        }
-
-        if (choice.EffectKind == TargetChoiceEffectKind.DealDamage)
-        {
-            DealDamage(state, choice.SourceInstanceId, targetId, isPlayer, choice.Amount, events);
+            case TargetChoiceEffectKind.ExilePlayerGraveyard when isPlayer:
+                ExilePlayerGraveyard(state, targetId, events);
+                break;
+            case TargetChoiceEffectKind.DealDamage:
+                DealDamage(state, choice.SourceInstanceId, targetId, isPlayer, choice.Amount, events);
+                break;
+            case TargetChoiceEffectKind.DrainLife when isPlayer:
+                if (choice.Amount > 0 && !state.GetPlayer(targetId).HasLost)
+                {
+                    ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetId), -choice.Amount, events);
+                    ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(choice.PlayerId), choice.Amount, events);
+                }
+                break;
+            case TargetChoiceEffectKind.ExecuteScriptStep when choice.PendingStackItem is not null && choice.PendingScriptStep is not null:
+                ScriptStepExecutor.ExecuteStepWithResolvedTarget(
+                    state, choice.PendingStackItem with { TargetIds = [targetId] }, choice.SourceName, choice.PendingScriptStep, events);
+                break;
+            case TargetChoiceEffectKind.CastSpellCopy:
+                CastSpellCopyOnStack(state, choice.PlayerId, choice.SourceInstanceId, [targetId], choice.SourceName, events);
+                break;
         }
     }
 

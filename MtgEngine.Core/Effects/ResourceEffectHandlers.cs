@@ -14,11 +14,7 @@ public static class ResourceEffectHandlers
     public static void DrawCards(GameState state, int playerId, int count, int lifeLoss, List<GameEvent> events)
     {
         var player = state.GetPlayer(playerId);
-        for (var i = 0; i < count; i++)
-        {
-            DrawSingleCard(state, player, events);
-        }
-
+        for (var i = 0; i < count; i++) DrawSingleCard(state, player, events);
         AdjustLife(player, -lifeLoss, events);
     }
 
@@ -41,6 +37,7 @@ public static class ResourceEffectHandlers
 
         var topCardId = player.Library[^1];
         state.MoveCardZone(topCardId, Zone.Hand);
+        player.CardsDrawnThisTurn++;
         events.Add(new ZoneChangedEvent(topCardId, Zone.Library, Zone.Hand));
         events.Add(new CardDrawnEvent(player.PlayerId, topCardId));
     }
@@ -134,7 +131,8 @@ public static class ResourceEffectHandlers
         string typeLine = "Creature Token",
         string[]? keywords = null,
         string[]? supertypes = null,
-        bool applyReplacement = true)
+        bool applyReplacement = true,
+        bool entersTapped = false)
     {
         if (applyReplacement && AcademyManufactorTokenTypes.Contains(name))
         {
@@ -148,7 +146,7 @@ public static class ResourceEffectHandlers
                     CreateToken(state, controllerId, "Food", 0, 0, events, "Artifact Token — Food", applyReplacement: false);
                     CreateToken(state, controllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure", applyReplacement: false);
                 }
-
+                AddChatterfangSquirrels(state, controllerId, sets * 3, events);
                 return;
             }
         }
@@ -170,8 +168,17 @@ public static class ResourceEffectHandlers
         };
 
         var token = state.CreateCardInstance(tokenDef, controllerId, Zone.Battlefield, isToken: true);
+        token.IsTapped = entersTapped;
         token.HasSummoningSickness = isCreature && !CardCharacteristicEvaluator.HasKeyword(token, "Haste");
-        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
+        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, entersTapped));
+        if (applyReplacement) AddChatterfangSquirrels(state, controllerId, 1, events);
+    }
+
+    private static void AddChatterfangSquirrels(GameState state, int controllerId, int count, List<GameEvent> events)
+    {
+        if (count <= 0 || !ControlsCard(state, controllerId, "Chatterfang, Squirrel General")) return;
+        for (var i = 0; i < count; i++)
+            CreateToken(state, controllerId, "Squirrel", 1, 1, events, "Creature Token — Squirrel", applyReplacement: false);
     }
 
     public static void AdjustLife(GameState state, PlayerState player, int delta, List<GameEvent> events)
@@ -182,15 +189,10 @@ public static class ResourceEffectHandlers
 
     public static void AdjustLife(PlayerState player, int delta, List<GameEvent> events)
     {
-        if (delta == 0)
-        {
-            return;
-        }
-
+        if (delta == 0) return;
         var oldLife = player.Life;
         player.Life += delta;
         if (delta < 0) player.LifeLostThisTurn += -delta;
-
         events.Add(new LifeChangedEvent(player.PlayerId, oldLife, player.Life));
     }
 

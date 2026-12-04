@@ -56,6 +56,7 @@ public sealed class PlayerState
         SpellsCannotBeCounteredThisTurn = source.SpellsCannotBeCounteredThisTurn;
         AttemptedDrawFromEmptyLibrary = source.AttemptedDrawFromEmptyLibrary;
         CantGainLifeThisTurn = source.CantGainLifeThisTurn;
+        CardsDrawnThisTurn = source.CardsDrawnThisTurn;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
         HasKeptOpeningHand = source.HasKeptOpeningHand;
@@ -88,6 +89,7 @@ public sealed class PlayerState
     public bool SpellsCannotBeCounteredThisTurn { get; set; }
     public bool AttemptedDrawFromEmptyLibrary { get; set; }
     public bool CantGainLifeThisTurn { get; set; }
+    public int CardsDrawnThisTurn { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }
     public bool HasKeptOpeningHand { get; set; }

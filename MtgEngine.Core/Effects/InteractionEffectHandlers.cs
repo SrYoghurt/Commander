@@ -180,16 +180,9 @@ public static class InteractionEffectHandlers
         List<GameEvent> events,
         bool onlyIfBlue = false)
     {
-        if (item.TargetIds.Count == 0)
-        {
-            return;
-        }
-
+        if (item.TargetIds.Count == 0) return;
         var targetStackItem = state.Stack.FirstOrDefault(s => s.StackItemId == item.TargetIds[0]);
-        if (targetStackItem is null)
-        {
-            return;
-        }
+        if (targetStackItem is null) return;
 
         var targetCard = state.GetCard(targetStackItem.SourceInstanceId);
         if (onlyIfBlue && !IsBlueCard(targetCard.Definition))
@@ -204,7 +197,8 @@ public static class InteractionEffectHandlers
         }
 
         state.Stack.Remove(targetStackItem);
-        if (targetStackItem.IsSpell)
+        events.Add(new SpellCounteredEvent(targetStackItem.StackItemId, item.ControllerId));
+        if (targetStackItem.IsSpell && !targetStackItem.IsCopy)
         {
             state.MoveCardZone(targetStackItem.SourceInstanceId, Zone.Graveyard);
             events.Add(new ZoneChangedEvent(targetStackItem.SourceInstanceId, Zone.Stack, Zone.Graveyard));

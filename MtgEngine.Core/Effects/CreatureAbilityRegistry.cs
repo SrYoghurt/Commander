@@ -190,5 +190,20 @@ internal static class CreatureAbilityRegistry
             new ActivatedAbilityDefinition(0, "{1}{R}{R}, Descartar 2 cartas: Indestructible", ManaCost: "{1}{R}{R}", DiscardFromHandCount: 2,
                 Resolve: (s, i, _, _) => { if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield) c.UntilEndOfTurnKeywords.Add("Indestructible"); })
         ];
+
+        map["Brash Taunter"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}{R}, {T}: Lucha contra otra criatura objetivo", ManaCost: "{2}{R}", RequiresTap: true, TargetKind: TargetKind.Creature,
+                Resolve: (s, i, _, e) =>
+                {
+                    if (i.TargetIds.Count == 0 || i.TargetIds[0] == i.SourceInstanceId) return;
+                    if (!s.Cards.TryGetValue(i.SourceInstanceId, out var src) || !s.Cards.TryGetValue(i.TargetIds[0], out var tgt)) return;
+                    if (src.CurrentZone != Zone.Battlefield || tgt.CurrentZone != Zone.Battlefield) return;
+                    var srcPow = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(s, src));
+                    var tgtPow = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(s, tgt));
+                    if (srcPow > 0) { var d = DamageReplacementCalculator.ComputeModifiedDamage(s, src, tgt.ControllerId, srcPow, false); tgt.DamageMarked += d; e.Add(new DamageDealtEvent(src.InstanceId, tgt.InstanceId, d, false, false)); }
+                    if (tgtPow > 0) { var d = DamageReplacementCalculator.ComputeModifiedDamage(s, tgt, src.ControllerId, tgtPow, false); src.DamageMarked += d; e.Add(new DamageDealtEvent(tgt.InstanceId, src.InstanceId, d, false, false)); }
+                })
+        ];
     }
 }

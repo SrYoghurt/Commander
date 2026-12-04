@@ -102,7 +102,12 @@ internal static class BotDecisionResolver
 
         if (choice.IsOptional) return (null, true);
         if (choice.EligiblePlayerIds.Count > 0) return (choice.EligiblePlayerIds[0], true);
-        if (choice.EligibleCardIds.Count > 0) return (choice.EligibleCardIds[0], false);
+        if (choice.EligibleCardIds.Count > 0)
+        {
+            var rivalCard = choice.EligibleCardIds.FirstOrDefault(id =>
+                state.Cards.TryGetValue(id, out var c) && c.ControllerId != choice.PlayerId);
+            return (rivalCard > 0 ? rivalCard : choice.EligibleCardIds[0], false);
+        }
         return (null, true);
     }
 }

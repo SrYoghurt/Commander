@@ -37,6 +37,8 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(ManaUndoneEvent), "mana_undone")]
 [JsonDerivedType(typeof(LibrarySearchRequestedEvent), "library_search_requested")]
 [JsonDerivedType(typeof(LibrarySearchResolvedEvent), "library_search_resolved")]
+[JsonDerivedType(typeof(SpellCounteredEvent), "spell_countered")]
+[JsonDerivedType(typeof(CountersAddedEvent), "counters_added")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -59,7 +61,9 @@ public sealed record SpellPutOnStackEvent(
     int StackItemId,
     int CardInstanceId,
     int ControllerId,
-    IReadOnlyList<int> TargetIds) : GameEvent;
+    IReadOnlyList<int> TargetIds,
+    Zone FromZone = Zone.Hand,
+    bool NoManaSpent = false) : GameEvent;
 
 public sealed record PermanentEnteredBattlefieldEvent(
     int PermanentId,
@@ -140,3 +144,13 @@ public sealed record LibrarySearchResolvedEvent(
     int PlayerId,
     int SearchId,
     int SelectedCount) : GameEvent;
+
+public sealed record SpellCounteredEvent(
+    int CounteredStackItemId,
+    int CounteredByControllerId) : GameEvent;
+
+public sealed record CountersAddedEvent(
+    int TargetPermanentId,
+    int ControllerId,
+    CounterType CounterType,
+    int Amount) : GameEvent;

@@ -1,4 +1,5 @@
 using MtgEngine.Core.Effects;
+using MtgEngine.Core.Scripting;
 
 namespace MtgEngine.Core.State;
 
@@ -8,12 +9,15 @@ namespace MtgEngine.Core.State;
 public enum TargetChoiceEffectKind
 {
     ExilePlayerGraveyard,
-    DealDamage
+    DealDamage,
+    DrainLife,
+    ExecuteScriptStep,
+    CastSpellCopy
 }
 
 /// <summary>
-/// Decisión pendiente de elegir un jugador o criatura objetivo al resolver un disparador (Host-autoritativo).
-/// Mantiene IDs de jugadores y cartas separados para evitar colisiones.
+/// Decisión pendiente de elegir un objetivo (jugador, permanente, carta de cementerio o hechizo en pila).
+/// Mantiene IDs de jugadores y objetivos de carta/pila separados para evitar colisiones.
 /// </summary>
 public sealed record PendingTargetChoice(
     int ChoiceId,
@@ -26,4 +30,6 @@ public sealed record PendingTargetChoice(
     int Amount,
     bool IsOptional,
     IReadOnlyList<int> EligiblePlayerIds,
-    IReadOnlyList<int> EligibleCardIds);
+    IReadOnlyList<int> EligibleCardIds,
+    StackItem? PendingStackItem = null,
+    ScriptStep? PendingScriptStep = null);

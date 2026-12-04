@@ -145,10 +145,12 @@ public sealed class ForgeExpandedMappingTests : IDisposable
         Assert.Equal(Zone.Exile, state.GetCard(gyCreature).CurrentZone);
         Assert.Equal(42, state.Players[0].Life);
 
-        // 2) Zealous Conscripts roba Hill Giant hasta fin de turno, lo endereza y le da Haste
+        // 2) Zealous Conscripts roba Hill Giant hasta fin de turno, lo endereza y le da Haste (elección interactiva)
         Assert.True(engine.ExecuteAction(new CastSpellAction(0, conscriptsId)).IsSuccess);
         PassRound(engine);
         PassRound(engine);
+        var conscriptsChoice = Assert.Single(state.PendingTargetChoices);
+        Assert.True(engine.ExecuteAction(new ResolveTargetChoiceAction(0, conscriptsChoice.ChoiceId, oppCreature.InstanceId, TargetIsPlayer: false)).IsSuccess);
         Assert.Equal(0, oppCreature.ControllerId);
         Assert.False(oppCreature.IsTapped);
         Assert.Contains("Haste", oppCreature.UntilEndOfTurnKeywords);

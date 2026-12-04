@@ -9,6 +9,13 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static class PermanentLifecycleHelper
 {
+    public static void AddCounters(CardInstance card, int controllerId, CounterType type, int amount, List<GameEvent> events)
+    {
+        if (amount <= 0) return;
+        card.Counters[type] = card.Counters.GetValueOrDefault(type, 0) + amount;
+        events.Add(new CountersAddedEvent(card.InstanceId, controllerId, type, amount));
+    }
+
     public static void SacrificePermanent(GameState state, int permanentId, List<GameEvent> events)
     {
         if (!state.Cards.TryGetValue(permanentId, out var card) || card.CurrentZone != Zone.Battlefield)

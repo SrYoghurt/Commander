@@ -47,6 +47,7 @@ public sealed class TriggerManager
             SpellPutOnStackEvent sp => (int)state.GetCard(sp.CardInstanceId).Definition.ManaValue,
             DamageDealtEvent dd => dd.Amount,
             LifeChangedEvent lifeEv => lifeEv.OldLife - lifeEv.NewLife,
+            CountersAddedEvent ca => ca.Amount,
             _ => 0
         };
         int? triggeredPlayerId = ev switch
@@ -55,6 +56,8 @@ public sealed class TriggerManager
             PermanentEnteredBattlefieldEvent pe => pe.ControllerId,
             SpellPutOnStackEvent sp => sp.ControllerId,
             AbilityActivatedEvent ab => ab.ControllerId,
+            SpellCounteredEvent sc => sc.CounteredByControllerId,
+            CountersAddedEvent ca => ca.ControllerId,
             LifeChangedEvent lifeEv => lifeEv.PlayerId,
             PermanentTappedEvent pt => state.GetCard(pt.PermanentId).ControllerId,
             ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc => state.GetCard(zc.CardInstanceId).ControllerId,
@@ -67,6 +70,7 @@ public sealed class TriggerManager
             PermanentEnteredBattlefieldEvent pe => [pe.PermanentId],
             SpellPutOnStackEvent sp => [sp.StackItemId],
             AbilityActivatedEvent ab => [ab.StackItemId],
+            CountersAddedEvent ca => [ca.TargetPermanentId],
             AttackersDeclaredEvent { AttackerToDefenderMap.Count: 1 } ad => [ad.AttackerToDefenderMap.Keys.First()],
             PermanentTappedEvent pt => [pt.PermanentId],
             _ => []
@@ -118,12 +122,14 @@ public sealed class TriggerManager
             CardTypeHelper.IsLand(state.GetCard(zc.CardInstanceId).Definition)
                 ? [TriggerKind.Dies, TriggerKind.LandToGraveyard]
                 : [TriggerKind.Dies],
-        ZoneChangedEvent { ToZone: Zone.Graveyard } zc when CardTypeHelper.IsLand(state.GetCard(zc.CardInstanceId).Definition) =>
-            [TriggerKind.LandToGraveyard],
+        ZoneChangedEvent { FromZone: Zone.Graveyard } => [TriggerKind.CardLeftGraveyard],
+        ZoneChangedEvent { ToZone: Zone.Graveyard } zc => GetNonBattlefieldGraveyardKinds(state.GetCard(zc.CardInstanceId).Definition),
         PermanentSacrificedEvent => [TriggerKind.Sacrificed],
         AttackersDeclaredEvent => [TriggerKind.Attacks],
         SpellPutOnStackEvent => [TriggerKind.SpellCast, TriggerKind.Targeted],
         AbilityActivatedEvent => [TriggerKind.Targeted],
+        SpellCounteredEvent => [TriggerKind.SpellCountered],
+        CountersAddedEvent => [TriggerKind.CountersAdded],
         PhaseChangedEvent { Step: TurnStep.Upkeep } => [TriggerKind.Upkeep],
         PhaseChangedEvent { Step: TurnStep.Main1 } => [TriggerKind.PrecombatMain],
         PhaseChangedEvent { Step: TurnStep.BeginningOfCombat } => [TriggerKind.BeginningOfCombat],
@@ -136,6 +142,16 @@ public sealed class TriggerManager
         DamageDealtEvent { Amount: > 0 } => [TriggerKind.DamageDealt],
         _ => []
     };
+
+    private static IReadOnlyList<TriggerKind> GetNonBattlefieldGraveyardKinds(CardDefinition def)
+    {
+        var isLand = CardTypeHelper.IsLand(def);
+        var isCreature = CardTypeHelper.IsCreature(def);
+        if (isLand && isCreature) return [TriggerKind.LandToGraveyard, TriggerKind.CreatureToGraveyard];
+        if (isLand) return [TriggerKind.LandToGraveyard];
+        if (isCreature) return [TriggerKind.CreatureToGraveyard];
+        return [];
+    }
 
     private static IEnumerable<CardInstance> EnumerateCandidateSources(GameState state, GameEvent ev)
     {

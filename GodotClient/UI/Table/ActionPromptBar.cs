@@ -86,20 +86,9 @@ public partial class ActionPromptBar : PanelContainer
     {
         Visible = true;
         _cancelButton.Visible = false;
-        var cardHint = tc.EligibleCardIds.Count > 0 ? " (o haz clic en una criatura)" : string.Empty;
-        _promptLabel.Text = $"{tc.SourceName}: {tc.PromptText}{cardHint}";
-
-        foreach (var playerId in tc.EligiblePlayerIds)
-        {
-            var player = state.Players.FirstOrDefault(p => p.PlayerId == playerId);
-            if (player is null) continue;
-            var label = player.PlayerId == state.ViewerPlayerId ? $"Yo ({player.Name})" : player.Name;
-            var capturedId = player.PlayerId;
-            AddOptionButton(new PromptOption(label, () => new ResolveTargetChoiceAction(state.ViewerPlayerId, tc.ChoiceId, capturedId, TargetIsPlayer: true)));
-        }
-
-        if (tc.IsOptional)
-            AddOptionButton(new PromptOption("No elegir", () => new ResolveTargetChoiceAction(state.ViewerPlayerId, tc.ChoiceId, null, TargetIsPlayer: true)));
+        var content = PendingTargetPromptBuilder.Build(state, tc);
+        _promptLabel.Text = content.Title;
+        foreach (var option in content.Options) AddOptionButton(option);
     }
 
     private void AddOptionButton(PromptOption option)
