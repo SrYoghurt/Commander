@@ -208,6 +208,9 @@ public sealed class TurnMachine
     private static void ResetTurnFlags(GameState state, PlayerState activePlayer)
     {
         activePlayer.LandsPlayedThisTurn = 0;
+        activePlayer.LifeTotalCantChangeUntilNextTurn = false;
+        activePlayer.HasProtectionFromEverythingUntilNextTurn = false;
+        state.SpellsCantBeCastThisTurn = false;
         state.CreaturesDiedThisTurnCount = 0;
         state.HighTideCountThisTurn = 0;
         foreach (var player in state.Players)
@@ -239,10 +242,7 @@ public sealed class TurnMachine
 
     private static void EmptyAllManaPools(GameState state)
     {
-        foreach (var player in state.Players)
-        {
-            player.ManaPool.Empty();
-        }
+        foreach (var player in state.Players) player.ManaPool.Empty();
     }
 
     private static int FindStepIndex(TurnStep step) =>

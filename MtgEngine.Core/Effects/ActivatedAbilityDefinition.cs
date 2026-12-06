@@ -25,6 +25,7 @@ public sealed record ActivatedAbilityDefinition(
     bool SacrificeCannotBeSelf = false,
     bool OncePerTurn = false,
     bool ExileSelf = false,
+    bool IsVariableLoyaltyX = false,
     TargetKind TargetKind = TargetKind.None,
     Func<GameState, CardInstance, string?>? ExtraValidator = null,
     Action<GameState, StackItem, ManaColor?, List<GameEvent>>? Resolve = null);

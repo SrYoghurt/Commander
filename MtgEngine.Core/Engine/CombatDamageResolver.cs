@@ -196,8 +196,9 @@ public sealed class CombatDamageResolver
         int amount,
         List<GameEvent> events)
     {
-        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defenderId, amount, isCombatDamage: true);
         var defender = state.GetPlayer(defenderId);
+        if (defender.HasProtectionFromEverythingUntilNextTurn) return;
+        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defenderId, amount, isCombatDamage: true);
         var oldLife = defender.Life;
         defender.Life -= finalAmount;
         if (finalAmount > 0) defender.LifeLostThisTurn += finalAmount;

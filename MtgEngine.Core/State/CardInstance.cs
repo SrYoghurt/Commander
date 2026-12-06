@@ -52,6 +52,7 @@ public sealed class CardInstance
         AnimationEffect = source.AnimationEffect;
         ExilePlayPermission = source.ExilePlayPermission;
         KickedTimes = source.KickedTimes;
+        PromisedGiftRecipientPlayerId = source.PromisedGiftRecipientPlayerId;
     }
 
     public int InstanceId { get; }
@@ -84,6 +85,7 @@ public sealed class CardInstance
     public PermanentAnimationEffect? AnimationEffect { get; set; }
     public PlayFromExilePermission? ExilePlayPermission { get; set; }
     public int KickedTimes { get; set; }
+    public int? PromisedGiftRecipientPlayerId { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.

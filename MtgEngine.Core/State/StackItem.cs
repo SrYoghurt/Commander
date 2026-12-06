@@ -23,6 +23,8 @@ public sealed record StackItem
     public int XValue { get; init; }
     public CastOptionKind CastOption { get; init; } = CastOptionKind.Normal;
     public int KickerCount { get; init; }
+    public IReadOnlyList<int> ConvokedCreatureIds { get; init; } = [];
+    public int? GiftRecipientPlayerId { get; init; }
 
     /// <summary>
     /// Valor de maná del permanente sacrificado como coste adicional del hechizo (ej. Eldritch Evolution).

@@ -26,4 +26,5 @@ public sealed record SpellEffectDefinition(
     bool ExileOnResolve = false,
     IReadOnlyList<TargetSlotDefinition>? TargetSlots = null,
     bool AllowMultipleModes = false,
-    TargetKind? KickedTargetKind = null);
+    TargetKind? KickedTargetKind = null,
+    IReadOnlyList<TargetSlotDefinition>? GiftTargetSlots = null);

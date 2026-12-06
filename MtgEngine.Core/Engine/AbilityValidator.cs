@@ -26,7 +26,7 @@ public static class AbilityValidator
             return "El permanente no posee esa habilidad activada.";
         }
 
-        var costError = ValidateCosts(state, player, card, ability);
+        var costError = ValidateCosts(state, player, card, ability, action.XValue);
         if (costError is not null)
         {
             return costError;
@@ -93,7 +93,8 @@ public static class AbilityValidator
         GameState state,
         PlayerState player,
         CardInstance card,
-        ActivatedAbilityDefinition ability)
+        ActivatedAbilityDefinition ability,
+        int xValue = 0)
     {
         if (ability.SorcerySpeedOnly && !ActionValidator.IsSorceryWindow(state, player.PlayerId))
         {
@@ -123,9 +124,12 @@ public static class AbilityValidator
             return "Esta habilidad solo puede activarse una vez por turno.";
         }
 
-        if (ability.LoyaltyDelta != 0 || CardFaceHelper.IsPlaneswalker(card))
+        if (ability.LoyaltyDelta != 0 || ability.IsVariableLoyaltyX || CardFaceHelper.IsPlaneswalker(card))
         {
-            var loyaltyError = ValidateLoyalty(card, ability.LoyaltyDelta);
+            var effectiveDelta = ability.IsVariableLoyaltyX ? -xValue : ability.LoyaltyDelta;
+            var loyaltyError = xValue < 0
+                ? "Valor de X inválido para esta habilidad."
+                : ValidateLoyalty(card, effectiveDelta);
             if (loyaltyError is not null)
             {
                 return loyaltyError;

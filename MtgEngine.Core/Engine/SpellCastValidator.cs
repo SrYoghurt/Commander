@@ -29,6 +29,11 @@ internal static class SpellCastValidator
             return new(ActionErrorCode.CardNotAvailable, "La carta no está en una zona válida para lanzarla.");
         }
 
+        if (state.SpellsCantBeCastThisTurn)
+        {
+            return new(ActionErrorCode.CastRestrictionNotMet, "Los jugadores no pueden lanzar hechizos este turno.");
+        }
+
         if (StaticPermissionRules.IsRestrictedToOwnTurnCasting(state, player.PlayerId))
         {
             return new(ActionErrorCode.CastRestrictionNotMet, "Solo puedes lanzar hechizos durante tu propio turno.");
@@ -41,9 +46,11 @@ internal static class SpellCastValidator
 
         var optionError = From(ActionErrorCode.CastRestrictionNotMet,
             SpellCastOptionResolver.ValidateCastOption(state, player, card, action));
+        var convokeError = From(ActionErrorCode.InvalidAdditionalCost,
+            ConvokeRules.ValidateSelection(state, player.PlayerId, card.Definition, action.ConvokeCreatureIds));
         var staticRestriction = From(ActionErrorCode.CastRestrictionNotMet,
             StaticPermissionRules.ValidateStaticCastRestriction(state, player.PlayerId, card.Definition));
-        return optionError ?? staticRestriction ?? ValidateSpellMana(state, player, card, action) ?? ValidateSpellRules(state, player, card, action);
+        return optionError ?? convokeError ?? staticRestriction ?? ValidateSpellMana(state, player, card, action) ?? ValidateSpellRules(state, player, card, action);
     }
 
     private static ActionValidationError? ValidateSpellMana(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
@@ -60,6 +67,7 @@ internal static class SpellCastValidator
         }
 
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
+        (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
         return ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life)
             ? null
             : new(ActionErrorCode.InsufficientMana, "Maná insuficiente para lanzar el hechizo.");
@@ -70,11 +78,13 @@ internal static class SpellCastValidator
         var name = card.Definition.Name;
         var spellDef = SpellEffectRegistry.GetDefinition(name);
         var costKind = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None;
+        var additionalCostError = action.CastOption == CastOptionKind.Retrace
+            ? null
+            : SpellCastRules.ValidateAdditionalCostCard(state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardId);
 
         return From(ActionErrorCode.InvalidModes, SpellCastRules.ValidateSelectedModes(spellDef, name, action.SelectedModes))
             ?? From(ActionErrorCode.CastRestrictionNotMet, spellDef?.ExtraCastCheck?.Invoke(state, player.PlayerId, card.InstanceId))
-            ?? From(ActionErrorCode.InvalidAdditionalCost, SpellCastRules.ValidateAdditionalCostCard(
-                state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardId))
+            ?? From(ActionErrorCode.InvalidAdditionalCost, additionalCostError)
             ?? From(ActionErrorCode.InvalidTarget, AuraRules.IsAura(card.Definition)
                 ? AuraRules.ValidateAuraCastTarget(state, player.PlayerId, card.Definition, action.TargetIds)
                 : SpellTargetValidator.Validate(state, player.PlayerId, name, action.TargetIds, action.SelectedModes, action.XValue, action.CastOption));

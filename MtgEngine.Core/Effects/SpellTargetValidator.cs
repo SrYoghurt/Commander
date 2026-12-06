@@ -41,6 +41,9 @@ public static class SpellTargetValidator
         var def = SpellEffectRegistry.GetDefinition(cardName);
         if (castOption == CastOptionKind.Overload) return null;
 
+        if (castOption == CastOptionKind.Gift && def?.GiftTargetSlots is { Count: > 0 } giftSlots)
+            return ValidateTargetSlots(state, casterPlayerId, cardName, giftSlots, targetIds, xValue);
+
         if (def?.TargetSlots is { Count: > 0 } slots)
             return ValidateTargetSlots(state, casterPlayerId, cardName, slots, targetIds, xValue);
 
@@ -99,6 +102,8 @@ public static class SpellTargetValidator
 
         if (targets.Count != slots.Count)
             return $"{cardName} requiere exactamente {slots.Count} objetivos.";
+        if (slots.Count > 1 && slots.All(s => s.Kind == slots[0].Kind) && targets.Distinct().Count() != targets.Count)
+            return $"{cardName} requiere objetivos distintos.";
         for (var i = 0; i < slots.Count; i++)
         {
             var err = ValidateSingleTarget(state, casterId, slots[i].Kind, targets[i])
@@ -173,9 +178,10 @@ public static class SpellTargetValidator
     private static string? ValidatePlayerTarget(GameState state, int targetId)
     {
         var player = state.Players.FirstOrDefault(p => p.PlayerId == targetId);
-        return player is not null && !player.HasLost
-            ? null
-            : "El jugador objetivo no es válido.";
+        if (player is null || player.HasLost) return "El jugador objetivo no es válido.";
+        return player.HasProtectionFromEverythingUntilNextTurn
+            ? "El jugador objetivo tiene protección contra todo hasta su próximo turno."
+            : null;
     }
 
     private static string? ValidateCreatureOrPlayerTarget(GameState state, int casterPlayerId, int targetId)

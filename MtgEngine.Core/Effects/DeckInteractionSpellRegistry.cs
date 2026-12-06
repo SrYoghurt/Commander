@@ -102,6 +102,22 @@ internal static class DeckInteractionSpellRegistry
             for (var k = 0; k < i.XValue * 2; k++)
                 ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Pest", 1, 1, e, "Creature Token — Pest");
         }, TargetSlots: [new(TargetKind.ArtifactOrEnchantment, "Elige hasta X artefactos/encantamientos", UpToX: true)]);
+
+        map["Pile On"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", (s, i, e) =>
+        {
+            InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e);
+            CardChoiceManager.QueueSurveil(s, i.ControllerId, "Pile On", 2, e);
+        });
+
+        map["Lethal Scheme"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", (s, i, e) =>
+        {
+            InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e);
+            foreach (var creatureId in i.ConvokedCreatureIds)
+            {
+                if (s.Cards.TryGetValue(creatureId, out var c) && c.CurrentZone == Zone.Battlefield)
+                    Mana.ConvokeRules.ResolveConnive(s, i.ControllerId, creatureId, "Lethal Scheme", e);
+            }
+        });
     }
 
     private static SpellEffectDefinition NoTarget(Action<GameState, StackItem, List<GameEvent>> resolve) =>

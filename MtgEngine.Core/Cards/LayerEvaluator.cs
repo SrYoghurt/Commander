@@ -42,9 +42,13 @@ public static class LayerEvaluator
             AddUnique(subtypes, "Elemental");
         }
 
+        var (stationCreature, stationKeywords) = Effects.StationRules.GetActiveLayers(card);
+        if (stationCreature) AddUnique(types, "Creature");
+
         var isCreature = types.Any(t => t.Equals("Creature", StringComparison.OrdinalIgnoreCase));
 
-        // Capa 6: Concesión de habilidades (EOT, animación, equipos, estáticos globales y Bello)
+        // Capa 6: Concesión de habilidades (EOT, animación, Station, equipos, estáticos globales y Bello)
+        foreach (var kw in stationKeywords) AddUnique(keywords, kw);
         ApplyKeywords(state, context, card, isCreature, belloAnimated, activeAnim, keywords);
 
         // Capa 7 (7a */* -> 7b fijadores base -> 7c contadores, EOT y buffs estáticos)

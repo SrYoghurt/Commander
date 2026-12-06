@@ -1,5 +1,7 @@
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
+using MtgEngine.Core.Views;
 
 namespace MtgEngine.Core.Cards;
 
@@ -17,7 +19,18 @@ public static class StaticPermissionRules
     private static readonly HashSet<string> GraveyardLandPlayPermits = new(StringComparer.OrdinalIgnoreCase)
     {
         "Crucible of Worlds",
-        "Ancient Greenwarden"
+        "Ancient Greenwarden",
+        "Six"
+    };
+
+    private static readonly HashSet<string> GraveyardEscapePermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Underworld Breach"
+    };
+
+    private static readonly HashSet<string> GraveyardRetracePermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Six"
     };
 
     private static readonly HashSet<string> TopLibraryLandPlayPermits = new(StringComparer.OrdinalIgnoreCase)
@@ -61,12 +74,57 @@ public static class StaticPermissionRules
         && card.ExilePlayPermission is { } ep
         && ep.AllowedPlayerId == playerId;
 
+    public static IReadOnlyList<string> GetGraveyardLandPlaySources(GameState state, PlayerState player, CardInstance card)
+    {
+        if (card.OwnerId != player.PlayerId || card.CurrentZone != Zone.Graveyard || !CardFaceHelper.IsLand(card)) return [];
+
+        var activePlayerId = state.Players[state.ActivePlayerIndex].PlayerId;
+        return state.Battlefield
+            .Select(state.GetCard)
+            .Where(permanent =>
+            {
+                var name = CardFaceHelper.GetName(permanent);
+                return permanent.ControllerId == player.PlayerId
+                    && GraveyardLandPlayPermits.Contains(name)
+                    && (!name.Equals("Six", StringComparison.OrdinalIgnoreCase) || activePlayerId == player.PlayerId);
+            })
+            .Select(CardFaceHelper.GetName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    public static IReadOnlyList<GraveyardCastPermissionView> GetGraveyardCastPermissions(
+        GameState state, PlayerState player, CardInstance card)
+    {
+        if (card.OwnerId != player.PlayerId || card.CurrentZone != Zone.Graveyard || CardFaceHelper.IsLand(card)) return [];
+
+        var permissions = new List<GraveyardCastPermissionView>();
+        if (SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _))
+            permissions.Add(new("Flashback", CastOptionKind.Flashback));
+        if (ControlsAny(state, player.PlayerId, GraveyardEscapePermits))
+            permissions.Add(new("Underworld Breach", CastOptionKind.Escape));
+        if (IsNonlandPermanent(card.Definition) && ControlsAny(state, player.PlayerId, GraveyardRetracePermits))
+            permissions.Add(new("Six", CastOptionKind.Retrace));
+        return permissions;
+    }
+
+    public static bool CanCastWithFlashbackFromGraveyard(PlayerState player, CardInstance card) =>
+        card.OwnerId == player.PlayerId
+        && card.CurrentZone == Zone.Graveyard
+        && SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _);
+
+    public static bool CanCastWithEscapeFromGraveyard(GameState state, PlayerState player, CardInstance card) =>
+        GetGraveyardCastPermissions(state, player, card).Any(p => p.CastOption == CastOptionKind.Escape);
+
+    public static bool CanCastWithRetraceFromGraveyard(GameState state, PlayerState player, CardInstance card) =>
+        GetGraveyardCastPermissions(state, player, card).Any(p => p.CastOption == CastOptionKind.Retrace);
+
     public static bool CanPlayLandFromZone(GameState state, PlayerState player, CardInstance card)
     {
         if (CanPlayFromExile(card, player.PlayerId)) return true;
         if (card.OwnerId != player.PlayerId) return false;
         if (card.CurrentZone == Zone.Hand) return true;
-        if (card.CurrentZone == Zone.Graveyard) return ControlsAny(state, player.PlayerId, GraveyardLandPlayPermits);
+        if (card.CurrentZone == Zone.Graveyard) return GetGraveyardLandPlaySources(state, player, card).Count > 0;
         if (card.CurrentZone == Zone.Library)
         {
             return IsTopOfLibrary(player, card.InstanceId) && ControlsAny(state, player.PlayerId, TopLibraryLandPlayPermits);
@@ -81,7 +139,7 @@ public static class StaticPermissionRules
         if (card.OwnerId != player.PlayerId) return false;
         if (card.CurrentZone == Zone.Hand) return true;
         if (card.CurrentZone == Zone.Command && card.IsCommander) return true;
-        if (card.CurrentZone == Zone.Graveyard && SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _)) return true;
+        if (card.CurrentZone == Zone.Graveyard && GetGraveyardCastPermissions(state, player, card).Count > 0) return true;
         if (card.CurrentZone == Zone.Library)
         {
             return IsTopOfLibrary(player, card.InstanceId)
@@ -97,7 +155,8 @@ public static class StaticPermissionRules
         ControlsAny(state, playerId, TopLibraryPeekPermits);
 
     public static bool HasNoMaximumHandSize(GameState state, int playerId) =>
-        state.Battlefield.Any(id =>
+        Effects.EmblemRules.HasEmblem(state, playerId, EmblemKind.WrennNoMaxHandSize)
+        || state.Battlefield.Any(id =>
         {
             var c = state.GetCard(id);
             return c.ControllerId == playerId
@@ -202,6 +261,9 @@ public static class StaticPermissionRules
 
     private static bool IsTopOfLibrary(PlayerState player, int cardInstanceId) =>
         player.Library.Count > 0 && player.Library[^1] == cardInstanceId;
+
+    private static bool IsNonlandPermanent(CardDefinition card) =>
+        !CardTypeHelper.IsLand(card) && !CardTypeHelper.IsInstantOrSorcery(card);
 
     private static bool ControlsAny(GameState state, int controllerId, HashSet<string> names) =>
         state.Battlefield.Any(id =>

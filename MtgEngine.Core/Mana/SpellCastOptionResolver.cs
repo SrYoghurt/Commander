@@ -45,18 +45,28 @@ public static partial class SpellCastOptionResolver
 
     public static string? ValidateCastOption(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
+        if (action.CastOption != CastOptionKind.Escape && action.AdditionalCostCardIds is { Count: > 0 })
+            return "Solo puedes exiliar varias cartas como coste adicional al escapar.";
+
         if (action.CastOption == CastOptionKind.Normal && card.CurrentZone == Zone.Graveyard)
             return "Desde el cementerio debes lanzar el hechizo usando Flashback.";
 
         return action.CastOption switch
         {
-            CastOptionKind.Normal => action.KickerCount == 0 ? null : "Solo puedes pagar Kicker seleccionando CastOptionKind.Kicker.",
+            CastOptionKind.Normal => action.KickerCount != 0
+                ? "Solo puedes pagar Kicker seleccionando CastOptionKind.Kicker."
+                : action.GiftRecipientPlayerId is not null
+                    ? "Solo puedes prometer un Gift seleccionando CastOptionKind.Gift."
+                    : null,
             CastOptionKind.Kicker => ValidateKicker(card.Definition, action.KickerCount),
             CastOptionKind.Overload => TryGetOverloadCost(card.Definition, out _) ? null : $"{card.Definition.Name} no tiene Overload.",
             CastOptionKind.Flashback => ValidateFlashback(card),
+            CastOptionKind.Escape => ValidateEscape(state, player, card, action),
+            CastOptionKind.Retrace => ValidateRetrace(state, player, card, action),
             CastOptionKind.Spectacle => ValidateSpectacle(state, player.PlayerId, card.Definition),
             CastOptionKind.Spree => card.Definition.OracleText.Contains("Spree", StringComparison.OrdinalIgnoreCase)
                 ? null : $"{card.Definition.Name} no tiene Spree.",
+            CastOptionKind.Gift => GiftRules.ValidateGiftCast(state, player.PlayerId, card.Definition, action),
             _ => "Opción de lanzamiento no reconocida."
         };
     }
@@ -119,6 +129,37 @@ public static partial class SpellCastOptionResolver
     {
         if (card.CurrentZone != Zone.Graveyard) return "Flashback solo puede usarse desde el cementerio.";
         return TryGetFlashbackCost(card.Definition, out _) ? null : $"{card.Definition.Name} no tiene Flashback.";
+    }
+
+    private static string? ValidateEscape(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
+    {
+        if (card.CurrentZone != Zone.Graveyard) return "Escape solo puede usarse desde el cementerio.";
+        if (!StaticPermissionRules.CanCastWithEscapeFromGraveyard(state, player, card))
+            return $"No tienes un efecto que permita escapar {card.Definition.Name} del cementerio.";
+        if (action.AdditionalCostCardId is not null) return "Escape requiere seleccionar tres cartas para exiliar, no una carta individual.";
+        if (action.AdditionalCostCardIds is not { Count: 3 } ids || ids.Distinct().Count() != 3)
+            return "Escape requiere exiliar exactamente tres otras cartas de tu cementerio.";
+
+        foreach (var id in ids)
+        {
+            if (id == card.InstanceId || !state.Cards.TryGetValue(id, out var costCard)
+                || costCard.OwnerId != player.PlayerId || costCard.CurrentZone != Zone.Graveyard)
+                return "Las cartas exiliadas para Escape deben ser otras cartas de tu cementerio.";
+        }
+
+        return null;
+    }
+
+    private static string? ValidateRetrace(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
+    {
+        if (card.CurrentZone != Zone.Graveyard) return "Retrace solo puede usarse desde el cementerio.";
+        if (!StaticPermissionRules.CanCastWithRetraceFromGraveyard(state, player, card))
+            return $"No tienes un efecto que permita lanzar {card.Definition.Name} con Retrace.";
+        if (action.AdditionalCostCardIds is { Count: > 0 }) return "Retrace solo requiere descartar una tierra.";
+        if (action.AdditionalCostCardId is not int id || !state.Cards.TryGetValue(id, out var land)
+            || land.OwnerId != player.PlayerId || land.CurrentZone != Zone.Hand || !CardTypeHelper.IsLand(land.Definition))
+            return "Retrace requiere descartar una tierra de tu mano.";
+        return null;
     }
 
     private static string? ValidateSpectacle(GameState state, int casterId, CardDefinition def)
