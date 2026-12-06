@@ -165,6 +165,9 @@ public static class TargetChoiceManager
             case TargetChoiceEffectKind.CastSpellCopy:
                 CastSpellCopyOnStack(state, choice.PlayerId, choice.SourceInstanceId, [targetId], choice.SourceName, events);
                 break;
+            case TargetChoiceEffectKind.DoubleCreaturePower when !isPlayer && state.Cards.TryGetValue(targetId, out var boosted) && boosted.CurrentZone == Zone.Battlefield:
+                boosted.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, boosted));
+                break;
         }
     }
 

@@ -71,6 +71,7 @@ public enum ScriptDynamicAmount
     TriggeredAmount,
     XPaid,
     DoubleCurrentStats,
+    DoubleCurrentPower,
     TotalCommanderCastCount
 }
 

@@ -199,6 +199,16 @@ internal static class DeckSpecificTriggerRegistry
                 (_, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc && zc.CardInstanceId == self.InstanceId,
                 (s, i, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 1, e))
         ];
+
+        map["Mightform Harmonizer"] =
+        [
+            new TriggerDefinition("mightform_landfall", TriggerKind.Landfall, "Landfall: duplicar fuerza de criatura controlada",
+                (s, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.ControllerId == self.ControllerId && CardFaceHelper.IsLand(s.GetCard(pe.PermanentId)),
+                (s, i, e) => TargetChoiceManager.Queue(
+                    s, i.ControllerId, i.SourceInstanceId, "Mightform Harmonizer",
+                    "Elige una criatura que controles para duplicar su fuerza hasta el final del turno",
+                    TargetKind.ControlledCreature, TargetChoiceEffectKind.DoubleCreaturePower, 0, isOptional: false, e))
+        ];
     }
 
     private static void RegisterDrainOnAnyCreatureDies(

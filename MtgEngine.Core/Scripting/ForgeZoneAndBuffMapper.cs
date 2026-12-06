@@ -27,8 +27,12 @@ internal static partial class ForgeZoneAndBuffMapper
         }
 
         var kind = p.TryGetValue("ValidTgts", out var raw) ? ForgeParameterParser.ParseTargetKind(raw) : TargetKind.None;
-        var (pow, dynPow, sub) = ForgeParameterParser.ResolveSignedAmount(p.GetValueOrDefault("NumAtt", "0"), svars);
-        var (tgh, dynTgh, _) = ForgeParameterParser.ResolveSignedAmount(p.GetValueOrDefault("NumDef", "0"), svars);
+        var numAtt = p.GetValueOrDefault("NumAtt", "0");
+        var numDef = p.GetValueOrDefault("NumDef", "0");
+        var (pow, dynPow, sub) = ForgeParameterParser.ResolveSignedAmount(numAtt, svars);
+        var (tgh, dynTgh, _) = ForgeParameterParser.ResolveSignedAmount(numDef, svars);
+        var dynamicAmount = ResolveTargetDoubleAmount(numAtt, numDef, svars)
+            ?? (dynPow != ScriptDynamicAmount.Fixed ? dynPow : dynTgh);
         return new()
         {
             Verb = ScriptVerb.PumpTarget,
@@ -37,10 +41,20 @@ internal static partial class ForgeZoneAndBuffMapper
             TargetSelf = defined.Equals("Self", StringComparison.OrdinalIgnoreCase),
             PowerDelta = pow,
             ToughnessDelta = tgh,
-            DynamicAmount = dynPow != ScriptDynamicAmount.Fixed ? dynPow : dynTgh,
+            DynamicAmount = dynamicAmount,
             DynamicSubtype = sub,
             Keywords = ParseKeywords(p)
         };
+    }
+
+    private static ScriptDynamicAmount? ResolveTargetDoubleAmount(string numAtt, string numDef, Dictionary<string, string> svars)
+    {
+        var doublesPower = numAtt.Equals("Double", StringComparison.OrdinalIgnoreCase)
+            || (numAtt.TrimStart('+') is var key && svars.TryGetValue(key, out var expr) && expr.Contains("Targeted$CardPower", StringComparison.OrdinalIgnoreCase));
+        if (!doublesPower) return null;
+        return numDef.Equals("Double", StringComparison.OrdinalIgnoreCase)
+            ? ScriptDynamicAmount.DoubleCurrentStats
+            : ScriptDynamicAmount.DoubleCurrentPower;
     }
 
     public static ScriptStep MapPumpAll(Dictionary<string, string> p, Dictionary<string, string> svars)

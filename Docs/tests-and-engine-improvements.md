@@ -33,13 +33,18 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la ra
   - **C2 (Jugar desde el exilio con caducidad):** `PlayFromExilePermission` (`EndOfCurrentTurn`, `EndOfAllowedPlayerNextTurn`, `Indefinite`, `FreeCast`, `SpendManaAsAnyColor`), caducidad en `TurnMachine`, `ViewerPlayableExile` en `PlayerViewState`, conectado a *Act on Impulse*, *Wrenn's Resolve*, *Light Up the Stage*, *Ob Nixilis, Captive Kingpin*, *Evendo Brushrazer*, *Opposition Agent* y *Hideaway 4* (*Mosswort Bridge*, *Spinerock Knoll*).
   - **C3 (Auras y Vehículos):** `AuraRules` (`CR 303.4` / `CR 704.5m` / modificadores en Capas 6 y 7c, *Animate Dead*, *Utopia Sprawl*) y `VehicleCrewRules` (`Crew N` declarativo vía `CardChoiceManager` + Capa 4 hasta fin de turno para los 9 Vehículos de los mazos).
   - **C4 (Multi-objetivo y Costes alternativos unificados):** `TargetSlotDefinition` (`Peel from Reality`, `Pest Infestation` con `UpToX` + tokens Pest) y `CastOptionKind`/`SpellCastOptionResolver` (*Kicker*/*Multikicker* en *Tear Asunder* y *Zethi*, *Overload* en *Cyclonic Rift*, *Flashback* en *Faithful Mending*, *Spectacle* en *Light Up the Stage*, *Spree* multimodo en *Insatiable Avarice* y *Final Showdown*).
+- [x] Auditoría de modificadores/duplicadores de daño y combate (`260/260` pruebas):
+  - Agregado *Tomik, Izzet Sparkmage* (`+1` daño no-combate a oponente o sus permanentes) en `DamageReplacementCalculator`.
+  - Enrutadas por `DamageReplacementCalculator` las 3 rutas de daño que lo omitían: `ScriptStepExecutor.ExecuteFight`, *Rakdos Charm* modo 3 (`ModalSpellRegistry.EachCreatureDamagesController`) y autodaño de tierras de maná (`LandAndManaActionExecutor.ExecuteTapForMana`).
+  - Implementados duplicadores de poder/estadísticas (*Mightform Harmonizer* vía `TargetChoiceEffectKind.DoubleCreaturePower`, *Unnatural Growth* en `CombatDamageTriggerRegistry` y `ScriptDynamicAmount.DoubleCurrentPower` en el intérprete/mapper Forge).
+  - Añadido test de `Deathtouch` + `Trample` con múltiples bloqueadores + *City on Fire* validando `DamageDealtEvent` y daño de comandante (`CombatTriggersAndTrampleTests`).
 
 ### Pendiente
 
 - [ ] `StackResolver` conserva 4 `InvalidOperationException` (habilidad activada no encontrada, habilidad de mano no encontrada y dos fallos de pago de maná). Si son invariantes, capturarlas en un único punto de `GameEngine` y restaurar el snapshot de undo para no dejar el estado a medias.
 - [ ] `PutHandAbilityOnStack` emite `ZoneChangedEvent` con `Zone.Hand` fijo. Prioridad baja mientras las habilidades de mano solo se activen desde la mano; cambiarlo a `card.CurrentZone` si se añaden otras zonas.
 - [ ] `ResolveTopOfStack` obtiene la carta fuente con `state.GetCard` en dos ramas; probar el caso en que la fuente cambie de zona antes de resolver.
-- [ ] Añadir un test de Deathtouch con Trample y varios bloqueadores (la lectura indica que el código es correcto).
+- [x] Añadir un test de Deathtouch con Trample y varios bloqueadores (cubierto con verificación de `DamageDealtEvent` y *City on Fire* en `CombatTriggersAndTrampleTests`).
 - [ ] Confirmar en los tests que los rechazos esperados comprueban `ErrorCode`, que LIFO se valida con `StackItemResolvedEvent` y que el Commander Tax se prueba con 3 y 4 maná.
 - [ ] Emitir un evento cuando un hechizo se anula por objetivo ilegal (`SpellEffectRegistry.TryResolve` hoy devuelve `true` sin evento).
 - [ ] Buscar las cartas en el registro con `CardNameNormalizer` en lugar de `OrdinalIgnoreCase`, conservando los alias de doble cara (`Malakir Rebirth // Malakir Mire`).
