@@ -20,7 +20,7 @@ public static class AbilityValidator
             return "Debes controlar el permanente en el campo de batalla.";
         }
 
-        var ability = ActivatedAbilityRegistry.GetAbility(card, action.AbilityIndex);
+        var ability = ActivatedAbilityRegistry.GetAbility(state, card, action.AbilityIndex);
         if (ability is null)
         {
             return "El permanente no posee esa habilidad activada.";

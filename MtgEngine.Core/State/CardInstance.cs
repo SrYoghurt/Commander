@@ -53,6 +53,10 @@ public sealed class CardInstance
         ExilePlayPermission = source.ExilePlayPermission;
         KickedTimes = source.KickedTimes;
         PromisedGiftRecipientPlayerId = source.PromisedGiftRecipientPlayerId;
+        CantBlockThisTurn = source.CantBlockThisTurn;
+        IsPrepared = source.IsPrepared;
+        LeftDoorUnlocked = source.LeftDoorUnlocked;
+        RightDoorUnlocked = source.RightDoorUnlocked;
     }
 
     public int InstanceId { get; }
@@ -86,6 +90,10 @@ public sealed class CardInstance
     public PlayFromExilePermission? ExilePlayPermission { get; set; }
     public int KickedTimes { get; set; }
     public int? PromisedGiftRecipientPlayerId { get; set; }
+    public bool CantBlockThisTurn { get; set; }
+    public bool IsPrepared { get; set; }
+    public bool LeftDoorUnlocked { get; set; }
+    public bool RightDoorUnlocked { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.

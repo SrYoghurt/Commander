@@ -18,5 +18,6 @@ public enum CounterType
     Fire,
     Kick,
     Finality,
-    Lore
+    Lore,
+    Soul
 }

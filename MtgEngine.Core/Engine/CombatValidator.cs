@@ -136,7 +136,7 @@ public sealed class CombatValidator
             return $"El bloqueador {blockerId} no está bajo tu control en el campo.";
         }
 
-        if (!CardCharacteristicEvaluator.IsCreature(state, blocker) || blocker.IsTapped)
+        if (blocker.CantBlockThisTurn || !CardCharacteristicEvaluator.IsCreature(state, blocker) || blocker.IsTapped)
         {
             return $"{blocker.Definition.Name} no puede bloquear.";
         }
@@ -159,7 +159,7 @@ public sealed class CombatValidator
             var legalCount = state.Battlefield.Count(id =>
             {
                 var c = state.GetCard(id);
-                return c.ControllerId == defenderId && CardCharacteristicEvaluator.IsCreature(state, c) && !c.IsTapped
+                return c.ControllerId == defenderId && !c.CantBlockThisTurn && CardCharacteristicEvaluator.IsCreature(state, c) && !c.IsTapped
                     && CanCreatureBlockAttacker(state, c, attacker);
             });
             var minNeeded = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Menace") ? 2 : 1;

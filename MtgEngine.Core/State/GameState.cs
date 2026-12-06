@@ -196,6 +196,10 @@ public sealed class GameState
         card.AnimationEffect = null;
         card.KickedTimes = 0;
         card.PromisedGiftRecipientPlayerId = null;
+        card.CantBlockThisTurn = false;
+        card.IsPrepared = false;
+        card.LeftDoorUnlocked = false;
+        card.RightDoorUnlocked = false;
         card.ControllerId = card.OwnerId;
         card.Counters.Clear();
         DetachCardRelations(card);

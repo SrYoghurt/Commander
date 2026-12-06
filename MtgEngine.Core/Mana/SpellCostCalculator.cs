@@ -12,9 +12,14 @@ public static class SpellCostCalculator
     private delegate int ControlledDiscountRule(GameState state, CardInstance permanent, CardDefinition spell, bool isInstantOrSorcery);
     private delegate int BattlefieldTaxRule(CardInstance permanent, int casterId, int activePlayerId);
 
-    private static readonly Dictionary<string, Func<GameState, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Func<GameState, int, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Blasphemous Act"] = CountBattlefieldCreatures
+        ["Blasphemous Act"] = (state, _) => CountBattlefieldCreatures(state),
+        ["Bolt Bend"] = (state, casterId) => state.Battlefield.Any(id =>
+        {
+            var c = state.GetCard(id);
+            return c.ControllerId == casterId && CardCharacteristicEvaluator.IsCreature(state, c) && CardCharacteristicEvaluator.GetEffectivePower(state, c) >= 4;
+        }) ? 3 : 0
     };
 
     private static readonly Dictionary<string, ControlledDiscountRule> ControlledReductionRules = new(StringComparer.OrdinalIgnoreCase)
@@ -52,7 +57,7 @@ public static class SpellCostCalculator
 
         var commanderTax = sourceZone == Zone.Command ? caster.GetCommanderTax(card.InstanceId) : 0;
         var additionalTax = commanderTax + GetBattlefieldTaxIncrease(state, caster.PlayerId);
-        var reduction = GetSelfCostReduction(state, card) + GetBattlefieldCostReduction(state, caster.PlayerId, card.Definition);
+        var reduction = GetSelfCostReduction(state, caster.PlayerId, card) + GetBattlefieldCostReduction(state, caster.PlayerId, card.Definition);
         return (additionalTax, reduction);
     }
 
@@ -84,11 +89,11 @@ public static class SpellCostCalculator
         return x;
     }
 
-    private static int GetSelfCostReduction(GameState state, CardInstance card)
+    private static int GetSelfCostReduction(GameState state, int casterId, CardInstance card)
     {
         if (SelfReductionRules.TryGetValue(card.Definition.Name, out var rule))
         {
-            return rule(state);
+            return rule(state, casterId);
         }
 
         return card.Definition.OracleText.Contains("costs {1} less to cast for each creature on the battlefield", StringComparison.OrdinalIgnoreCase)

@@ -13,7 +13,8 @@ public enum TargetChoiceEffectKind
     DrainLife,
     ExecuteScriptStep,
     CastSpellCopy,
-    DoubleCreaturePower
+    DoubleCreaturePower,
+    RedirectStackTarget
 }
 
 /// <summary>

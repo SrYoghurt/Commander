@@ -188,7 +188,7 @@ public static class StationRules
         var source = state.Cards.GetValueOrDefault(item.SourceInstanceId);
         foreach (var opp in state.Players.Where(p => p.PlayerId != item.ControllerId && p.PlayerId != primaryTarget && !p.HasLost))
         {
-            var dmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, opp.PlayerId, item.TriggerValue, isCombatDamage: false);
+            var dmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, opp.PlayerId, item.TriggerValue, isCombatDamage: false, targetIsPlayer: true);
             if (dmg <= 0) continue;
             ResourceEffectHandlers.AdjustLife(opp, -dmg, events);
             events.Add(new DamageDealtEvent(item.SourceInstanceId, opp.PlayerId, dmg, IsCombatDamage: false, IsCommanderDamage: false));

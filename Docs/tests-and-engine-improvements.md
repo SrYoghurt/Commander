@@ -43,6 +43,9 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la ra
   - **Convoke (`CR 702.51`):** `ConvokeRules`, `CastSpellAction.ConvokeCreatureIds`, *City on Fire*, *Collective Inferno*, *Pile On* y *Lethal Scheme* (con *Connive* vía `CardChoiceContinuations.ConniveCounter`).
   - **Station (`Spacecraft` / `Planet`):** `StationRules` en Capas 4/6, `ActivatedAbilityRegistry`, `LandEntryRules` y `TriggerRegistry` cubriendo *Exploration Broodship*, *Hearthhull, the Worldseed*, *Evendo, Waking Haven*, *The Eternity Elevator*, *U.S.S. Discovery* (*Discover 5*) y *U.S.S. Prometheus*.
   - **Gift (`CR 702.174`):** `CastOptionKind.Gift`, `GiftRules`, `GiftSpellRegistry` y `SpellEffectDefinition.GiftTargetSlots` cubriendo *Bilbo's Gambit*, *Peerless Recycling*, *Perch Protection*, *Sazacap's Brew*, *Scrapshooter*, *Starfall Invocation* y *Wear Down*.
+- [x] Puntos restantes repetidos en los 6 mazos (`278/278` pruebas):
+  - **Redirección en pila y Copy Spell avanzada:** `StackManipulationRules`, `StackManipulationSpellRegistry`, `TargetChoiceEffectKind.RedirectStackTarget` y `PendingNextSpellCopiesThisTurn` cubriendo *Bolt Bend* (con descuento `-3`), *Imp's Mischief*, *Untimely Malfunction* (incluyendo `CantBlockThisTurn`), *Chef's Kiss*, *Reverberate*, *Repeated Reverberation*, *Fury Storm*, *Dualcaster Mage*, *Zada, Hedron Grinder*, *Dual Casting*, *Mercurial Spelldancer* y *Primal Wellspring*.
+  - **Prepared (`// Soul Tether`), Adventure, Room y Morbid:** `SplitAndSpecialMechanicsRules` + `StackCostPayer` cubriendo *Heartwood Crafter*, *Konstrari Improviser*, *Woodwork Prodigy* (token *Heartwood*), *Bramble Familiar // Fetch Quest* (`CastOptionKind.Adventure`), *Spiked Corridor // Torture Pit* (`CastOptionKind.RoomBackHalf`, tokens *Devil* y `+2` no-combate a oponente en `DamageReplacementCalculator`) y *Séance Board* (`CounterType.Soul`).
 
 ### Pendiente
 

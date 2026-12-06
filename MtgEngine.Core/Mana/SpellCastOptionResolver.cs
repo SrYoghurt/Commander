@@ -67,6 +67,8 @@ public static partial class SpellCastOptionResolver
             CastOptionKind.Spree => card.Definition.OracleText.Contains("Spree", StringComparison.OrdinalIgnoreCase)
                 ? null : $"{card.Definition.Name} no tiene Spree.",
             CastOptionKind.Gift => GiftRules.ValidateGiftCast(state, player.PlayerId, card.Definition, action),
+            CastOptionKind.Adventure => SplitAndSpecialMechanicsRules.IsAdventureCard(card.Definition) ? null : $"{card.Definition.Name} no tiene cara Adventure.",
+            CastOptionKind.RoomBackHalf => SplitAndSpecialMechanicsRules.IsRoomCard(card.Definition) ? null : $"{card.Definition.Name} no es una carta Room.",
             _ => "Opción de lanzamiento no reconocida."
         };
     }
@@ -79,6 +81,9 @@ public static partial class SpellCastOptionResolver
         IReadOnlyList<int>? selectedModes)
     {
         var baseCost = ManaCostParser.Parse(card.Definition.ManaCost);
+        if (option is CastOptionKind.Adventure or CastOptionKind.RoomBackHalf
+            && card.Definition.BackFace is { } bf && !string.IsNullOrWhiteSpace(bf.ManaCost))
+            return ManaCostParser.Parse(bf.ManaCost);
         if (option == CastOptionKind.Overload && TryGetOverloadCost(card.Definition, out var overloadCost))
             return overloadCost;
         if (option == CastOptionKind.Flashback && TryGetFlashbackCost(card.Definition, out var fbCost))

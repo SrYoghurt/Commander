@@ -20,7 +20,9 @@ public static class ActivatedAbilityRegistry
         var activeName = CardFaceHelper.GetName(card);
         if (Registry.TryGetValue(activeName, out var list))
             return AppendDynamicAbilities(card.Definition, list);
-        return card.Definition.BackFace is null ? GetAbilities(card.Definition) : [];
+        return card.Definition.BackFace is null
+            ? GetAbilities(card.Definition)
+            : AppendDynamicAbilities(card.Definition, []);
     }
 
     public static bool HasManualAbilities(string cardName) => Registry.ContainsKey(cardName);
@@ -39,6 +41,17 @@ public static class ActivatedAbilityRegistry
         return AppendDynamicAbilities(definition, baseList);
     }
 
+    public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(GameState state, CardInstance card)
+    {
+        var list = GetAbilities(card);
+        if (StackManipulationRules.TryGetDualCastingAbility(state, card, list.Count, out var dual))
+            return [.. list, dual];
+        return list;
+    }
+
+    public static ActivatedAbilityDefinition? GetAbility(GameState state, CardInstance card, int abilityIndex) =>
+        GetAbilities(state, card).FirstOrDefault(a => a.Index == abilityIndex);
+
     private static IReadOnlyList<ActivatedAbilityDefinition> AppendDynamicAbilities(
         CardDefinition definition, IReadOnlyList<ActivatedAbilityDefinition> baseList)
     {
@@ -46,6 +59,8 @@ public static class ActivatedAbilityRegistry
             baseList = [.. baseList, crew];
         if (StationRules.TryGetStationAbility(definition, baseList.Count, out var station))
             baseList = [.. baseList, station];
+        if (SplitAndSpecialMechanicsRules.TryGetPreparedAbility(definition, baseList.Count, out var prep))
+            baseList = [.. baseList, prep];
         return baseList;
     }
 
@@ -66,7 +81,7 @@ public static class ActivatedAbilityRegistry
         List<GameEvent> events)
     {
         if (item.AbilityIndex is not int index) return false;
-        var ability = GetAbility(card, index) ?? GetAbility(card.Definition, index);
+        var ability = GetAbility(state, card, index) ?? GetAbility(card.Definition, index);
         return TryInvokeAbility(state, item, ability, manaChoice, events);
     }
 
@@ -103,6 +118,7 @@ public static class ActivatedAbilityRegistry
         UtilityLandAbilityRegistry.Register(map);
         PlaneswalkerAbilityRegistry.Register(map);
         StationRules.RegisterActivatedAbilities(map);
+        SplitAndSpecialMechanicsRules.RegisterActivatedAbilities(map);
         RegisterArtifactsAndTokens(map);
         CreatureAbilityRegistry.Register(map);
         return map;

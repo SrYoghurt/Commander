@@ -168,6 +168,9 @@ public static class TargetChoiceManager
             case TargetChoiceEffectKind.DoubleCreaturePower when !isPlayer && state.Cards.TryGetValue(targetId, out var boosted) && boosted.CurrentZone == Zone.Battlefield:
                 boosted.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, boosted));
                 break;
+            case TargetChoiceEffectKind.RedirectStackTarget:
+                StackManipulationRules.ApplyRedirectTarget(state, choice, targetId);
+                break;
         }
     }
 
@@ -192,7 +195,7 @@ public static class TargetChoiceManager
             var player = state.GetPlayer(targetId);
             if (player.HasLost) return;
             var dmg = source is not null
-                ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, baseAmount, isCombatDamage: false)
+                ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, baseAmount, isCombatDamage: false, targetIsPlayer: true)
                 : baseAmount;
             if (dmg <= 0) return;
             ResourceEffectHandlers.AdjustLife(player, -dmg, events);
