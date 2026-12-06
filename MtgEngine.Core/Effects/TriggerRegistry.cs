@@ -58,6 +58,8 @@ public static class TriggerRegistry
         DeckSpecificTriggerRegistry.Register(map);
         StationRules.RegisterTriggers(map);
         GiftRules.RegisterTriggers(map);
+        StackManipulationSpellRegistry.RegisterTriggers(map);
+        SplitAndSpecialMechanicsRules.RegisterTriggers(map);
         return map;
     }
 

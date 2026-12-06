@@ -58,6 +58,7 @@ public sealed class PlayerState
         CantGainLifeThisTurn = source.CantGainLifeThisTurn;
         LifeTotalCantChangeUntilNextTurn = source.LifeTotalCantChangeUntilNextTurn;
         HasProtectionFromEverythingUntilNextTurn = source.HasProtectionFromEverythingUntilNextTurn;
+        PendingNextSpellCopiesThisTurn = source.PendingNextSpellCopiesThisTurn;
         CardsDrawnThisTurn = source.CardsDrawnThisTurn;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
@@ -93,6 +94,7 @@ public sealed class PlayerState
     public bool CantGainLifeThisTurn { get; set; }
     public bool LifeTotalCantChangeUntilNextTurn { get; set; }
     public bool HasProtectionFromEverythingUntilNextTurn { get; set; }
+    public int PendingNextSpellCopiesThisTurn { get; set; }
     public int CardsDrawnThisTurn { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }

@@ -14,6 +14,7 @@ public static class DamageReplacementCalculator
         CardInstance Source,
         bool IsCombatDamage,
         bool IsOpponentSide,
+        bool TargetIsPlayer,
         bool IsCreatureSource,
         bool IsRedSource);
 
@@ -30,7 +31,9 @@ public static class DamageReplacementCalculator
         ["Trance Kuja, Fate Defied"] = (_, ctx) => (HasSourceSubtype(ctx, "Wizard") ? 2 : 1, 0),
         ["Kuja, Genome Sorcerer // Trance Kuja, Fate Defied"] = (perm, ctx) => (perm.IsTransformed && HasSourceSubtype(ctx, "Wizard") ? 2 : 1, 0),
         ["The Rollercrusher Ride"] = (_, ctx) => (!ctx.IsCombatDamage && StaticPermissionRules.HasDelirium(ctx.State, ctx.Source.ControllerId) ? 2 : 1, 0),
-        ["Tomik, Izzet Sparkmage"] = (_, ctx) => (1, !ctx.IsCombatDamage && ctx.IsOpponentSide ? 1 : 0)
+        ["Tomik, Izzet Sparkmage"] = (_, ctx) => (1, !ctx.IsCombatDamage && ctx.IsOpponentSide ? 1 : 0),
+        ["Spiked Corridor // Torture Pit"] = (perm, ctx) => (1, perm.RightDoorUnlocked && !ctx.IsCombatDamage && ctx.IsOpponentSide && ctx.TargetIsPlayer ? 2 : 0),
+        ["Torture Pit"] = (_, ctx) => (1, !ctx.IsCombatDamage && ctx.IsOpponentSide && ctx.TargetIsPlayer ? 2 : 0)
     };
 
     public static int ComputeModifiedDamage(
@@ -38,7 +41,8 @@ public static class DamageReplacementCalculator
         CardInstance? source,
         int targetControllerOrPlayerId,
         int baseAmount,
-        bool isCombatDamage)
+        bool isCombatDamage,
+        bool targetIsPlayer = false)
     {
         if (baseAmount <= 0 || source is null) return baseAmount;
 
@@ -47,6 +51,7 @@ public static class DamageReplacementCalculator
             source,
             isCombatDamage,
             IsOpponentSide: targetControllerOrPlayerId != source.ControllerId,
+            TargetIsPlayer: targetIsPlayer,
             IsCreatureSource: CardCharacteristicEvaluator.IsCreature(state, source),
             IsRedSource: IsRedCard(source.Definition));
 

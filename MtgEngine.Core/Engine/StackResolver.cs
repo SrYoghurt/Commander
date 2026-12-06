@@ -24,13 +24,13 @@ public sealed class StackResolver
         var sourceZone = card.CurrentZone;
 
         var manaBefore = player.ManaPool.Total;
-        PaySpellCost(state, player, card, sourceZone, action, events);
+        StackCostPayer.PaySpellCost(state, player, card, sourceZone, action, events);
         var noManaSpent = player.ManaPool.Total == manaBefore;
         var (nonlandDiscard, sacMv) = action.CastOption == CastOptionKind.Escape
             ? (false, 0)
-            : PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
+            : StackCostPayer.PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         if (action.CastOption == CastOptionKind.Escape)
-            PayEscapeCostCards(state, action.AdditionalCostCardIds, events);
+            StackCostPayer.PayEscapeCostCards(state, action.AdditionalCostCardIds, events);
         player.SpellsCastThisTurn++;
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) player.InstantSorceryCastThisTurn++;
         if (CardTypeHelper.HasColor(card.Definition, "U") || CardTypeHelper.HasColor(card.Definition, "B"))
@@ -59,6 +59,7 @@ public sealed class StackResolver
 
         state.Stack.Add(stackItem);
         events.Add(new SpellPutOnStackEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, targets, sourceZone, noManaSpent));
+        StackManipulationRules.ConsumePendingSpellCopies(state, stackItem, events);
         _priority.GrantPriorityToPlayer(state, player.PlayerId, events);
     }
 
@@ -66,10 +67,10 @@ public sealed class StackResolver
     {
         var player = state.GetPlayer(action.PlayerId);
         var card = state.GetCard(action.PermanentId);
-        var ability = ActivatedAbilityRegistry.GetAbility(card, action.AbilityIndex)
+        var ability = ActivatedAbilityRegistry.GetAbility(state, card, action.AbilityIndex)
             ?? throw new InvalidOperationException("Habilidad activada no encontrada.");
 
-        PayAbilityCosts(state, player, card, ability, action.CostCardIds, action.XValue, events);
+        StackCostPayer.PayAbilityCosts(state, player, card, ability, action.CostCardIds, action.XValue, events);
 
         var targets = action.TargetIds ?? [];
         var stackItem = new StackItem
@@ -88,6 +89,7 @@ public sealed class StackResolver
 
         state.Stack.Add(stackItem);
         events.Add(new AbilityActivatedEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, ability.Label, targets));
+        StackManipulationRules.ConsumePendingLoyaltyCopies(state, stackItem, events);
         _priority.GrantPriorityToPlayer(state, player.PlayerId, events);
     }
 
@@ -125,6 +127,7 @@ public sealed class StackResolver
 
         state.Stack.Add(stackItem);
         events.Add(new AbilityActivatedEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, ability.Label, targets));
+        StackManipulationRules.ConsumePendingLoyaltyCopies(state, stackItem, events);
         _priority.GrantPriorityToPlayer(state, player.PlayerId, events);
     }
 
@@ -144,98 +147,11 @@ public sealed class StackResolver
         _priority.GrantPriorityToActivePlayer(state, events);
     }
 
-    private static (bool NonlandDiscard, int SacrificedManaValue) PaySpellAdditionalCost(
-        GameState state, int? additionalCostCardId, List<GameEvent> events)
-    {
-        if (additionalCostCardId is not int id || !state.Cards.TryGetValue(id, out var costCard))
-            return (false, 0);
-
-        if (costCard.CurrentZone == Zone.Battlefield)
-        {
-            var mv = (int)costCard.Definition.ManaValue;
-            PermanentLifecycleHelper.SacrificePermanent(state, id, events);
-            return (false, mv);
-        }
-
-        var isNonland = !CardTypeHelper.IsLand(costCard.Definition);
-        MoveToGraveyardAsCost(state, id, events);
-        return (isNonland, 0);
-    }
-
-    private static void PayEscapeCostCards(GameState state, IReadOnlyList<int>? costCardIds, List<GameEvent> events)
-    {
-        if (costCardIds is null) return;
-        foreach (var id in costCardIds)
-        {
-            var fromZone = state.GetCard(id).CurrentZone;
-            state.MoveCardZone(id, Zone.Exile);
-            events.Add(new ZoneChangedEvent(id, fromZone, Zone.Exile));
-        }
-    }
-
-    /// <summary>
-    /// Descarta/mueve al cementerio una carta pagada como coste, emitiendo su zona de origen real.
-    /// </summary>
-    private static void MoveToGraveyardAsCost(GameState state, int cardId, List<GameEvent> events)
-    {
-        var fromZone = state.GetCard(cardId).CurrentZone;
-        state.MoveCardZone(cardId, Zone.Graveyard);
-        events.Add(new ZoneChangedEvent(cardId, fromZone, Zone.Graveyard));
-    }
-
-    private static void PayAbilityCosts(
-        GameState state, PlayerState player, CardInstance card, ActivatedAbilityDefinition ability,
-        IReadOnlyList<int>? costCardIds, int xValue, List<GameEvent> events)
-    {
-        if (!string.IsNullOrWhiteSpace(ability.ManaCost))
-        {
-            var cost = ManaCostParser.Parse(ability.ManaCost);
-            if (!ManaPaymentSolver.TryPay(player.ManaPool, cost))
-                throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
-        }
-
-        if (ability.RequiresTap) { card.IsTapped = true; events.Add(new PermanentTappedEvent(card.InstanceId, true)); }
-        if (ability.LifeCost > 0) ResourceEffectHandlers.AdjustLife(player, -ability.LifeCost, events);
-        if (ability.OncePerTurn) card.HasActivatedOncePerTurnAbility = true;
-        if (CardFaceHelper.IsPlaneswalker(card))
-        {
-            var delta = ability.IsVariableLoyaltyX ? -xValue : ability.LoyaltyDelta;
-            card.HasActivatedLoyaltyAbilityThisTurn = true;
-            card.Counters[CounterType.Loyalty] = Math.Max(0, card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) + delta);
-            if (delta > 0) events.Add(new CountersAddedEvent(card.InstanceId, player.PlayerId, CounterType.Loyalty, delta));
-        }
-
-        if (ability.SacrificeSelf) PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
-        if (costCardIds is null) return;
-        foreach (var costId in costCardIds)
-        {
-            if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType)) PermanentLifecycleHelper.SacrificePermanent(state, costId, events);
-            else MoveToGraveyardAsCost(state, costId, events);
-        }
-    }
-
-    private static void PaySpellCost(GameState state, PlayerState player, CardInstance card, Zone sourceZone, CastSpellAction action, List<GameEvent> events)
-    {
-        var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
-        var cost = SpellCastOptionResolver.ResolveEffectiveCost(card, spellDef, action.CastOption, action.KickerCount, action.SelectedModes);
-        if (sourceZone == Zone.Exile && card.ExilePlayPermission is { } ep)
-        {
-            if (ep.FreeCast) return;
-            if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
-        }
-        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone);
-        (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
-        ConvokeRules.TapConvokedCreatures(state, action.ConvokeCreatureIds, events);
-        if (!ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life, out var lifePaid))
-            throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
-        if (lifePaid > 0) ResourceEffectHandlers.AdjustLife(player, -lifePaid, events);
-        if (sourceZone == Zone.Command) player.IncrementCommanderCastCount(card.InstanceId);
-    }
-
     private static void ResolveSpellCard(GameState state, StackItem topItem, List<GameEvent> events)
     {
         var card = state.GetCard(topItem.SourceInstanceId);
         if (topItem.IsCopy) { SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events); return; }
+        if (topItem.CastOption == CastOptionKind.Adventure) { SplitAndSpecialMechanicsRules.ResolveAdventureSpell(state, topItem, card, events); return; }
         if (AuraRules.IsAura(card.Definition)) { AuraRules.ResolveAuraSpell(state, topItem, card, events); return; }
 
         var entersBattlefield = !CardTypeHelper.IsInstantOrSorcery(card.Definition);
@@ -254,7 +170,11 @@ public sealed class StackResolver
         }
 
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Stack, destination));
-        if (entersBattlefield) events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
+        if (entersBattlefield)
+        {
+            events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
+            SplitAndSpecialMechanicsRules.OnRoomEnteredBattlefield(state, card, topItem.CastOption, events);
+        }
         SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);
     }
 }

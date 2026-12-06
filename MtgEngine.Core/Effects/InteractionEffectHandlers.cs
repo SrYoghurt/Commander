@@ -21,7 +21,7 @@ public static class InteractionEffectHandlers
         var player = state.Players.FirstOrDefault(p => p.PlayerId == targetId && !p.HasLost);
         if (player is not null)
         {
-            var finalPlayerDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, targetId, amount, isCombatDamage: false);
+            var finalPlayerDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, targetId, amount, isCombatDamage: false, targetIsPlayer: true);
             ResourceEffectHandlers.AdjustLife(player, -finalPlayerDmg, events);
             events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalPlayerDmg, IsCombatDamage: false, IsCommanderDamage: false));
             return;
@@ -200,8 +200,9 @@ public static class InteractionEffectHandlers
         events.Add(new SpellCounteredEvent(targetStackItem.StackItemId, item.ControllerId));
         if (targetStackItem.IsSpell && !targetStackItem.IsCopy)
         {
-            state.MoveCardZone(targetStackItem.SourceInstanceId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(targetStackItem.SourceInstanceId, Zone.Stack, Zone.Graveyard));
+            var destination = targetStackItem.GetZoneWhenLeavingStack(Zone.Graveyard);
+            state.MoveCardZone(targetStackItem.SourceInstanceId, destination);
+            events.Add(new ZoneChangedEvent(targetStackItem.SourceInstanceId, Zone.Stack, destination));
         }
 
         for (var i = 0; i < treasureTokensForTargetController; i++)

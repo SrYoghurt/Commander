@@ -141,7 +141,7 @@ public sealed class TurnMachine
         foreach (var permanentId in state.Battlefield)
         {
             var perm = state.GetCard(permanentId);
-            perm.DamageMarked = 0;
+            perm.DamageMarked = 0; perm.CantBlockThisTurn = false;
             perm.ExileIfDiesThisTurn = false;
             perm.ReturnToBattlefieldTappedOnDie = false;
             if (perm.ReturnControlAtEndOfTurnToPlayerId is int prevOwner)
@@ -224,7 +224,7 @@ public sealed class TurnMachine
             player.InstantSorceryCastThisTurn = 0;
             player.CastBlueOrBlackSpellThisTurn = false;
             player.SpellsCannotBeCounteredThisTurn = false;
-            player.CantGainLifeThisTurn = false;
+            player.CantGainLifeThisTurn = false; player.PendingNextSpellCopiesThisTurn = 0;
             player.CardsDrawnThisTurn = 0;
         }
     }

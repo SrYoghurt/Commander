@@ -78,6 +78,11 @@ public static class PermanentLifecycleHelper
             card.Counters[CounterType.Loyalty] = loyalty;
         }
 
+        if (SplitAndSpecialMechanicsRules.EntersPrepared(card.Definition))
+        {
+            card.IsPrepared = true;
+        }
+
         var name = card.Definition.Name;
         if (name.Equals("Dark Depths", StringComparison.OrdinalIgnoreCase))
         {

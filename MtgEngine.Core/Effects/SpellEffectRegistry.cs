@@ -74,6 +74,7 @@ public static class SpellEffectRegistry
         ModalSpellRegistry.Register(map);
         TutorSpellRegistry.Register(map);
         GiftSpellRegistry.Register(map);
+        StackManipulationSpellRegistry.RegisterSpells(map);
         return map;
     }
 

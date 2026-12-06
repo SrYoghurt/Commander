@@ -177,7 +177,7 @@ public static class TriggerHandlers
                 continue;
             }
 
-            var finalDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, amount, isCombatDamage: false);
+            var finalDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, amount, isCombatDamage: false, targetIsPlayer: true);
             ResourceEffectHandlers.AdjustLife(player, -finalDmg, events);
             events.Add(new DamageDealtEvent(sourceId, player.PlayerId, finalDmg, IsCombatDamage: false, IsCommanderDamage: false));
         }

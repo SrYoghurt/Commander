@@ -26,6 +26,13 @@ public sealed record StackItem
     public IReadOnlyList<int> ConvokedCreatureIds { get; init; } = [];
     public int? GiftRecipientPlayerId { get; init; }
 
+    public Zone GetZoneWhenLeavingStack(Zone intendedDestination) => CastOption switch
+    {
+        CastOptionKind.Flashback => Zone.Exile,
+        CastOptionKind.Escape when intendedDestination == Zone.Graveyard => Zone.Exile,
+        _ => intendedDestination
+    };
+
     /// <summary>
     /// Valor de maná del permanente sacrificado como coste adicional del hechizo (ej. Eldritch Evolution).
     /// </summary>

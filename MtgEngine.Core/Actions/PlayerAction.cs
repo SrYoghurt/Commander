@@ -68,7 +68,9 @@ public enum CastOptionKind
     Spree = 5,
     Gift = 6,
     Escape = 7,
-    Retrace = 8
+    Retrace = 8,
+    Adventure = 9,
+    RoomBackHalf = 10
 }
 
 public sealed record CastSpellAction(
