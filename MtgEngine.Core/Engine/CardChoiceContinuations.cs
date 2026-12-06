@@ -44,6 +44,8 @@ public static class CardChoiceContinuations
     public const string HideawayLinkAndBottomRest = "hideaway_link_and_bottom";
     public const string CrewVehicle = "crew_vehicle";
     public const string GrantIndestructibleEot = "grant_indestructible_eot";
+    public const string ConniveCounter = "connive_counter";
+    public const string StationPermanent = "station_permanent";
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
@@ -102,7 +104,9 @@ public static class CardChoiceContinuations
         [SacrificeUnchosenLands] = ctx => ApplySacrificeUnchosen(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
         [HideawayLinkAndBottomRest] = ctx => ApplyHideawayLink(ctx.State, ctx.Args, ctx.ChosenCardIds, ctx.Events),
         [CrewVehicle] = ctx => VehicleCrewRules.ApplyCrewSelection(ctx.State, ctx.Args[0], ctx.Args[1], ctx.ChosenCardIds, ctx.Events),
-        [GrantIndestructibleEot] = ctx => { foreach (var id in ctx.ChosenCardIds) if (ctx.State.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Battlefield) c.UntilEndOfTurnKeywords.Add("Indestructible"); }
+        [GrantIndestructibleEot] = ctx => { foreach (var id in ctx.ChosenCardIds) if (ctx.State.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Battlefield) c.UntilEndOfTurnKeywords.Add("Indestructible"); },
+        [ConniveCounter] = ctx => Mana.ConvokeRules.ApplyConniveDiscardResult(ctx.State, ctx.ControllerId, ctx.Args[0], ctx.ChosenCardIds, ctx.Events),
+        [StationPermanent] = ctx => StationRules.ApplyStationSelection(ctx.State, ctx.ControllerId, ctx.Args[0], ctx.ChosenCardIds, ctx.Events)
     };
 
     public static IReadOnlyCollection<string> Keys => Handlers.Keys;
@@ -129,6 +133,8 @@ public static class CardChoiceContinuations
     public static CardChoiceContinuation CrewVehicleFor(int controllerId, int vehicleId, int crewPower) =>
         new(CrewVehicle, controllerId, [vehicleId, crewPower]);
     public static CardChoiceContinuation GrantIndestructibleEotFor(int controllerId) => new(GrantIndestructibleEot, controllerId, []);
+    public static CardChoiceContinuation ConniveCounterFor(int controllerId, int creatureId) => new(ConniveCounter, controllerId, [creatureId]);
+    public static CardChoiceContinuation StationPermanentFor(int controllerId, int stationId) => new(StationPermanent, controllerId, [stationId]);
 
     private static void ApplyHideawayLink(GameState state, IReadOnlyList<int> args, IReadOnlyList<int> chosenIds, List<GameEvent> events)
     {

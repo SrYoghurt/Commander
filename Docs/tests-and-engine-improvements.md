@@ -38,6 +38,11 @@ Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la ra
   - Enrutadas por `DamageReplacementCalculator` las 3 rutas de daño que lo omitían: `ScriptStepExecutor.ExecuteFight`, *Rakdos Charm* modo 3 (`ModalSpellRegistry.EachCreatureDamagesController`) y autodaño de tierras de maná (`LandAndManaActionExecutor.ExecuteTapForMana`).
   - Implementados duplicadores de poder/estadísticas (*Mightform Harmonizer* vía `TargetChoiceEffectKind.DoubleCreaturePower`, *Unnatural Growth* en `CombatDamageTriggerRegistry` y `ScriptDynamicAmount.DoubleCurrentPower` en el intérprete/mapper Forge).
   - Añadido test de `Deathtouch` + `Trample` con múltiples bloqueadores + *City on Fire* validando `DamageDealtEvent` y daño de comandante (`CombatTriggersAndTrampleTests`).
+- [x] Top 4 de mecánicas faltantes (`267/267` pruebas):
+  - **Emblemas (`CR 114`):** `EmblemState`, `EmblemRules`, `EmblemCreatedEvent`, triggers APNAP de emblemas, lealtad `-X` (`ActivateAbilityAction.XValue`) y cobertura de *Chandra, Awakened Inferno*, *Nissa, Vital Force*, *Ob Nixilis Reignited* y *Wrenn and Seven*.
+  - **Convoke (`CR 702.51`):** `ConvokeRules`, `CastSpellAction.ConvokeCreatureIds`, *City on Fire*, *Collective Inferno*, *Pile On* y *Lethal Scheme* (con *Connive* vía `CardChoiceContinuations.ConniveCounter`).
+  - **Station (`Spacecraft` / `Planet`):** `StationRules` en Capas 4/6, `ActivatedAbilityRegistry`, `LandEntryRules` y `TriggerRegistry` cubriendo *Exploration Broodship*, *Hearthhull, the Worldseed*, *Evendo, Waking Haven*, *The Eternity Elevator*, *U.S.S. Discovery* (*Discover 5*) y *U.S.S. Prometheus*.
+  - **Gift (`CR 702.174`):** `CastOptionKind.Gift`, `GiftRules`, `GiftSpellRegistry` y `SpellEffectDefinition.GiftTargetSlots` cubriendo *Bilbo's Gambit*, *Peerless Recycling*, *Perch Protection*, *Sazacap's Brew*, *Scrapshooter*, *Starfall Invocation* y *Wear Down*.
 
 ### Pendiente
 

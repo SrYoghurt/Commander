@@ -19,6 +19,7 @@ public sealed class GameState
     private int _nextStackItemId = 1;
     private int _nextSearchId = 1;
     private int _nextChoiceId = 1;
+    private int _nextEmblemId = 1;
 
     public GameState(IEnumerable<PlayerState> players)
     {
@@ -40,6 +41,7 @@ public sealed class GameState
         PendingDieReturnIds = [];
         PendingForcedSacrificeIds = [];
         ExtraTurnPlayerIds = [];
+        Emblems = [];
         TurnNumber = 1;
         CurrentPhase = TurnPhase.Beginning;
         CurrentStep = TurnStep.Untap;
@@ -59,6 +61,8 @@ public sealed class GameState
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
         PendingForcedSacrificeIds = [.. source.PendingForcedSacrificeIds];
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
+        Emblems = [.. source.Emblems];
+        SpellsCantBeCastThisTurn = source.SpellsCantBeCastThisTurn;
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
         ActivePlayerIndex = source.ActivePlayerIndex;
@@ -72,8 +76,10 @@ public sealed class GameState
         _nextStackItemId = source._nextStackItemId;
         _nextSearchId = source._nextSearchId;
         _nextChoiceId = source._nextChoiceId;
+        _nextEmblemId = source._nextEmblemId;
     }
 
+    public bool SpellsCantBeCastThisTurn { get; set; }
     public bool IsInMulliganPhase { get; set; }
     public int TurnNumber { get; set; }
     public int ActivePlayerIndex { get; set; }
@@ -98,6 +104,7 @@ public sealed class GameState
     public List<int> PendingDieReturnIds { get; }
     public List<int> PendingForcedSacrificeIds { get; }
     public List<int> ExtraTurnPlayerIds { get; }
+    public List<EmblemState> Emblems { get; }
 
     public PlayerState GetPlayer(int playerId) =>
         _players.FirstOrDefault(p => p.PlayerId == playerId)
@@ -120,6 +127,7 @@ public sealed class GameState
     public int AllocateStackItemId() => _nextStackItemId++;
     public int AllocateSearchId() => _nextSearchId++;
     public int AllocateChoiceId() => _nextChoiceId++;
+    public int AllocateEmblemId() => _nextEmblemId++;
 
     public void MoveCardZone(int instanceId, Zone destination)
     {
@@ -187,6 +195,7 @@ public sealed class GameState
         card.UntilEndOfTurnKeywords.Clear();
         card.AnimationEffect = null;
         card.KickedTimes = 0;
+        card.PromisedGiftRecipientPlayerId = null;
         card.ControllerId = card.OwnerId;
         card.Counters.Clear();
         DetachCardRelations(card);
@@ -215,33 +224,15 @@ public sealed class GameState
 
     private void RemoveFromZoneCollection(CardInstance card)
     {
-        if (card.CurrentZone == Zone.Battlefield)
-        {
-            _battlefield.Remove(card.InstanceId);
-            return;
-        }
-
-        if (card.CurrentZone == Zone.Stack)
-        {
-            return;
-        }
-
+        if (card.CurrentZone == Zone.Battlefield) { _battlefield.Remove(card.InstanceId); return; }
+        if (card.CurrentZone == Zone.Stack) return;
         GetPlayer(card.OwnerId).GetOwnedZoneList(card.CurrentZone)?.Remove(card.InstanceId);
     }
 
     private void AddToZoneCollection(CardInstance card, Zone destination)
     {
-        if (destination == Zone.Battlefield)
-        {
-            _battlefield.Add(card.InstanceId);
-            return;
-        }
-
-        if (destination == Zone.Stack)
-        {
-            return;
-        }
-
+        if (destination == Zone.Battlefield) { _battlefield.Add(card.InstanceId); return; }
+        if (destination == Zone.Stack) return;
         GetPlayer(card.OwnerId).GetOwnedZoneList(destination)?.Add(card.InstanceId);
     }
 }

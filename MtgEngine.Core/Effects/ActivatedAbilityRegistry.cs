@@ -18,7 +18,8 @@ public static class ActivatedAbilityRegistry
     {
         ArgumentNullException.ThrowIfNull(card);
         var activeName = CardFaceHelper.GetName(card);
-        if (Registry.TryGetValue(activeName, out var list)) return list;
+        if (Registry.TryGetValue(activeName, out var list))
+            return AppendDynamicAbilities(card.Definition, list);
         return card.Definition.BackFace is null ? GetAbilities(card.Definition) : [];
     }
 
@@ -35,8 +36,16 @@ public static class ActivatedAbilityRegistry
                     ? [equip]
                     : [];
 
+        return AppendDynamicAbilities(definition, baseList);
+    }
+
+    private static IReadOnlyList<ActivatedAbilityDefinition> AppendDynamicAbilities(
+        CardDefinition definition, IReadOnlyList<ActivatedAbilityDefinition> baseList)
+    {
         if (VehicleCrewRules.TryGetCrewAbility(definition, baseList.Count, out var crew))
-            return [.. baseList, crew];
+            baseList = [.. baseList, crew];
+        if (StationRules.TryGetStationAbility(definition, baseList.Count, out var station))
+            baseList = [.. baseList, station];
         return baseList;
     }
 
@@ -93,6 +102,7 @@ public static class ActivatedAbilityRegistry
 
         UtilityLandAbilityRegistry.Register(map);
         PlaneswalkerAbilityRegistry.Register(map);
+        StationRules.RegisterActivatedAbilities(map);
         RegisterArtifactsAndTokens(map);
         CreatureAbilityRegistry.Register(map);
         return map;

@@ -56,6 +56,8 @@ public static class TriggerRegistry
         DfcTriggerRegistry.Register(map);
         LandfallAndUpkeepTriggerRegistry.Register(map);
         DeckSpecificTriggerRegistry.Register(map);
+        StationRules.RegisterTriggers(map);
+        GiftRules.RegisterTriggers(map);
         return map;
     }
 

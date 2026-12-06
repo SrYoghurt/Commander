@@ -17,10 +17,12 @@ public sealed class TriggerManager
             return;
         }
 
+        var endIndex = events.Count;
         var pending = new List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)>();
-        for (var i = startIndex; i < events.Count; i++)
+        for (var i = startIndex; i < endIndex; i++)
         {
             CollectTriggersForEvent(state, events[i], pending);
+            EmblemRules.QueueTriggersForEvent(state, events[i], events);
         }
 
         if (pending.Count == 0)

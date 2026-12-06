@@ -65,7 +65,10 @@ public enum CastOptionKind
     Overload = 2,
     Flashback = 3,
     Spectacle = 4,
-    Spree = 5
+    Spree = 5,
+    Gift = 6,
+    Escape = 7,
+    Retrace = 8
 }
 
 public sealed record CastSpellAction(
@@ -76,7 +79,10 @@ public sealed record CastSpellAction(
     int XValue = 0,
     int? AdditionalCostCardId = null,
     CastOptionKind CastOption = CastOptionKind.Normal,
-    int KickerCount = 0) : PlayerAction(PlayerId);
+    int KickerCount = 0,
+    IReadOnlyList<int>? ConvokeCreatureIds = null,
+    int? GiftRecipientPlayerId = null,
+    IReadOnlyList<int>? AdditionalCostCardIds = null) : PlayerAction(PlayerId);
 
 public sealed record ActivateAbilityAction(
     int PlayerId,
@@ -84,7 +90,8 @@ public sealed record ActivateAbilityAction(
     int AbilityIndex,
     IReadOnlyList<int>? TargetIds = null,
     ManaColor? ManaChoice = null,
-    IReadOnlyList<int>? CostCardIds = null) : PlayerAction(PlayerId);
+    IReadOnlyList<int>? CostCardIds = null,
+    int XValue = 0) : PlayerAction(PlayerId);
 
 public sealed record ActivateHandAbilityAction(
     int PlayerId,

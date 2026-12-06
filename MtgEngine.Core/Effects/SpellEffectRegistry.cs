@@ -36,7 +36,8 @@ public static class SpellEffectRegistry
 
         if (def.Modes is { Count: > 0 } modes) { ResolveModalSpell(state, item, modes, events); return true; }
 
-        if (item.CastOption != CastOptionKind.Overload && def.TargetSlots is null)
+        var usesGiftSlots = item.CastOption == CastOptionKind.Gift && def.GiftTargetSlots is { Count: > 0 };
+        if (item.CastOption != CastOptionKind.Overload && def.TargetSlots is null && !usesGiftSlots)
         {
             var effKind = item.CastOption == CastOptionKind.Kicker && def.KickedTargetKind is TargetKind kk ? kk : def.TargetKind;
             if (effKind != TargetKind.None &&
@@ -72,6 +73,7 @@ public static class SpellEffectRegistry
         DeckInteractionSpellRegistry.Register(map);
         ModalSpellRegistry.Register(map);
         TutorSpellRegistry.Register(map);
+        GiftSpellRegistry.Register(map);
         return map;
     }
 
@@ -133,8 +135,6 @@ public static class SpellEffectRegistry
             ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure");
             ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure");
         });
-        map["Sazacap's Brew"] = new(TargetKind.Player, "Elige jugador objetivo", (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.TargetIds[0], 2, 0, e),
-            ExtraCastCheck: SpellCastRules.RequireOtherCardInHand, AdditionalCost: SpellAdditionalCostKind.DiscardCard);
         map["Grab the Prize"] = DiscardCostSpell((s, i, e) =>
         {
             ResourceEffectHandlers.DrawCards(s, i.ControllerId, 2, 0, e);
@@ -193,7 +193,6 @@ public static class SpellEffectRegistry
         map["Fatal Push"] = Target(TargetKind.Creature, "Elige criatura objetivo", DeckSpellHandlers.FatalPushEffect);
         map["Disenchant"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
         map["Nature's Claim"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e, targetControllerLifeGain: 4));
-        map["Wear Down"] = Target(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento", (s, i, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e));
         map["Tear Asunder"] = new(TargetKind.ArtifactOrEnchantment, "Elige artefacto o encantamiento (o no-tierra si fue Kicked)", (s, i, e) => InteractionEffectHandlers.ExileTarget(s, i, false, false, e), KickedTargetKind: TargetKind.NonlandPermanent);
         map["Chaos Warp"] = Target(TargetKind.Permanent, "Elige permanente objetivo", InteractionEffectHandlers.ChaosWarpTarget);
         map["Counterspell"] = Target(TargetKind.SpellOnStack, "Elige hechizo en la pila", (s, i, e) => InteractionEffectHandlers.CounterTargetSpell(s, i, 0, e));

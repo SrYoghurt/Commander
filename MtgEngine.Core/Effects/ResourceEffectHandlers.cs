@@ -189,7 +189,7 @@ public static class ResourceEffectHandlers
 
     public static void AdjustLife(PlayerState player, int delta, List<GameEvent> events)
     {
-        if (delta == 0) return;
+        if (delta == 0 || player.LifeTotalCantChangeUntilNextTurn) return;
         var oldLife = player.Life;
         player.Life += delta;
         if (delta < 0) player.LifeLostThisTurn += -delta;
