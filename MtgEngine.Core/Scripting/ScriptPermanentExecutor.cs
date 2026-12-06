@@ -56,15 +56,16 @@ internal static class ScriptPermanentExecutor
         var target = ResolveBattlefieldTarget(state, item, step);
         if (target is null) return;
 
-        var dyn = step.DynamicAmount == ScriptDynamicAmount.Fixed ? 0 : ResolveAmount(state, item, step);
-        target.UntilEndOfTurnPowerBonus += step.DynamicAmount == ScriptDynamicAmount.Fixed ? step.PowerDelta : dyn;
-        target.UntilEndOfTurnToughnessBonus += step.DynamicAmount == ScriptDynamicAmount.Fixed ? step.ToughnessDelta : dyn;
+        var dyn = step.DynamicAmount is ScriptDynamicAmount.Fixed or ScriptDynamicAmount.DoubleCurrentStats or ScriptDynamicAmount.DoubleCurrentPower
+            ? 0
+            : ResolveAmount(state, item, step);
+        ApplyPumpStats(state, target, step, dyn);
         foreach (var kw in step.Keywords) target.UntilEndOfTurnKeywords.Add(kw);
     }
 
     public static void ExecutePumpAll(GameState state, StackItem item, ScriptStep step)
     {
-        var dyn = step.DynamicAmount is ScriptDynamicAmount.Fixed or ScriptDynamicAmount.DoubleCurrentStats
+        var dyn = step.DynamicAmount is ScriptDynamicAmount.Fixed or ScriptDynamicAmount.DoubleCurrentStats or ScriptDynamicAmount.DoubleCurrentPower
             ? 0
             : ResolveAmount(state, item, step);
         foreach (var id in state.Battlefield)
@@ -73,7 +74,7 @@ internal static class ScriptPermanentExecutor
             if (!MatchesFilter(state, card, item.ControllerId, step.PermanentFilter)) continue;
             if (step.MinToughnessFilter > 0 && CardCharacteristicEvaluator.GetEffectiveToughness(state, card) < step.MinToughnessFilter) continue;
 
-            ApplyPumpAllStats(state, card, step, dyn);
+            ApplyPumpStats(state, card, step, dyn);
             foreach (var kw in step.Keywords) card.UntilEndOfTurnKeywords.Add(kw);
         }
     }
@@ -147,12 +148,17 @@ internal static class ScriptPermanentExecutor
         return id > 0 && state.Cards.TryGetValue(id, out var card) && card.CurrentZone == Zone.Battlefield ? card : null;
     }
 
-    private static void ApplyPumpAllStats(GameState state, CardInstance card, ScriptStep step, int dyn)
+    private static void ApplyPumpStats(GameState state, CardInstance card, ScriptStep step, int dyn)
     {
         if (step.DynamicAmount == ScriptDynamicAmount.DoubleCurrentStats)
         {
             card.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, card));
             card.UntilEndOfTurnToughnessBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(state, card));
+            return;
+        }
+        if (step.DynamicAmount == ScriptDynamicAmount.DoubleCurrentPower)
+        {
+            card.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, card));
             return;
         }
         card.UntilEndOfTurnPowerBonus += step.DynamicAmount == ScriptDynamicAmount.Fixed ? step.PowerDelta : dyn;

@@ -74,6 +74,24 @@ internal static class CombatDamageTriggerRegistry
                     if (isPerm) e.Add(new PermanentEnteredBattlefieldEvent(topId, c.Definition.Name, c.ControllerId, false));
                 })
         ];
+
+        map["Unnatural Growth"] =
+        [
+            new TriggerDefinition("unnatural_growth_combat", TriggerKind.BeginningOfCombat, "Inicio de combate: duplicar F/R de tus criaturas",
+                (_, _, ev) => ev is PhaseChangedEvent { Step: TurnStep.BeginningOfCombat },
+                ResolveUnnaturalGrowth)
+        ];
+    }
+
+    private static void ResolveUnnaturalGrowth(GameState state, StackItem item, List<GameEvent> events)
+    {
+        foreach (var id in state.Battlefield)
+        {
+            var card = state.GetCard(id);
+            if (card.ControllerId != item.ControllerId || !CardCharacteristicEvaluator.IsCreature(state, card)) continue;
+            card.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, card));
+            card.UntilEndOfTurnToughnessBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(state, card));
+        }
     }
 
     private static bool IsOwnCombatDamageEvent(GameState _, CardInstance self, GameEvent ev) =>

@@ -29,7 +29,8 @@ public static class DamageReplacementCalculator
         ["Fated Firepower"] = (perm, ctx) => (1, ctx.IsOpponentSide ? perm.Counters.GetValueOrDefault(CounterType.Fire, 0) : 0),
         ["Trance Kuja, Fate Defied"] = (_, ctx) => (HasSourceSubtype(ctx, "Wizard") ? 2 : 1, 0),
         ["Kuja, Genome Sorcerer // Trance Kuja, Fate Defied"] = (perm, ctx) => (perm.IsTransformed && HasSourceSubtype(ctx, "Wizard") ? 2 : 1, 0),
-        ["The Rollercrusher Ride"] = (_, ctx) => (!ctx.IsCombatDamage && StaticPermissionRules.HasDelirium(ctx.State, ctx.Source.ControllerId) ? 2 : 1, 0)
+        ["The Rollercrusher Ride"] = (_, ctx) => (!ctx.IsCombatDamage && StaticPermissionRules.HasDelirium(ctx.State, ctx.Source.ControllerId) ? 2 : 1, 0),
+        ["Tomik, Izzet Sparkmage"] = (_, ctx) => (1, !ctx.IsCombatDamage && ctx.IsOpponentSide ? 1 : 0)
     };
 
     public static int ComputeModifiedDamage(

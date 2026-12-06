@@ -175,8 +175,19 @@ public static class ScriptStepExecutor
 
         var atkPow = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, attacker));
         var defPow = Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, defender));
-        if (atkPow > 0) { defender.DamageMarked += atkPow; events.Add(new DamageDealtEvent(attacker.InstanceId, defender.InstanceId, atkPow, false, false)); }
-        if (defPow > 0) { attacker.DamageMarked += defPow; events.Add(new DamageDealtEvent(defender.InstanceId, attacker.InstanceId, defPow, false, false)); }
+        if (atkPow > 0)
+        {
+            var dmg = DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defender.ControllerId, atkPow, isCombatDamage: false);
+            defender.DamageMarked += dmg;
+            events.Add(new DamageDealtEvent(attacker.InstanceId, defender.InstanceId, dmg, false, false));
+        }
+
+        if (defPow > 0)
+        {
+            var dmg = DamageReplacementCalculator.ComputeModifiedDamage(state, defender, attacker.ControllerId, defPow, isCombatDamage: false);
+            attacker.DamageMarked += dmg;
+            events.Add(new DamageDealtEvent(defender.InstanceId, attacker.InstanceId, dmg, false, false));
+        }
     }
 
     private static int ResolvePlayerTarget(StackItem item, ScriptStep step)

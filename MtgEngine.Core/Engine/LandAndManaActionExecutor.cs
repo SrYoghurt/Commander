@@ -77,7 +77,9 @@ internal static class LandAndManaActionExecutor
         }
 
         if (selfDamage <= 0) return;
-        ResourceEffectHandlers.AdjustLife(player, -selfDamage, events);
-        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, selfDamage, false, false));
+        var finalDamage = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, card, player.PlayerId, selfDamage, isCombatDamage: false);
+        if (finalDamage <= 0) return;
+        ResourceEffectHandlers.AdjustLife(player, -finalDamage, events);
+        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, finalDamage, false, false));
     }
 }

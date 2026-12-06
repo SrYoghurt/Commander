@@ -64,8 +64,10 @@ internal static class ModalSpellRegistry
             if (!CardCharacteristicEvaluator.IsCreature(state, creature)) continue;
 
             var controller = state.GetPlayer(creature.ControllerId);
-            ResourceEffectHandlers.AdjustLife(controller, -1, events);
-            events.Add(new DamageDealtEvent(creature.InstanceId, controller.PlayerId, 1, IsCombatDamage: false, IsCommanderDamage: false));
+            var dmg = DamageReplacementCalculator.ComputeModifiedDamage(state, creature, controller.PlayerId, 1, isCombatDamage: false);
+            if (dmg <= 0) continue;
+            ResourceEffectHandlers.AdjustLife(controller, -dmg, events);
+            events.Add(new DamageDealtEvent(creature.InstanceId, controller.PlayerId, dmg, IsCombatDamage: false, IsCommanderDamage: false));
         }
     }
 

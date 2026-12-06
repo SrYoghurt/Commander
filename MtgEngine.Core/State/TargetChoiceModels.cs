@@ -12,7 +12,8 @@ public enum TargetChoiceEffectKind
     DealDamage,
     DrainLife,
     ExecuteScriptStep,
-    CastSpellCopy
+    CastSpellCopy,
+    DoubleCreaturePower
 }
 
 /// <summary>
