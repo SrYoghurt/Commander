@@ -161,7 +161,7 @@ script = ExtResource("13_mana")
 [node name="MyGraveyardButton" type="Button" parent="MainHBox/CenterVBox/LocalStatsPanel/LocalStatsRow"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Cementerio (0)"
+text = "Cementerio y Exilio"
 
 [node name="BoardSplit" type="HBoxContainer" parent="MainHBox/CenterVBox"]
 layout_mode = 2

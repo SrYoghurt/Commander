@@ -146,7 +146,7 @@ public partial class TableView : Control
         var viewer = state.Players.First(p => p.PlayerId == state.ViewerPlayerId);
         _localStatsLabel.Text = $"{viewer.Name} • {viewer.Life} HP • Tierras: {viewer.LandsPlayedThisTurn}/{viewer.MaxLandsPerTurn} • Bib: {viewer.LibraryCount}";
         _manaPoolBar.UpdatePool(state.ViewerManaPool);
-        _myGraveyardButton.Text = $"Cementerio ({viewer.Graveyard.Count})";
+        _myGraveyardButton.Text = $"Cem. {viewer.Graveyard.Count} | Ex. {viewer.Exile.Count}";
 
         _commandRow.RenderCards(viewer.CommandZone, _catalog);
         _battlefieldPanel.Render(state, _catalog, _interaction.GetBattlefieldSelectedIds());

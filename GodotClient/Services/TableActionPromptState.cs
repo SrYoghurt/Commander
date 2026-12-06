@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Mana;
@@ -33,7 +34,9 @@ public sealed class TableActionPromptState
         if (PendingManaSource is not null && !state.Battlefield.Any(c => c.InstanceId == PendingManaSource.InstanceId && !c.IsTapped)) PendingManaSource = null;
         if (PendingPermanentMenu is not null && !state.Battlefield.Any(c => c.InstanceId == PendingPermanentMenu.InstanceId)) PendingPermanentMenu = null;
         if (PendingHandMenu is not null && !state.ViewerHand.Any(c => c.InstanceId == PendingHandMenu.InstanceId)) PendingHandMenu = null;
-        if (PendingShockland is not null && !state.ViewerHand.Any(c => c.InstanceId == PendingShockland.InstanceId)) PendingShockland = null;
+        if (PendingShockland is not null
+            && !state.ViewerHand.Any(c => c.InstanceId == PendingShockland.InstanceId)
+            && !state.ViewerPlayableExile.Any(c => c.InstanceId == PendingShockland.InstanceId)) PendingShockland = null;
     }
 
     public void Clear()
@@ -61,6 +64,33 @@ public sealed class TableActionPromptState
             if (card.AvailableAbilities.Count > 0) { Clear(); PendingPermanentMenu = card; return true; }
             if (!card.IsTapped && TryHandleManaClick(state.ViewerPlayerId, card, out immediateAction)) return true;
             Clear();
+            return true;
+        }
+        if (TableTargetFilter.IsPlayableExileCard(state, card))
+        {
+            if (state.PriorityPlayerId != state.ViewerPlayerId) return true;
+            if (card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase))
+            {
+                if (card.HasOptionalPayLifeOnEnter && TablePromptHelpers.CanAttemptLandPlay(state))
+                {
+                    Clear();
+                    PendingShockland = card;
+                    return true;
+                }
+
+                Clear();
+                immediateAction = new PlayLandAction(state.ViewerPlayerId, card.InstanceId);
+                return true;
+            }
+
+            if (TableSpellCastFlow.RequiresPrompt(card))
+            {
+                Clear();
+                return SpellCast.TryStart(card);
+            }
+
+            Clear();
+            immediateAction = new CastSpellAction(state.ViewerPlayerId, card.InstanceId);
             return true;
         }
 

@@ -96,5 +96,6 @@ public sealed class TableSpellCastFlow
 
     private static CardView? FindCastableCard(PlayerViewState state, int instanceId) =>
         state.ViewerHand.FirstOrDefault(c => c.InstanceId == instanceId)
-        ?? state.Players.Where(p => p.PlayerId == state.ViewerPlayerId).SelectMany(p => p.CommandZone).FirstOrDefault(c => c.InstanceId == instanceId);
+        ?? state.Players.Where(p => p.PlayerId == state.ViewerPlayerId).SelectMany(p => p.CommandZone).FirstOrDefault(c => c.InstanceId == instanceId)
+        ?? state.ViewerPlayableExile.FirstOrDefault(c => c.InstanceId == instanceId);
 }
