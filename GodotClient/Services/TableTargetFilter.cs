@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -45,8 +46,11 @@ public static class TableTargetFilter
 
     public static bool IsSpellCastSource(int viewerPlayerId, CardView card) =>
         (card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && !HasType(card, "Land"))
-        || (card.CurrentZone == Zone.Command && card.OwnerId == viewerPlayerId && card.IsCommander)
-        || (card.CurrentZone == Zone.Exile && !HasType(card, "Land"));
+        || (card.CurrentZone == Zone.Command && card.OwnerId == viewerPlayerId && card.IsCommander);
+
+    public static bool IsPlayableExileCard(PlayerViewState state, CardView card) =>
+        card.CurrentZone == Zone.Exile
+        && state.ViewerPlayableExile.Any(exiled => exiled.InstanceId == card.InstanceId);
 
     public static string BuildTargetPromptText(string name, TargetKind kind) => kind switch
     {
