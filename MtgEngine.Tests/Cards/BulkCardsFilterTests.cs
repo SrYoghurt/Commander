@@ -94,6 +94,45 @@ public sealed class BulkCardsFilterTests
     }
 
     [Fact]
+    public async Task FilterAsync_ShouldNotReportFrontAndFullNamesAsSeparateCards()
+    {
+        const string bulkJson = """
+            [
+              {
+                "id": "primal-1",
+                "oracle_id": "oracle-primal",
+                "name": "Primal Amulet // Primal Wellspring",
+                "layout": "transform",
+                "cmc": 4.0,
+                "card_faces": [
+                  {
+                    "name": "Primal Amulet",
+                    "mana_cost": "{4}",
+                    "type_line": "Artifact",
+                    "oracle_text": "Transforms after four counters.",
+                    "image_uris": { "normal": "https://img.example/primal.jpg" }
+                  },
+                  {
+                    "name": "Primal Wellspring",
+                    "type_line": "Land",
+                    "oracle_text": "Add one mana.",
+                    "image_uris": { "normal": "https://img.example/wellspring.jpg" }
+                  }
+                ]
+              }
+            ]
+            """;
+
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(bulkJson));
+        var result = await new BulkCardsFilter().FilterAsync(
+            stream,
+            ["Primal Amulet", "Primal Amulet // Primal Wellspring"]);
+
+        Assert.Single(result.MatchedCards);
+        Assert.Empty(result.MissingCardNames);
+    }
+
+    [Fact]
     public async Task CardsPoolSerializer_ShouldRoundTripCardDefinitions()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"cards_pool_{Guid.NewGuid():N}.json");

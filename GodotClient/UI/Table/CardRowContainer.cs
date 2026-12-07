@@ -14,6 +14,7 @@ public partial class CardRowContainer : ScrollContainer
     private static readonly PackedScene CardTileScene = GD.Load<PackedScene>("res://UI/Table/CardTileView.tscn");
 
     private readonly List<CardTileView> _tiles = [];
+    private readonly List<Control> _entries = [];
     private HBoxContainer _cardsBox = null!;
 
     public event Action<CardView>? CardHovered;
@@ -36,12 +37,37 @@ public partial class CardRowContainer : ScrollContainer
         foreach (var card in cards)
         {
             var tile = CardTileScene.Instantiate<CardTileView>();
-            _cardsBox.AddChild(tile);
             tile.Bind(card, catalog, isCompact, selectedIds?.Contains(card.InstanceId) == true);
-            tile.Hovered += OnTileHovered;
-            tile.Clicked += OnTileClicked;
-            _tiles.Add(tile);
+            RegisterTile(tile);
+            AddEntry(tile);
         }
+    }
+
+    public void RenderBattlefieldGroups(
+        IEnumerable<BattlefieldCardGroup> groups,
+        DeckCatalogService catalog,
+        bool isCompact = false,
+        IReadOnlySet<int>? selectedIds = null)
+    {
+        ClearTiles();
+        foreach (var group in groups)
+        {
+            var entry = BattlefieldCardStackRenderer.CreateGroup(group, catalog, isCompact, selectedIds, RegisterTile);
+            AddEntry(entry);
+        }
+    }
+
+    private void RegisterTile(CardTileView tile)
+    {
+        tile.Hovered += OnTileHovered;
+        tile.Clicked += OnTileClicked;
+        _tiles.Add(tile);
+    }
+
+    private void AddEntry(Control entry)
+    {
+        _cardsBox.AddChild(entry);
+        _entries.Add(entry);
     }
 
     private void ClearTiles()
@@ -51,10 +77,15 @@ public partial class CardRowContainer : ScrollContainer
             if (!IsInstanceValid(tile)) continue;
             tile.Hovered -= OnTileHovered;
             tile.Clicked -= OnTileClicked;
-            tile.QueueFree();
+        }
+
+        foreach (var entry in _entries)
+        {
+            if (IsInstanceValid(entry)) entry.QueueFree();
         }
 
         _tiles.Clear();
+        _entries.Clear();
     }
 
     private void OnTileHovered(CardView card) => CardHovered?.Invoke(card);

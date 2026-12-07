@@ -11,7 +11,7 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static partial class AuraRules
 {
-    [GeneratedRegex(@"Enchanted\s+\w+\s+gets\s+([+-]\d+)/([+-]\d+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:Enchanted|Equipped)\s+\w+\s+gets\s+([+-]\d+)/([+-]\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex StatBonusRegex();
 
     private static readonly string[] GrantableKeywords =
@@ -85,8 +85,9 @@ public static partial class AuraRules
     {
         if (ValidateAuraCastTarget(state, topItem.ControllerId, aura.Definition, topItem.TargetIds) is not null)
         {
-            state.MoveCardZone(aura.InstanceId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(aura.InstanceId, Zone.Stack, Zone.Graveyard));
+            var destination = topItem.GetZoneWhenLeavingStack(Zone.Graveyard);
+            state.MoveCardZone(aura.InstanceId, destination);
+            events.Add(new ZoneChangedEvent(aura.InstanceId, Zone.Stack, destination));
             return;
         }
 
@@ -107,7 +108,9 @@ public static partial class AuraRules
 
     public static (int PowerDelta, int ToughnessDelta, IReadOnlyList<string> Keywords) GetAuraModifiers(CardInstance attachment)
     {
-        if (!IsAura(attachment.Definition)) return (0, 0, []);
+        if (!IsAura(attachment.Definition)
+            && !attachment.Definition.Subtypes.Any(subtype => subtype.Equals("Equipment", StringComparison.OrdinalIgnoreCase)))
+            return (0, 0, []);
         var oracle = attachment.Definition.OracleText;
         var pow = 0;
         var tgh = 0;

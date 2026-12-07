@@ -51,9 +51,11 @@ public static class TriggerRegistry
     {
         var map = new Dictionary<string, IReadOnlyList<TriggerDefinition>>(StringComparer.OrdinalIgnoreCase);
         RegisterCommanders(map);
+        NewDeckCommanderRules.RegisterTriggers(map);
         RegisterSpellTriggers(map);
         CombatDamageTriggerRegistry.Register(map);
         DfcTriggerRegistry.Register(map);
+        LibrarySearchTriggerRegistry.Register(map);
         LandfallAndUpkeepTriggerRegistry.Register(map);
         DeckSpecificTriggerRegistry.Register(map);
         StationRules.RegisterTriggers(map);

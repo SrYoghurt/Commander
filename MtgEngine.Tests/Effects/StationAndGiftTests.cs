@@ -5,6 +5,7 @@ using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
+using MtgEngine.Core.Views;
 using MtgEngine.Tests.Support;
 using static MtgEngine.Tests.Support.EngineTestDriver;
 
@@ -12,6 +13,81 @@ namespace MtgEngine.Tests.Effects;
 
 public sealed class StationAndGiftTests
 {
+    [Fact]
+    public void ExplorationBroodship_ShouldCastPermanentFromGraveyardBySacrificingLand()
+    {
+        var (engine, state) = CreateMatch(playerCount: 2);
+        var broodship = state.CreateCardInstance(
+            Def("eb", "Exploration Broodship", "{G}", ["Artifact"], ["Spacecraft"], "Station", "4", "4", 1, ["G"], ["Station"]),
+            0, Zone.Battlefield);
+        var relic = state.CreateCardInstance(Def("relic", "Graveyard Relic", "{1}", ["Artifact"], [], "", mv: 1), 0, Zone.Graveyard);
+        var forest = state.CreateCardInstance(TestCards.Forest(), 0, Zone.Battlefield);
+        var bear = state.CreateCardInstance(Def("bear", "Test Bear", "{1}{G}", ["Creature"], ["Bear"], "2", "2", mv: 2), 0, Zone.Battlefield);
+        state.Players[0].ManaPool.Add(ManaColor.Colorless, 1);
+
+        var invalidCost = engine.ExecuteAction(new CastSpellAction(
+            0, relic.InstanceId, CastOption: CastOptionKind.ExplorationBroodship, AdditionalCostCardId: bear.InstanceId));
+
+        Assert.False(invalidCost.IsSuccess);
+        Assert.Equal(ActionErrorCode.InvalidAdditionalCost, invalidCost.ErrorCode);
+        Assert.Equal(Zone.Battlefield, bear.CurrentZone);
+        Assert.Equal(Zone.Battlefield, forest.CurrentZone);
+
+        var result = engine.ExecuteAction(new CastSpellAction(
+            0, relic.InstanceId, CastOption: CastOptionKind.ExplorationBroodship, AdditionalCostCardId: forest.InstanceId));
+
+        Assert.True(result.IsSuccess, result.ErrorReason);
+        Assert.Equal(Zone.Graveyard, forest.CurrentZone);
+        Assert.Equal(Zone.Stack, relic.CurrentZone);
+        Assert.True(broodship.HasActivatedOncePerTurnAbility);
+        ResolveTopOfStack(engine);
+        Assert.Equal(Zone.Battlefield, relic.CurrentZone);
+
+        var secondRelic = state.CreateCardInstance(Def("relic2", "Second Relic", "{1}", ["Artifact"], [], "", mv: 1), 0, Zone.Graveyard);
+        var secondForest = state.CreateCardInstance(TestCards.Forest(), 0, Zone.Battlefield);
+        state.Players[0].ManaPool.Add(ManaColor.Colorless, 1);
+        var secondCast = engine.ExecuteAction(new CastSpellAction(
+            0, secondRelic.InstanceId, CastOption: CastOptionKind.ExplorationBroodship, AdditionalCostCardId: secondForest.InstanceId));
+
+        Assert.False(secondCast.IsSuccess);
+        Assert.Equal(ActionErrorCode.CardNotAvailable, secondCast.ErrorCode);
+        Assert.Equal(Zone.Battlefield, secondForest.CurrentZone);
+        Assert.Equal(Zone.Graveyard, secondRelic.CurrentZone);
+    }
+
+    [Fact]
+    public void ExplorationBroodshipPermission_ShouldBeVisibleOnlyForPermanentSpellsOnYourTurn()
+    {
+        var (_, state) = CreateMatch(playerCount: 2);
+        state.CreateCardInstance(
+            Def("eb", "Exploration Broodship", "{G}", ["Artifact"], ["Spacecraft"], "Station", "4", "4", 1, ["G"], ["Station"]),
+            0, Zone.Battlefield);
+        var permanent = state.CreateCardInstance(Def("artifact", "Graveyard Artifact", "{2}", ["Artifact"], [], "", mv: 2), 0, Zone.Graveyard);
+        var sorcery = state.CreateCardInstance(Def("sorcery", "Graveyard Sorcery", "{2}{G}", ["Sorcery"], [], "", mv: 3), 0, Zone.Graveyard);
+        var land = state.CreateCardInstance(TestCards.Forest(), 0, Zone.Graveyard);
+
+        var noLandView = PlayerViewStateBuilder.Build(state, 0).Players.Single(player => player.PlayerId == 0);
+        Assert.DoesNotContain(noLandView.Graveyard.Single(card => card.InstanceId == permanent.InstanceId).GraveyardCastPermissions,
+            permission => permission.CastOption == CastOptionKind.ExplorationBroodship);
+        state.CreateCardInstance(TestCards.Forest(), 0, Zone.Battlefield);
+
+        var viewer = PlayerViewStateBuilder.Build(state, 0).Players.Single(player => player.PlayerId == 0);
+        var permanentPermission = Assert.Single(viewer.Graveyard.Single(card => card.InstanceId == permanent.InstanceId)
+            .GraveyardCastPermissions);
+        var sorceryView = viewer.Graveyard.Single(card => card.InstanceId == sorcery.InstanceId);
+        var landView = viewer.Graveyard.Single(card => card.InstanceId == land.InstanceId);
+
+        Assert.Equal(CastOptionKind.ExplorationBroodship, permanentPermission.CastOption);
+        Assert.Equal(SpellAdditionalCostKind.SacrificeLand, permanentPermission.AdditionalCost);
+        Assert.DoesNotContain(sorceryView.GraveyardCastPermissions, permission => permission.CastOption == CastOptionKind.ExplorationBroodship);
+        Assert.Empty(landView.GraveyardCastPermissions);
+
+        state.ActivePlayerIndex = 1;
+        var opponentTurn = PlayerViewStateBuilder.Build(state, 0).Players.Single(player => player.PlayerId == 0);
+        Assert.DoesNotContain(opponentTurn.Graveyard.Single(card => card.InstanceId == permanent.InstanceId).GraveyardCastPermissions,
+            permission => permission.CastOption == CastOptionKind.ExplorationBroodship);
+    }
+
     [Fact]
     public void Station_SpacecraftAndPlanetThresholds_ShouldAnimateProduceManaAndTrigger()
     {

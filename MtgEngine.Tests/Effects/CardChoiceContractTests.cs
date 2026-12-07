@@ -49,6 +49,26 @@ public sealed class CardChoiceContractTests
     }
 
     [Fact]
+    public void PendingOptionChoiceView_ShouldBeProjectedToDeciderAndCopiedWithState()
+    {
+        var state = new GameState([new PlayerState(0, "J1"), new PlayerState(1, "J2")]);
+        OptionChoiceManager.Queue(
+            state, 0, "Tireless Provisioner", "Elige un tipo de ficha", ["Food", "Treasure"],
+            new OptionChoiceContinuation("test", 0, []), []);
+
+        var clone = state.Clone();
+        var deciding = PlayerViewStateBuilder.Build(state, 0);
+        var waiting = PlayerViewStateBuilder.Build(state, 1);
+
+        var choice = Assert.IsType<PendingOptionChoiceView>(deciding.PendingOptionChoice);
+        Assert.Equal(["Food", "Treasure"], choice.Options);
+        Assert.Equal(choice, PlayerViewStateBuilder.Build(clone, 0).PendingOptionChoice);
+        Assert.Null(waiting.PendingOptionChoice);
+        Assert.Equal("J1", waiting.WaitingForOptionChoicePlayerName);
+        Assert.True(clone.HasPendingDecision);
+    }
+
+    [Fact]
     public void BattlefieldCreatureFilter_ShouldIncludeLayerAnimatedCreatures()
     {
         var state = new GameState([new PlayerState(0, "J1"), new PlayerState(1, "J2")]) { ActivePlayerIndex = 0 };

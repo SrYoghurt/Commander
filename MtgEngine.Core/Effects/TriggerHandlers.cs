@@ -84,12 +84,19 @@ public static class TriggerHandlers
     }
 
     /// <summary>
-    /// Zethi: el controlador elige de cero a dos instantáneos de su cementerio para exiliarlos con un contador Kick.
-    /// El máximo de 2 se conserva porque el motor no expone cuántas veces se pagó multikicker.
+    /// Zethi: el controlador elige hasta X instantáneos de su cementerio para exiliarlos con un contador Kick,
+    /// donde X es la cantidad de veces que Zethi fue pateada (Multikicker). Si X es 0 no se exilia ninguno.
     /// </summary>
     public static void ResolveZethiEtb(GameState state, StackItem item, List<GameEvent> events)
     {
-        var maxKick = state.Cards.TryGetValue(item.SourceInstanceId, out var z) && z.KickedTimes > 0 ? z.KickedTimes : 2;
+        var maxKick = item.TriggerValue > 0
+            ? item.TriggerValue
+            : state.Cards.TryGetValue(item.SourceInstanceId, out var z) ? z.KickedTimes : 0;
+        if (maxKick <= 0)
+        {
+            return;
+        }
+
         CardChoiceManager.Queue(
             state, item.ControllerId, "Zethi, Arcane Blademaster", $"Elige hasta {maxKick} instantáneos de tu cementerio para exiliarlos",
             Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Instant"]),
@@ -151,10 +158,7 @@ public static class TriggerHandlers
             return c.ControllerId == item.ControllerId && CardTypeHelper.IsLand(c.Definition);
         });
 
-        for (var i = 0; i < lands; i++)
-        {
-            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Plant", 0, 1, events);
-        }
+        ResourceEffectHandlers.CreateTokens(state, item.ControllerId, lands, "Plant", 0, 1, events);
     }
 
     public static void ResolveAvengerLandfall(GameState state, StackItem item, List<GameEvent> events)

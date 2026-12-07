@@ -1,0 +1,175 @@
+using System.Text.RegularExpressions;
+using Xunit.Abstractions;
+
+namespace MtgEngine.Tests.Effects;
+
+public sealed class YgraDeckCoverageMatrixTests
+{
+    private readonly ITestOutputHelper _output;
+
+    public YgraDeckCoverageMatrixTests(ITestOutputHelper output) => _output = output;
+
+    private static readonly string[] Categories =
+    [
+        "Efecto específico probado",
+        "Soporte genérico probado",
+        "Solo definición o script",
+        "Sin soporte identificado"
+    ];
+
+    [Fact]
+    public void Matrix_ShouldClassifyEachUniqueYgraDeckCardExactlyOnce()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var deckPath = Path.Combine(root, "Data", "decks", "ygra_beatdown.txt");
+        var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
+        var deckCards = ReadUniqueCardNames(deckPath);
+        var matrixLines = File.ReadAllLines(matrixPath);
+        var ygraStart = Array.IndexOf(matrixLines, "## Ygra — `Data/decks/ygra_beatdown.txt`");
+        var ygraEnd = Array.IndexOf(matrixLines, "### Resumen reproducible");
+        Assert.True(ygraStart >= 0 && ygraEnd > ygraStart, "La sección de Ygra debe conservar sus límites identificables.");
+        var matrixRows = matrixLines.Skip(ygraStart).Take(ygraEnd - ygraStart)
+            .Where(line => line.StartsWith('|') && !line.StartsWith("|---", StringComparison.Ordinal))
+            .Select(line => line.Split('|').Select(cell => cell.Trim()).ToArray())
+            .Where(cells => cells.Length >= 4 && Categories.Contains(cells[2], StringComparer.Ordinal))
+            .ToArray();
+        var matrixCards = matrixRows.Select(row => row[1]).ToArray();
+
+        Assert.Equal(86, deckCards.Count);
+        Assert.Equal(deckCards.Count, matrixCards.Length);
+        Assert.Equal(matrixCards.Length, matrixCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.True(deckCards.SetEquals(matrixCards), "La matriz debe cubrir todas las cartas únicas del mazo y ninguna otra.");
+        Assert.Equal(21, matrixRows.Count(row => row[2] == "Efecto específico probado"));
+        Assert.Equal(16, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
+        Assert.Equal(18, matrixRows.Count(row => row[2] == "Solo definición o script"));
+        Assert.Equal(31, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
+    }
+
+    [Fact]
+    public void Matrix_ShouldListAllNineDeckFilesWithoutClaimingUnmeasuredCoverage()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var decksDirectory = Path.Combine(root, "Data", "decks");
+        var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
+        var deckFiles = Directory.GetFiles(decksDirectory, "*.txt");
+        var matrix = File.ReadAllText(matrixPath);
+
+        Assert.Equal(9, deckFiles.Length);
+        Assert.All(deckFiles, deckPath =>
+        {
+            var fileName = Path.GetFileName(deckPath);
+            var uniqueCardCount = ReadUniqueCardNames(deckPath).Count;
+            Assert.Contains($"| `{fileName}` | {uniqueCardCount} |", matrix, StringComparison.Ordinal);
+        });
+        Assert.Contains("no se calcula un porcentaje global", matrix, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void DeckCatalog_ShouldParseAndCountUniqueCardsAcrossAllNineFiles()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var decksDirectory = Path.Combine(root, "Data", "decks");
+        var deckFiles = Directory.GetFiles(decksDirectory, "*.txt").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).ToArray();
+        var inventories = deckFiles.Select(path => (Name: Path.GetFileName(path), Cards: ReadUniqueCardNames(path))).ToArray();
+        var expectedUniqueCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Bello The bard.txt"] = 85,
+            ["chunli.txt"] = 88,
+            ["Korvold.txt"] = 97,
+            ["Kuja.txt"] = 79,
+            ["lord_windgrace.txt"] = 91,
+            ["neko waifu.txt"] = 92,
+            ["polilla.txt"] = 88,
+            ["rootha_casino mage.txt"] = 87,
+            ["ygra_beatdown.txt"] = 86
+        };
+
+        Assert.Equal(9, inventories.Length);
+        Assert.All(inventories, inventory => Assert.NotEmpty(inventory.Cards));
+        foreach (var expected in expectedUniqueCounts)
+            Assert.Equal(expected.Value, inventories.Single(inventory => inventory.Name.Equals(expected.Key, StringComparison.OrdinalIgnoreCase)).Cards.Count);
+        Assert.Equal(671, inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+        foreach (var inventory in inventories)
+            _output.WriteLine($"{inventory.Name}: {inventory.Cards.Count} cartas únicas");
+
+        _output.WriteLine($"Total de nombres únicos sumados por mazo: {inventories.Sum(inventory => inventory.Cards.Count)}");
+        _output.WriteLine($"Total de cartas distintas en la unión de los nueve catálogos: {inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count()}");
+    }
+
+    [Fact]
+    public void DeckCatalog_ShouldClassifyEveryUniqueCardUsingVerifiedEvidenceOrConservativeFallback()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var decksDirectory = Path.Combine(root, "Data", "decks");
+        var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
+        var deckFiles = Directory.GetFiles(decksDirectory, "*.txt").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).ToArray();
+        var inventories = deckFiles.Select(path => (Name: Path.GetFileName(path), Cards: ReadUniqueCardNames(path))).ToArray();
+        var uniqueCards = inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var explicitClassifications = ReadExplicitClassifications(matrixPath);
+        var matrix = File.ReadAllText(matrixPath);
+        var coreSource = string.Join("\n", Directory.GetFiles(Path.Combine(root, "MtgEngine.Core"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains("\\obj\\", StringComparison.OrdinalIgnoreCase)
+                && !path.Contains("\\bin\\", StringComparison.OrdinalIgnoreCase)
+                && !path.Contains("\\Testing\\", StringComparison.OrdinalIgnoreCase))
+            .Select(File.ReadAllText));
+        var classifications = uniqueCards.ToDictionary(
+            card => card,
+            card => explicitClassifications.TryGetValue(NormalizeCardName(card), out var status)
+                ? status
+                : HasExactCodeNameReference(card, coreSource)
+                    ? "Solo definición o script"
+                    : "Sin soporte identificado",
+            StringComparer.OrdinalIgnoreCase);
+        var documentedRows = new List<string>();
+
+        Assert.Equal(9, inventories.Length);
+        Assert.Equal(671, uniqueCards.Length);
+        Assert.Equal(uniqueCards.Length, classifications.Count);
+        Assert.All(explicitClassifications.Keys, card => Assert.Contains(uniqueCards, unique => NormalizeCardName(unique) == card));
+
+        foreach (var inventory in inventories)
+        {
+            var counts = inventory.Cards
+                .GroupBy(card => classifications[card], StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+            Assert.Equal(inventory.Cards.Count, counts.Values.Sum());
+            documentedRows.Add($"| `{inventory.Name}` | {inventory.Cards.Count} | "
+                + string.Join(" | ", Categories.Select(category => counts.GetValueOrDefault(category))) + " |");
+            _output.WriteLine($"{inventory.Name}: {inventory.Cards.Count} únicas; "
+                + string.Join("; ", Categories.Select(category => $"{category}: {counts.GetValueOrDefault(category)}")));
+        }
+
+        var totals = classifications.Values.GroupBy(status => status, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        Assert.Equal(uniqueCards.Length, totals.Values.Sum());
+        foreach (var documentedRow in documentedRows)
+            Assert.Contains(documentedRow, matrix, StringComparison.Ordinal);
+        Assert.Contains("| Unión de los nueve catálogos | 671 | 34 | 16 | 330 | 291 |", matrix, StringComparison.Ordinal);
+        _output.WriteLine($"Unión de catálogos ({uniqueCards.Length} nombres distintos): "
+            + string.Join("; ", Categories.Select(category => $"{category}: {totals.GetValueOrDefault(category)}")));
+        _output.WriteLine("Las coincidencias literales del código solo cuentan como definición, nunca como efecto probado; "
+            + "los nombres sin coincidencia ni fila de evidencia quedan en 'Sin soporte identificado'.");
+    }
+
+    private static HashSet<string> ReadUniqueCardNames(string deckPath) => File.ReadLines(deckPath)
+        .Select(line => Regex.Match(line.Trim(), @"^\d+\s*x?\s+(.+)$", RegexOptions.IgnoreCase))
+        .Where(match => match.Success)
+        .Select(match => Regex.Replace(match.Groups[1].Value.Trim(), @"\s+\([^)]*\)(?:\s+.*)?$", string.Empty).Trim())
+        .Where(name => name.Length > 0)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static Dictionary<string, string> ReadExplicitClassifications(string matrixPath) => File.ReadLines(matrixPath)
+        .Where(line => line.StartsWith('|'))
+        .Select(line => line.Split('|').Select(cell => cell.Trim().Trim('`')).ToArray())
+        .Where(cells => cells.Length >= 4 && Categories.Contains(cells[2], StringComparer.Ordinal))
+        .ToDictionary(cells => NormalizeCardName(cells[1]), cells => cells[2], StringComparer.OrdinalIgnoreCase);
+
+    private static string NormalizeCardName(string name) => name.Replace('’', '\'').Trim();
+
+    private static bool HasExactCodeNameReference(string cardName, string source)
+    {
+        var faces = cardName.Split(" // ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return faces.Any(face => Regex.IsMatch(source, $"\\\"{Regex.Escape(face)}\\\"", RegexOptions.IgnoreCase));
+    }
+}

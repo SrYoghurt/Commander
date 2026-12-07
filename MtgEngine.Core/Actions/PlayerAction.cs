@@ -30,6 +30,7 @@ namespace MtgEngine.Core.Actions;
 [JsonDerivedType(typeof(UndoManaAction), "undo_mana")]
 [JsonDerivedType(typeof(ResolveLibrarySearchAction), "resolve_library_search")]
 [JsonDerivedType(typeof(ResolveCardChoiceAction), "resolve_card_choice")]
+[JsonDerivedType(typeof(ResolveOptionChoiceAction), "resolve_option_choice")]
 [JsonDerivedType(typeof(ResolveTargetChoiceAction), "resolve_target_choice")]
 public abstract record PlayerAction(int PlayerId);
 
@@ -70,7 +71,8 @@ public enum CastOptionKind
     Escape = 7,
     Retrace = 8,
     Adventure = 9,
-    RoomBackHalf = 10
+    RoomBackHalf = 10,
+    ExplorationBroodship = 11
 }
 
 public sealed record CastSpellAction(
@@ -93,7 +95,8 @@ public sealed record ActivateAbilityAction(
     IReadOnlyList<int>? TargetIds = null,
     ManaColor? ManaChoice = null,
     IReadOnlyList<int>? CostCardIds = null,
-    int XValue = 0) : PlayerAction(PlayerId);
+    int XValue = 0,
+    IReadOnlyList<ManaColor>? ManaChoices = null) : PlayerAction(PlayerId);
 
 public sealed record ActivateHandAbilityAction(
     int PlayerId,
@@ -160,6 +163,11 @@ public sealed record ResolveCardChoiceAction(
     int PlayerId,
     int ChoiceId,
     IReadOnlyList<int> SelectedCardIds) : PlayerAction(PlayerId);
+
+public sealed record ResolveOptionChoiceAction(
+    int PlayerId,
+    int ChoiceId,
+    int SelectedOptionIndex) : PlayerAction(PlayerId);
 
 public sealed record ResolveTargetChoiceAction(
     int PlayerId,

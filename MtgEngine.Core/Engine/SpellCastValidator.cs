@@ -68,16 +68,26 @@ internal static class SpellCastValidator
 
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
-        return ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life)
+        var canPay = CanUseCreatureOnlyMana(card, action.CastOption)
+            ? ManaPaymentSolver.CanPay(player.ManaPool, player.CreatureSpellManaPool, cost,
+                additionalTax, action.XValue, genericReduction, player.Life)
+            : ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life);
+        return canPay
             ? null
             : new(ActionErrorCode.InsufficientMana, "Maná insuficiente para lanzar el hechizo.");
     }
+
+    private static bool CanUseCreatureOnlyMana(CardInstance card, CastOptionKind castOption) =>
+        castOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf)
+        && CardTypeHelper.IsCreature(card.Definition);
 
     private static ActionValidationError? ValidateSpellRules(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
         var name = card.Definition.Name;
         var spellDef = SpellEffectRegistry.GetDefinition(name);
-        var costKind = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None;
+        var costKind = action.CastOption == CastOptionKind.ExplorationBroodship
+            ? SpellAdditionalCostKind.SacrificeLand
+            : spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None;
         var additionalCostError = action.CastOption == CastOptionKind.Retrace
             ? null
             : SpellCastRules.ValidateAdditionalCostCard(state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardId);

@@ -84,6 +84,7 @@ public sealed class CardChoiceCommanderTests
     {
         var state = CreateBaseState();
         var zethi = AddPermanent(state, "Zethi, Arcane Blademaster", ["Creature"]);
+        state.GetCard(zethi).KickedTimes = 2;
         var chosen = AddGraveyardCard(state, "Opt", "Instant");
         var left = AddGraveyardCard(state, "Brainstorm", "Instant");
         var sorcery = AddGraveyardCard(state, "Rampant Growth", "Sorcery");
@@ -110,6 +111,7 @@ public sealed class CardChoiceCommanderTests
     {
         var state = CreateBaseState();
         var zethi = AddPermanent(state, "Zethi, Arcane Blademaster", ["Creature"]);
+        state.GetCard(zethi).KickedTimes = 1;
         var instant = AddGraveyardCard(state, "Opt", "Instant");
         var engine = StartAtMain1(state);
 
@@ -117,6 +119,20 @@ public sealed class CardChoiceCommanderTests
         var choice = Assert.Single(state.PendingCardChoices);
 
         Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, choice.ChoiceId, [])).IsSuccess);
+        Assert.Equal(Zone.Graveyard, state.GetCard(instant).CurrentZone);
+    }
+
+    [Fact]
+    public void Zethi_WithoutMultikicker_ShouldNotExileAnyInstantsOrOpenChoice()
+    {
+        var state = CreateBaseState();
+        var zethi = AddPermanent(state, "Zethi, Arcane Blademaster", ["Creature"]);
+        var instant = AddGraveyardCard(state, "Opt", "Instant");
+        StartAtMain1(state);
+
+        TriggerHandlers.ResolveZethiEtb(state, Item(state, zethi), new List<GameEvent>());
+
+        Assert.Empty(state.PendingCardChoices);
         Assert.Equal(Zone.Graveyard, state.GetCard(instant).CurrentZone);
     }
 

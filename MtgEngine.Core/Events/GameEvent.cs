@@ -123,7 +123,9 @@ public sealed record PermanentSacrificedEvent(
     int PermanentId,
     int ControllerId,
     string CardName,
-    bool WasLand) : GameEvent;
+    bool WasLand,
+    bool WasFood = false,
+    int BatchId = 0) : GameEvent;
 
 public sealed record EquipmentAttachedEvent(
     int EquipmentId,

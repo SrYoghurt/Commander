@@ -1,6 +1,7 @@
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
+using MtgEngine.Core.Actions;
 
 namespace MtgEngine.Core.Views;
 
@@ -16,7 +17,11 @@ public sealed record ActivatedAbilityView(
     int DiscardFromHandCount = 0,
     bool DiscardLandOnly = false,
     string? SacrificeControlledType = null,
-    bool SacrificeCannotBeSelf = false);
+    bool SacrificeCannotBeSelf = false,
+    int SacrificeControlledCount = 1,
+    bool ForageCost = false,
+    int ManaChoiceCount = 1,
+    bool UsesManaChoiceDistribution = false);
 
 public sealed record SpellModeView(
     int ModeIndex,
@@ -31,6 +36,11 @@ public sealed record CardFaceView(
     int EffectivePower,
     int EffectiveToughness,
     string ImagePath);
+
+public sealed record GraveyardCastPermissionView(
+    string SourceName,
+    CastOptionKind CastOption,
+    SpellAdditionalCostKind AdditionalCost = SpellAdditionalCostKind.None);
 
 /// <summary>
 /// Proyección visual segura de una carta visible para un jugador.
@@ -63,6 +73,11 @@ public sealed record CardView
     public SpellAdditionalCostKind RequiredAdditionalCost { get; init; }
     public int XCount { get; init; }
     public int MaxAffordableX { get; init; }
+    public bool HasKicker { get; init; }
+    public bool IsMultikicker { get; init; }
+    public string KickerCostText { get; init; } = string.Empty;
+    public int MaxAffordableKicker { get; init; }
+    public TargetKind? KickedTargetKind { get; init; }
     public bool CanAffordWithAutoTap { get; init; }
     public IReadOnlyList<int> AutoTapPreviewIds { get; init; } = [];
     public IReadOnlyList<SpellModeView> AvailableModes { get; init; } = [];
@@ -70,6 +85,9 @@ public sealed record CardView
     public bool IsTransformed { get; init; }
     public bool CanPlayBackFaceAsLand { get; init; }
     public CardFaceView? BackFace { get; init; }
+    public IReadOnlyList<string> GraveyardLandPlayPermissionSources { get; init; } = [];
+    public bool CanCastWithFlashbackFromGraveyard { get; init; }
+    public IReadOnlyList<GraveyardCastPermissionView> GraveyardCastPermissions { get; init; } = [];
 }
 
 /// <summary>

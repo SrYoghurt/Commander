@@ -32,14 +32,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
 
 [node name="RootVBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="TopBar" type="HBoxContainer" parent="Margin/RootVBox"]
 layout_mode = 2
@@ -47,8 +47,10 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="Margin/RootVBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "Commander 4P — Sala Multijugador"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="RoomCountLabel" type="Label" parent="Margin/RootVBox/TopBar"]
 layout_mode = 2
@@ -57,22 +59,22 @@ text = "0 / 4 jugadores"
 [node name="ContentSplit" type="HBoxContainer" parent="Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="SidebarPanel" type="PanelContainer" parent="Margin/RootVBox/ContentSplit"]
-custom_minimum_size = Vector2(390, 0)
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 
 [node name="SidebarMargin" type="MarginContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="SidebarVBox" type="VBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="ConnectionTitle" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
 layout_mode = 2
@@ -135,6 +137,8 @@ theme_override_constants/separation = 8
 [node name="DeckOption" type="OptionButton" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/DeckRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+fit_to_longest_item = false
 
 [node name="ReloadDecksButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/DeckRow"]
 layout_mode = 2
@@ -143,19 +147,26 @@ text = "Recargar"
 [node name="PreviewRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="LocalCommanderTexture" type="TextureRect" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow"]
-custom_minimum_size = Vector2(115, 161)
+texture_filter = 6
+custom_minimum_size = Vector2(104, 145)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="LocalValidationLabel" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow"]
+[node name="ValidationScroll" type="ScrollContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 1
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LocalValidationLabel" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow/ValidationScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
 text = "Cargando catálogo..."
 
 [node name="ReadyButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
@@ -197,6 +208,8 @@ theme_override_constants/separation = 8
 [node name="RigOption" type="OptionButton" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/RigRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+fit_to_longest_item = false
 
 [node name="LaunchRigButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/RigRow"]
 layout_mode = 2
@@ -225,3 +238,5 @@ layout_mode = 2
 [node name="StatusLabel" type="Label" parent="Margin/RootVBox"]
 layout_mode = 2
 text = "Listo para crear sala o conectarse por Tailscale."
+clip_text = true
+text_overrun_behavior = 3

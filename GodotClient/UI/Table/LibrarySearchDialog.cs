@@ -21,7 +21,7 @@ public partial class LibrarySearchDialog : PanelContainer
     private Label _titleLabel = null!;
     private Label _promptLabel = null!;
     private LineEdit _filterEdit = null!;
-    private GridContainer _cardsGrid = null!;
+    private HFlowContainer _cardsGrid = null!;
     private CheckBox _shocklandCheck = null!;
     private Label _summaryLabel = null!;
     private Button _failToFindButton = null!;
@@ -40,7 +40,7 @@ public partial class LibrarySearchDialog : PanelContainer
     {
         const string vb = "Margin/VBox";
         _titleLabel = GetNode<Label>($"{vb}/TitleLabel"); _promptLabel = GetNode<Label>($"{vb}/PromptLabel");
-        _filterEdit = GetNode<LineEdit>($"{vb}/FilterEdit"); _cardsGrid = GetNode<GridContainer>($"{vb}/CardsScroll/CardsGrid");
+        _filterEdit = GetNode<LineEdit>($"{vb}/FilterEdit"); _cardsGrid = GetNode<HFlowContainer>($"{vb}/CardsScroll/CardsGrid");
         _shocklandCheck = GetNode<CheckBox>($"{vb}/ShocklandCheck"); _summaryLabel = GetNode<Label>($"{vb}/ButtonsRow/SelectionSummaryLabel");
         _failToFindButton = GetNode<Button>($"{vb}/ButtonsRow/FailToFindButton"); _confirmButton = GetNode<Button>($"{vb}/ButtonsRow/ConfirmButton");
         _failToFindDefaultText = _failToFindButton.Text;
@@ -110,6 +110,7 @@ public partial class LibrarySearchDialog : PanelContainer
         _summaryLabel.Text = names.Length == 0
             ? $"Seleccionadas: 0 / {_search.MaxSelect}"
             : $"Seleccionadas ({names.Length}/{_search.MaxSelect}): {string.Join(", ", names)}";
+        _summaryLabel.TooltipText = _summaryLabel.Text;
         var hasShock = _search.HasSelectedShockland(_selectedIds);
         _shocklandCheck.Visible = hasShock;
         if (!hasShock) _shocklandCheck.ButtonPressed = false;

@@ -154,6 +154,54 @@ public sealed class StaticAndReplacementCardsTests
     }
 
     [Fact]
+    public void IcetillExplorer_ShouldAllowPlayingLandFromGraveyard()
+    {
+        var state = CreateBaseState();
+        var gyForest = state.CreateCardInstance(TestCards.Forest(), 0, Zone.Graveyard);
+        var engine = new GameEngine(state);
+
+        engine.StartMatch();
+        AdvanceToStep(engine, TurnStep.Main1);
+        AssertRejected(engine, new PlayLandAction(0, gyForest.InstanceId), ActionErrorCode.CardNotAvailable);
+
+        state.CreateCardInstance(Card("icetill", "Icetill Explorer", "{2}{G}", ["Creature"], ["Elf", "Scout"], "2", "3"), 0, Zone.Battlefield);
+        var events = Run(engine, new PlayLandAction(0, gyForest.InstanceId));
+
+        Assert.Contains(new ZoneChangedEvent(gyForest.InstanceId, Zone.Graveyard, Zone.Battlefield), events);
+        Assert.Equal(Zone.Battlefield, gyForest.CurrentZone);
+    }
+
+    [Fact]
+    public void PlayerView_ShouldProjectGraveyardLandPermissionSourcesAndFlashback()
+    {
+        var state = CreateBaseState();
+        var gyForest = state.CreateCardInstance(TestCards.Forest(), 0, Zone.Graveyard);
+        var flashbackCard = state.CreateCardInstance(Card("fb", "Faithless Salvaging", "{1}{R}", ["Instant"], []) with
+        {
+            OracleText = "Draw a card, then discard a card. Flashback {2}{R}"
+        }, 0, Zone.Graveyard);
+        state.CreateCardInstance(Card("cruc", "Crucible of Worlds", "{3}", ["Artifact"], []), 0, Zone.Battlefield);
+        state.CreateCardInstance(Card("greenwarden", "Ancient Greenwarden", "{4}{G}{G}", ["Creature"], ["Elemental"], "5", "7"), 0, Zone.Battlefield);
+        state.CreateCardInstance(Card("six", "Six", "{1}{G}", ["Creature"], ["Treefolk", "Bard"], "2", "4"), 0, Zone.Battlefield);
+        state.CreateCardInstance(Card("icetill", "Icetill Explorer", "{2}{G}", ["Creature"], ["Elf", "Scout"], "2", "3"), 0, Zone.Battlefield);
+
+        var viewer = PlayerViewStateBuilder.Build(state, 0);
+        var graveyard = viewer.Players.Single(p => p.PlayerId == 0).Graveyard;
+        var landView = Assert.Single(graveyard, c => c.InstanceId == gyForest.InstanceId);
+        var flashbackView = Assert.Single(graveyard, c => c.InstanceId == flashbackCard.InstanceId);
+
+        Assert.Equal(new[] { "Crucible of Worlds", "Ancient Greenwarden", "Six", "Icetill Explorer" }, landView.GraveyardLandPlayPermissionSources);
+        Assert.True(flashbackView.CanCastWithFlashbackFromGraveyard);
+        Assert.Contains(flashbackView.GraveyardCastPermissions, permission => permission.CastOption == CastOptionKind.Flashback);
+        Assert.Empty(flashbackView.GraveyardLandPlayPermissionSources);
+
+        state.ActivePlayerIndex = 1;
+        var opponentTurnView = PlayerViewStateBuilder.Build(state, 0).Players.Single(p => p.PlayerId == 0).Graveyard
+            .Single(c => c.InstanceId == gyForest.InstanceId);
+        Assert.Equal(new[] { "Crucible of Worlds", "Ancient Greenwarden", "Icetill Explorer" }, opponentTurnView.GraveyardLandPlayPermissionSources);
+    }
+
+    [Fact]
     public void AugurOfAutumn_ShouldRevealTopPlayLandAndCastCreatureWithCoven()
     {
         var state = CreateBaseState();

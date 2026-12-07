@@ -73,6 +73,7 @@ public static class SpellEffectRegistry
         DeckInteractionSpellRegistry.Register(map);
         ModalSpellRegistry.Register(map);
         TutorSpellRegistry.Register(map);
+        LibrarySearchSpellRegistry.Register(map);
         GiftSpellRegistry.Register(map);
         StackManipulationSpellRegistry.RegisterSpells(map);
         return map;

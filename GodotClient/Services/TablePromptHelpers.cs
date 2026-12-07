@@ -35,7 +35,7 @@ public static class TablePromptHelpers
     {
         if (prompt.SpellCast.NeedsCostCard
             && prompt.SpellCast.Current is { } costSpell
-            && TableTargetFilter.IsValidAdditionalCostCard(card, costSpell.Card, state.ViewerPlayerId))
+            && TableTargetFilter.IsValidSpellCostCard(card, costSpell, state.ViewerPlayerId))
         {
             return prompt.SelectCostCard(state.ViewerPlayerId, card.InstanceId);
         }

@@ -42,6 +42,19 @@ public static class ManaPaymentSolver
         return TryBuildRemainingPool(pool, cost, additionalGenericTax, xValue, genericReduction, availableLife, out _) is not null;
     }
 
+    public static bool CanPay(
+        ManaPool pool,
+        ManaPool restrictedPool,
+        ManaCost cost,
+        int additionalGenericTax = 0,
+        int xValue = 0,
+        int genericReduction = 0,
+        int availableLife = 0)
+    {
+        ArgumentNullException.ThrowIfNull(restrictedPool);
+        return CanPay(CombinePools(pool, restrictedPool), cost, additionalGenericTax, xValue, genericReduction, availableLife);
+    }
+
     /// <summary>
     /// Intenta descontar de forma atómica el coste desde el pool.
     /// Si no alcanza, deja el pool intacto.
@@ -74,6 +87,48 @@ public static class ManaPaymentSolver
 
         pool.CopyFrom(remaining);
         return true;
+    }
+
+    public static bool TryPay(
+        ManaPool pool,
+        ManaPool restrictedPool,
+        ManaCost cost,
+        int additionalGenericTax,
+        int xValue,
+        int genericReduction,
+        int availableLife,
+        out int lifePaid)
+    {
+        ArgumentNullException.ThrowIfNull(restrictedPool);
+        var combined = CombinePools(pool, restrictedPool);
+        if (!TryPay(combined, cost, additionalGenericTax, xValue, genericReduction, availableLife, out lifePaid))
+            return false;
+
+        foreach (var color in Enum.GetValues<ManaColor>())
+        {
+            var restrictedRemaining = Math.Min(restrictedPool.GetAmount(color), combined.GetAmount(color));
+            var normalRemaining = combined.GetAmount(color) - restrictedRemaining;
+            var restrictedSpent = restrictedPool.GetAmount(color) - restrictedRemaining;
+            var normalSpent = pool.GetAmount(color) - normalRemaining;
+            if (restrictedSpent > 0) restrictedPool.TrySpend(color, restrictedSpent);
+            if (normalSpent > 0) pool.TrySpend(color, normalSpent);
+        }
+
+        return true;
+    }
+
+    public static ManaPool CombinePools(ManaPool first, ManaPool second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        var combined = first.Clone();
+        foreach (var color in Enum.GetValues<ManaColor>())
+        {
+            var amount = second.GetAmount(color);
+            if (amount > 0) combined.Add(color, amount);
+        }
+
+        return combined;
     }
 
     private static ManaPool? TryBuildRemainingPool(

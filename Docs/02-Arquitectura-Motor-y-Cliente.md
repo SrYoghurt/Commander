@@ -38,7 +38,7 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `ToggleAutoPassTurnAction(playerId, enabled)` (atajo tipo F6)
 - `PlayLandAction(playerId, cardInstanceId, payLifeToEnterUntapped, playBackFace, copyTargetPermanentId)`
 - `TapPermanentForManaAction(playerId, permanentId, manaChoice)`
-- `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue, additionalCostCardId)`
+- `CastSpellAction(playerId, cardInstanceId, targets, modes, xValue, additionalCosts, castOption, kickerCount, convokeCreatureIds, giftRecipientPlayerId)` *(el cliente recoge decisiones de lanzamiento sin decidir su legalidad)*
 - `ActivateAbilityAction(playerId, permanentId, abilityIndex, targets, manaChoice, costCardIds)` y `ActivateHandAbilityAction(playerId, cardInstanceId, abilityIndex, targets)`
 - `ConcedeAction(playerId)` *(el jugador pierde la partida de inmediato y pasa prioridad/turno si corresponde)*
 - `DeclareAttackersAction(playerId, attackerToDefenderMap)`
@@ -46,6 +46,7 @@ Todo lo que un jugador intenta hacer se modela como un objeto inmutable enviado 
 - `ChooseCommanderZoneReplacementAction(playerId, cardInstanceId, moveToCommandZone)`
 - `ResolveLibrarySearchAction(playerId, searchId, selectedCardIds, payLifeForShocklands)` *(resuelve tutores y búsquedas en biblioteca con opciones filtradas)*
 - `ResolveCardChoiceAction(playerId, choiceId, selectedCardIds)` *(resuelve elecciones de cartas de una zona pública —cementerio, mano, exilio o campo de batalla—: recuperar a mano/campo, descartar, exiliar, sacrificar, destruir, poner en tope/fondo de biblioteca o seleccionar para continuaciones; si hay que elegir todas las elegibles se aplica de inmediato, sin prompt)*
+- `ResolveOptionChoiceAction(playerId, choiceId, selectedOptionIndex)` *(resuelve opciones diferidas del motor, por ejemplo Fabricate)*
 - `ResolveTargetChoiceAction(playerId, choiceId, targetId, targetIsPlayer)` *(resuelve elecciones de objetivo —jugador o criatura— en disparadores como Bojuka Bog, Valakut, Omnath o Mayhem Devil, con soporte opcional para efectos "you may")*
 - Comandos de Modo Árbitro (`RefereeAdjustLifeAction`, `RefereeAdjustPermanentCounterAction`, `RefereeAdjustPoisonAction`, `RefereeCreateTokenAction`, `RefereeMoveCardZoneAction`)
 
@@ -72,6 +73,7 @@ Cada comando devuelve un `ActionExecutionResult` tipado (`IsSuccess`, `ErrorCode
 - **En modo MTGO (Etapa 1):** Al recibir `DamageDealtEvent`, el cliente 2D actualiza la etiqueta de vida de `40` a `37` y agrega una línea en el Log de partida (con limitador de ráfagas `GameEventBurstLimiter` para colapsar movimientos masivos mayores a 6 eventos).
 - **En modo Arena (Etapa 2):** Al recibir el **mismo** `DamageDealtEvent`, el cliente 3D dispara un proyectil de partículas desde la carta atacante hacia el retrato del jugador, reproduce un sonido de impacto, sacude la cámara y luego actualiza la vida.
 - **Auto-tapper autoritativo (CQS puro):** `AutoTapSolver` calcula en `MtgEngine.Core` qué permanentes enderezados se girarían para pagar el coste efectivo de un hechizo (respetando reducciones de coste, *Commander Tax* y tierras condicionales) y lo proyecta en `CardView` (`CanAffordWithAutoTap` y `AutoTapPreviewIds`) sin duplicar reglas en Godot.
+- **Anexos en el tablero 2D:** Godot agrupa Auras y Equipos bajo el permanente indicado por `CardView.AttachedToId`, tanto en el campo local como en los paneles de oponentes; los anexos cuyo objetivo no está visible se conservan como entradas independientes.
 
 ---
 
@@ -90,7 +92,7 @@ Para 4 amigos, el modelo ideal es **Host Autoritativo (Cliente-Servidor en una d
      - Tus cartas en mano → con ID y definición completa.
      - Cartas en mano de los 3 rivales → solo cantidad (o cartas reveladas si aplica un efecto tipo *Telepathy* o *Thoughtseize*).
      - Bibliotecas → solo cantidad de cartas restantes (salvo si se juega con el tope revelado).
-     - Decisiones pendientes (`PendingLibrarySearchView` para tutores, `PendingCardChoiceView` para elecciones de cartas de una zona y `PendingTargetChoiceView` para objetivos de disparadores) → solo el jugador que decide recibe las opciones; el resto recibe únicamente el nombre de quien está decidiendo (`WaitingForLibrarySearchPlayerName` / `WaitingForCardChoicePlayerName` / `WaitingForTargetChoicePlayerName`).
+     - Decisiones pendientes (`PendingLibrarySearchView`, `PendingCardChoiceView`, `PendingOptionChoiceView` y `PendingTargetChoiceView`) → solo el jugador que decide recibe las opciones; el resto recibe únicamente el nombre de quien está decidiendo (`WaitingForLibrarySearchPlayerName`, `WaitingForCardChoicePlayerName`, `WaitingForOptionChoicePlayerName` y `WaitingForTargetChoicePlayerName`).
 
 ---
 

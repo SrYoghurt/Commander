@@ -100,13 +100,16 @@ public static class CardChoiceManager
 
     private static void Apply(GameState state, PendingCardChoice choice, IReadOnlyList<int> selected, List<GameEvent> events)
     {
+        if (choice.Operation == CardChoiceOperation.Sacrifice)
+        {
+            PermanentLifecycleHelper.SacrificePermanents(state, selected, events);
+            return;
+        }
+
         foreach (var cardId in selected)
         {
             switch (choice.Operation)
             {
-                case CardChoiceOperation.Sacrifice:
-                    PermanentLifecycleHelper.SacrificePermanent(state, cardId, events);
-                    break;
                 case CardChoiceOperation.Destroy:
                     DestroyPermanent(state, cardId, events);
                     break;

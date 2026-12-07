@@ -23,9 +23,11 @@ public sealed class StackResolver
         var card = state.GetCard(action.CardInstanceId);
         var sourceZone = card.CurrentZone;
 
-        var manaBefore = player.ManaPool.Total;
+        var manaBefore = player.ManaPool.Total + player.CreatureSpellManaPool.Total;
         StackCostPayer.PaySpellCost(state, player, card, sourceZone, action, events);
-        var noManaSpent = player.ManaPool.Total == manaBefore;
+        var noManaSpent = player.ManaPool.Total + player.CreatureSpellManaPool.Total == manaBefore;
+        if (action.CastOption == CastOptionKind.ExplorationBroodship)
+            StaticPermissionRules.MarkExplorationBroodshipCastUsed(state, player.PlayerId);
         var (nonlandDiscard, sacMv) = action.CastOption == CastOptionKind.Escape
             ? (false, 0)
             : StackCostPayer.PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
@@ -56,6 +58,9 @@ public sealed class StackResolver
             ConvokedCreatureIds = action.ConvokeCreatureIds ?? [],
             GiftRecipientPlayerId = action.CastOption == CastOptionKind.Gift ? action.GiftRecipientPlayerId : null
         };
+        if (CardTypeHelper.IsInstantOrSorcery(card.Definition))
+            player.MaxInstantSorceryManaValueThisTurn = Math.Max(player.MaxInstantSorceryManaValueThisTurn,
+                (int)card.Definition.ManaValue + action.XValue);
 
         state.Stack.Add(stackItem);
         events.Add(new SpellPutOnStackEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, targets, sourceZone, noManaSpent));
@@ -80,12 +85,21 @@ public sealed class StackResolver
             ControllerId = player.PlayerId,
             IsSpell = false,
             AbilityIndex = ability.Index,
+            IsGrantedFoodAbility = ability.IsGrantedFoodAbility,
             DisplayLabel = $"{CardFaceHelper.GetName(card)}: {ability.Label}",
             TargetIds = targets,
             XValue = action.XValue
         };
 
-        if (ability.IsManaAbility) { ability.Resolve?.Invoke(state, stackItem, action.ManaChoice, events); state.ConsecutivePasses = 0; return; }
+        if (ability.IsManaAbility)
+        {
+            if (ability.ResolveManaChoices is not null)
+                ability.ResolveManaChoices(state, stackItem, action.ManaChoices ?? [], events);
+            else
+                ability.Resolve?.Invoke(state, stackItem, action.ManaChoice, events);
+            state.ConsecutivePasses = 0;
+            return;
+        }
 
         state.Stack.Add(stackItem);
         events.Add(new AbilityActivatedEvent(stackItem.StackItemId, card.InstanceId, player.PlayerId, ability.Label, targets));

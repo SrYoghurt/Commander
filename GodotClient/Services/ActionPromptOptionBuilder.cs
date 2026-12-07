@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.Views;
@@ -16,44 +17,21 @@ public static class ActionPromptOptionBuilder
     {
         if (ps.PendingShockland is CardView sh) return BuildShockland(state.ViewerPlayerId, sh, ps);
         if (ps.PendingManaSource is CardView mc) return BuildMana(state.ViewerPlayerId, $"Elige maná para {mc.Name}:", mc.AvailableTapManaColors, ps);
-        if (ps.Abilities.Mana is { } am) return BuildMana(state.ViewerPlayerId, $"Elige color para {am.Card.Name}:", Enum.GetValues<ManaColor>().Where(c => c != ManaColor.Colorless), ps);
+        if (ps.Abilities.Mana is { } am)
+        {
+            if (!am.Ability.UsesManaChoiceDistribution)
+                return BuildMana(state.ViewerPlayerId, $"Elige color para {am.Card.Name}:", Enum.GetValues<ManaColor>().Where(c => c != ManaColor.Colorless), ps);
+
+            var title = $"Elige color {am.SelectedColors.Count + 1} de {am.Ability.ManaChoiceCount} para {am.Card.Name}";
+            return BuildMana(state.ViewerPlayerId, title, Enum.GetValues<ManaColor>().Where(c => c != ManaColor.Colorless), ps);
+        }
         if (ps.PendingHandMenu is CardView hc) return BuildHandMenu(state, hc, ps);
+        if (ps.PendingGraveyardMenu is CardView gy) return BuildGraveyardMenu(state, gy, ps);
         if (ps.PendingPermanentMenu is CardView pc) return BuildPermanentMenu(state.ViewerPlayerId, pc, ps);
         if (ps.Abilities.Discard is { } ad) return BuildAbilityDiscard(state, ad, ps);
         if (ps.Abilities.Target is { } at) return BuildTargets(state, at.Card.Name, at.Ability.RequiredTargetKind, ps);
-        if (ps.SpellCast.Current is not null) return BuildSpellCast(state, ps);
+        if (ps.SpellCast.Current is not null) return SpellCastPromptBuilder.Build(state, ps);
         return new(string.Empty, []);
-    }
-
-    private static ActionPromptContent BuildSpellCast(PlayerViewState state, TableActionPromptState ps)
-    {
-        var p = ps.SpellCast.Current!;
-        if (ps.SpellCast.NeedsMode) return BuildSpellModes(state.ViewerPlayerId, p.Card, ps);
-        if (ps.SpellCast.NeedsX) return BuildSpellX(state.ViewerPlayerId, p, ps);
-        if (ps.SpellCast.NeedsCostCard) return BuildSpellCost(state, p.Card, ps);
-        return BuildTargets(state, p.Card.Name, p.EffectiveTargetKind, ps);
-    }
-
-    private static ActionPromptContent BuildSpellModes(int viewerId, CardView card, TableActionPromptState ps) =>
-        new($"Elige modo para {card.Name}:", card.AvailableModes
-            .Select(m => new PromptOption(m.Label, () => ps.SpellCast.SelectMode(viewerId, m.ModeIndex)))
-            .ToArray());
-
-    private static ActionPromptContent BuildSpellX(int viewerId, PendingSpellCastPrompt p, TableActionPromptState ps)
-    {
-        var max = Math.Max(0, p.Card.MaxAffordableX);
-        var options = Enumerable.Range(0, Math.Min(max, 6) + 1)
-            .Select(x => new PromptOption($"X = {x}", () => ps.SpellCast.SelectX(viewerId, x)))
-            .ToList();
-        if (max > 6)
-        {
-            options.Add(new("-1", () => ps.SpellCast.AdjustDraftX(-1)));
-            options.Add(new("+1", () => ps.SpellCast.AdjustDraftX(1)));
-            options.Add(new($"Lanzar X = {p.DraftXValue}", () => ps.SpellCast.SelectX(viewerId, p.DraftXValue)));
-            options.Add(new($"Máx ({max})", () => ps.SpellCast.SelectX(viewerId, max)));
-        }
-
-        return new($"Elige {{X}} para {p.Card.Name} (máx pagable: {max}):", options);
     }
 
     private static ActionPromptContent BuildShockland(int viewerId, CardView shockland, TableActionPromptState ps) =>
@@ -76,6 +54,29 @@ public static class ActionPromptOptionBuilder
         return new($"Opciones para {card.Name}:", options);
     }
 
+    private static ActionPromptContent BuildGraveyardMenu(PlayerViewState state, CardView card, TableActionPromptState ps)
+    {
+        var options = new List<PromptOption>();
+        foreach (var source in card.GraveyardLandPlayPermissionSources)
+            options.Add(new(
+                $"Jugar tierra por efecto de {source}",
+                () => ps.SelectPlayGraveyardLand(state.ViewerPlayerId),
+                !TablePromptHelpers.CanAttemptLandPlay(state)));
+        foreach (var permission in card.GraveyardCastPermissions)
+        {
+            var label = permission.CastOption switch
+            {
+                CastOptionKind.Flashback => $"Lanzar {card.Name} con Flashback",
+                CastOptionKind.Escape => $"Lanzar {card.Name} por efecto de {permission.SourceName} (Escape)",
+                CastOptionKind.Retrace => $"Lanzar {card.Name} por efecto de {permission.SourceName} (Retrace)",
+                CastOptionKind.ExplorationBroodship => $"Lanzar {card.Name} por efecto de {permission.SourceName} (sacrificando una tierra)",
+                _ => $"Lanzar {card.Name} por efecto de {permission.SourceName}"
+            };
+            options.Add(new(label, () => ps.SelectCastGraveyardCard(state.ViewerPlayerId, permission.CastOption)));
+        }
+        return new($"Opciones de {card.Name} en el cementerio:", options);
+    }
+
     private static ActionPromptContent BuildPermanentMenu(int viewerId, CardView card, TableActionPromptState ps)
     {
         var options = new List<PromptOption>();
@@ -87,28 +88,35 @@ public static class ActionPromptOptionBuilder
         return new($"Habilidades de {card.Name}:", options);
     }
 
-    private static ActionPromptContent BuildSpellCost(PlayerViewState state, CardView spell, TableActionPromptState ps)
-    {
-        var options = new List<PromptOption>();
-        foreach (var c in state.ViewerHand.Where(h => TableTargetFilter.IsValidAdditionalCostCard(h, spell, state.ViewerPlayerId)))
-            options.Add(new($"Descartar: {c.Name}", () => ps.SelectCostCard(state.ViewerPlayerId, c.InstanceId)));
-        foreach (var b in state.Battlefield.Where(p => TableTargetFilter.IsValidAdditionalCostCard(p, spell, state.ViewerPlayerId)))
-            options.Add(new($"Sacrificar: {b.Name}", () => ps.SelectCostCard(state.ViewerPlayerId, b.InstanceId)));
-        return new(TableTargetFilter.BuildAdditionalCostPromptText(spell), options);
-    }
-
     private static ActionPromptContent BuildAbilityDiscard(PlayerViewState state, PendingAbilityDiscardPrompt prompt, TableActionPromptState ps)
     {
         var isSac = !string.IsNullOrWhiteSpace(prompt.Ability.SacrificeControlledType);
-        var pool = isSac ? state.Battlefield : state.ViewerHand.Where(h => !prompt.ChosenCardIds.Contains(h.InstanceId));
-        var prefix = isSac ? "Sacrificar" : "Descartar";
+        var selectedFood = prompt.Ability.ForageCost
+            && prompt.ChosenCardIds.Any(id => state.Battlefield.Any(card => card.InstanceId == id));
+        var forageSelectionComplete = prompt.Ability.ForageCost
+            && (selectedFood || prompt.ChosenCardIds.Count == 3);
+        var pool = prompt.Ability.ForageCost
+            ? (forageSelectionComplete
+                ? Enumerable.Empty<CardView>()
+                : state.Battlefield.Concat(state.Players.FirstOrDefault(player => player.PlayerId == state.ViewerPlayerId)?.Graveyard ?? []))
+                .Where(card => !prompt.ChosenCardIds.Contains(card.InstanceId))
+                .Where(card => prompt.ChosenCardIds.Count == 0
+                    || (selectedFood && card.CurrentZone == MtgEngine.Core.State.Zone.Battlefield)
+                    || (!selectedFood && card.CurrentZone == MtgEngine.Core.State.Zone.Graveyard))
+            : isSac
+                ? state.Battlefield.Where(card => !prompt.ChosenCardIds.Contains(card.InstanceId))
+                : state.ViewerHand.Where(card => !prompt.ChosenCardIds.Contains(card.InstanceId));
+        var prefix = prompt.Ability.ForageCost ? "Elegir coste" : isSac ? "Sacrificar" : "Descartar";
         var options = pool.Where(x => TableTargetFilter.IsValidAbilityCostCard(x, prompt.Card, prompt.Ability, state.ViewerPlayerId))
             .Select(c => new PromptOption($"{prefix}: {c.Name}", () => ps.SelectCostCard(state.ViewerPlayerId, c.InstanceId)))
             .ToArray();
+        if (prompt.Ability.ForageCost)
+            options = [.. options, new PromptOption("Confirmar Forage", () => ps.Abilities.ConfirmAbilityCost(state.ViewerPlayerId),
+                Disabled: prompt.ChosenCardIds.Count is not (1 or 3))];
         return new(TableTargetFilter.BuildAbilityCostPromptText(prompt), options);
     }
 
-    private static ActionPromptContent BuildTargets(PlayerViewState state, string sourceName, TargetKind kind, TableActionPromptState ps)
+    internal static ActionPromptContent BuildTargets(PlayerViewState state, string sourceName, TargetKind kind, TableActionPromptState ps)
     {
         var options = new List<PromptOption>();
         if (kind is TargetKind.Player or TargetKind.CreatureOrPlayer)

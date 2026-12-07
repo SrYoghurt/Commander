@@ -25,5 +25,6 @@ public enum TriggerKind
     SpellCountered = 17,
     CountersAdded = 18,
     CardLeftGraveyard = 19,
-    CreatureToGraveyard = 20
+    CreatureToGraveyard = 20,
+    Blocks = 21
 }

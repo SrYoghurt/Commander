@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -78,6 +79,25 @@ public static partial class KeywordTriggerRegistry
 
         var oracle = state.Cards.TryGetValue(item.SourceInstanceId, out var src) ? src.Definition.OracleText : string.Empty;
         var caster = state.GetPlayer(casterId);
+
+        if (oracle.Contains("Ward", StringComparison.OrdinalIgnoreCase)
+            && oracle.Contains("Sacrifice a Food", StringComparison.OrdinalIgnoreCase))
+        {
+            var foodIds = state.Battlefield.Where(id =>
+            {
+                var permanent = state.GetCard(id);
+                return permanent.ControllerId == casterId
+                    && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, permanent)
+                        .Any(subtype => subtype.Equals("Food", StringComparison.OrdinalIgnoreCase));
+            }).ToArray();
+            CardChoiceManager.Queue(
+                state, casterId, CardFaceHelper.GetName(src!), "Elige un Food para pagar Ward (o ninguno para que se contrarreste el hechizo)",
+                Zone.Battlefield, CardChoiceScope.Own,
+                new CardChoiceFilter(IncludeCardIds: foodIds, OnlyIncludedIds: true), CardChoiceOperation.Sacrifice,
+                0, 1, events,
+                CardChoiceContinuations.CounterWardUnlessFoodSacrificedFor(casterId, item.TargetIds[0], item.SourceInstanceId, item.ControllerId));
+            return;
+        }
 
         var lifeMatch = WardLifeRegex().Match(oracle);
         if (lifeMatch.Success && int.TryParse(lifeMatch.Groups[1].Value, out var lifeCost))

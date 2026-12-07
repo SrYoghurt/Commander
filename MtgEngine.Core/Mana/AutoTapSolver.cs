@@ -39,18 +39,31 @@ public static class AutoTapSolver
             : card.Definition.ManaCost;
         var cost = ManaCostParser.Parse(manaCostText);
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, caster, card, sourceZone);
-        return Solve(state, caster, cost, additionalTax, xValue, genericReduction);
+        var startingPool = CardTypeHelper.IsCreature(card.Definition)
+            ? ManaPaymentSolver.CombinePools(caster.ManaPool, caster.CreatureSpellManaPool)
+            : caster.ManaPool;
+        return SolveWithPool(state, caster, cost, additionalTax, xValue, genericReduction, startingPool);
     }
 
     public static AutoTapPlan Solve(
         GameState state, PlayerState caster, ManaCost cost,
         int additionalGenericTax = 0, int xValue = 0, int genericReduction = 0)
+        => SolveWithPool(state, caster, cost, additionalGenericTax, xValue, genericReduction, caster.ManaPool);
+
+    private static AutoTapPlan SolveWithPool(
+        GameState state,
+        PlayerState caster,
+        ManaCost cost,
+        int additionalGenericTax,
+        int xValue,
+        int genericReduction,
+        ManaPool startingPool)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(cost);
 
-        var workingPool = caster.ManaPool.Clone();
+        var workingPool = startingPool.Clone();
         if (ManaPaymentSolver.CanPay(workingPool, cost, additionalGenericTax, xValue, genericReduction, caster.Life))
         {
             return new AutoTapPlan(true, [], 0);

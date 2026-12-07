@@ -65,6 +65,8 @@ public sealed class ActionValidator
             _ when state.PendingLibrarySearches.Count > 0 => new(ActionErrorCode.PendingLibrarySearch, "Hay una búsqueda en biblioteca pendiente por resolver."),
             ResolveCardChoiceAction cardChoice => From(ActionErrorCode.InvalidCardChoice, CardChoiceManager.Validate(state, cardChoice)),
             _ when state.PendingCardChoices.Count > 0 => new(ActionErrorCode.PendingCardChoice, "Hay una elección de cartas pendiente por resolver."),
+            ResolveOptionChoiceAction optionChoice => From(ActionErrorCode.InvalidOptionChoice, OptionChoiceManager.Validate(state, optionChoice)),
+            _ when state.PendingOptionChoices.Count > 0 => new(ActionErrorCode.PendingOptionChoice, "Hay una elección de opciones pendiente por resolver."),
             ResolveTargetChoiceAction targetChoice => From(ActionErrorCode.InvalidTargetChoice, TargetChoiceManager.Validate(state, targetChoice)),
             _ when state.PendingTargetChoices.Count > 0 => new(ActionErrorCode.PendingTargetChoice, "Hay una elección de objetivo pendiente por resolver."),
             _ => null
@@ -72,7 +74,7 @@ public sealed class ActionValidator
 
         return error is not null
             || action is TakeMulliganAction or KeepOpeningHandAction or ChooseCommanderZoneReplacementAction
-                or ResolveLibrarySearchAction or ResolveCardChoiceAction or ResolveTargetChoiceAction;
+                or ResolveLibrarySearchAction or ResolveCardChoiceAction or ResolveOptionChoiceAction or ResolveTargetChoiceAction;
     }
 
     private ActionValidationError? ValidatePriorityAction(GameState state, PlayerState player, PlayerAction action) => action switch

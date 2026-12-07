@@ -19,6 +19,7 @@ internal static class BotDecisionResolver
             if (TryResolveCommanderReplacement(engine, botSeats, collectedEvents)) continue;
             if (TryResolveLibrarySearch(engine, botSeats, collectedEvents)) continue;
             if (TryResolveCardChoice(engine, botSeats, collectedEvents)) continue;
+            if (TryResolveOptionChoice(engine, botSeats, collectedEvents)) continue;
             if (TryResolveTargetChoice(engine, botSeats, collectedEvents)) continue;
             return;
         }
@@ -65,6 +66,16 @@ internal static class BotDecisionResolver
         var res = engine.ExecuteAction(new ResolveTargetChoiceAction(botTarget.PlayerId, botTarget.ChoiceId, targetId, isPlayer));
         if (!res.IsSuccess) return false;
         collectedEvents.AddRange(res.Events);
+        return true;
+    }
+
+    private static bool TryResolveOptionChoice(GameEngine engine, HashSet<int> botSeats, List<GameEvent> collectedEvents)
+    {
+        var choice = engine.State.PendingOptionChoices.FirstOrDefault(pending => botSeats.Contains(pending.PlayerId));
+        if (choice is null) return false;
+        var result = engine.ExecuteAction(new ResolveOptionChoiceAction(choice.PlayerId, choice.ChoiceId, 0));
+        if (!result.IsSuccess) return false;
+        collectedEvents.AddRange(result.Events);
         return true;
     }
 

@@ -12,9 +12,8 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class OpponentBoardPanel : PanelContainer
 {
-    private static readonly PackedScene CardTileScene = GD.Load<PackedScene>("res://UI/Table/CardTileView.tscn");
-
     private readonly List<CardTileView> _activeTiles = [];
+    private readonly List<Control> _cardEntries = [];
     private Label _nameLabel = null!;
     private Label _lifeLabel = null!;
     private Label _statsLabel = null!;
@@ -54,38 +53,59 @@ public partial class OpponentBoardPanel : PanelContainer
         IReadOnlySet<int>? highlightedIds = null)
     {
         _player = player;
-        var tags = BuildPlayerTags(player, state);
+        var tags = OpponentPlayerTagBuilder.Build(player, state);
         _nameLabel.Text = $"{player.Name}{tags}";
-        _lifeLabel.Text = player.HasLost ? "DERROTADO" : $"{player.Life} HP";
+        _nameLabel.TooltipText = _nameLabel.Text;
+        _lifeLabel.Text = player.HasLost ? "DERROT." : $"{player.Life} HP";
         _graveyardButton.Text = $"Cem ({player.Graveyard.Count})";
-        _statsLabel.Text = $"Mano: {player.HandCount} | Bib: {player.LibraryCount} | Cem: {player.Graveyard.Count} | Ven: {player.PoisonCounters}";
+        var poison = player.PoisonCounters > 0 ? $" | Ven: {player.PoisonCounters}" : string.Empty;
+        _statsLabel.Text = $"Mano: {player.HandCount} | Bib: {player.LibraryCount} | Cem: {player.Graveyard.Count}{poison}";
+        _statsLabel.TooltipText = $"Mano: {player.HandCount} | Biblioteca: {player.LibraryCount} | Cementerio: {player.Graveyard.Count} | Veneno: {player.PoisonCounters}";
 
         SelfModulate = state.PriorityPlayerId == player.PlayerId
             ? new Color(1.0f, 0.92f, 0.65f)
             : Colors.White;
 
-        var visibleCards = player.CommandZone
-            .Concat(state.Battlefield.Where(c => c.ControllerId == player.PlayerId)
-                .OrderBy(c => c.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase) ? 0 : c.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase) ? 2 : 1)
-                .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase));
-        RebuildTiles(visibleCards, catalog, highlightedIds);
+        var battlefieldGroups = BattlefieldLayoutClassifier.ClassifyForController(state, player.PlayerId);
+        RebuildTiles(player.CommandZone, battlefieldGroups, catalog, highlightedIds);
     }
 
     private void RebuildTiles(
-        IEnumerable<CardView> cards,
+        IEnumerable<CardView> commandZoneCards,
+        IEnumerable<BattlefieldCardGroup> battlefieldGroups,
         DeckCatalogService catalog,
         IReadOnlySet<int>? highlightedIds)
     {
         ClearTiles();
-        foreach (var card in cards)
+        foreach (var card in commandZoneCards)
         {
-            var tile = CardTileScene.Instantiate<CardTileView>();
-            _cardsRow.AddChild(tile);
-            tile.Bind(card, catalog, isCompact: true, isSelected: highlightedIds?.Contains(card.InstanceId) == true);
-            tile.Hovered += OnTileHovered;
-            tile.Clicked += OnTileClicked;
-            _activeTiles.Add(tile);
+            var tile = BattlefieldCardStackRenderer.CreateTile(
+                card,
+                catalog,
+                isCompact: true,
+                isSelected: highlightedIds?.Contains(card.InstanceId) == true,
+                RegisterTile);
+            AddCardEntry(tile);
         }
+
+        foreach (var group in battlefieldGroups)
+        {
+            var entry = BattlefieldCardStackRenderer.CreateGroup(group, catalog, isCompact: true, highlightedIds, RegisterTile);
+            AddCardEntry(entry);
+        }
+    }
+
+    private void RegisterTile(CardTileView tile)
+    {
+        tile.Hovered += OnTileHovered;
+        tile.Clicked += OnTileClicked;
+        _activeTiles.Add(tile);
+    }
+
+    private void AddCardEntry(Control entry)
+    {
+        _cardsRow.AddChild(entry);
+        _cardEntries.Add(entry);
     }
 
     private void ClearTiles()
@@ -95,24 +115,15 @@ public partial class OpponentBoardPanel : PanelContainer
             if (!IsInstanceValid(tile)) continue;
             tile.Hovered -= OnTileHovered;
             tile.Clicked -= OnTileClicked;
-            tile.QueueFree();
+        }
+
+        foreach (var entry in _cardEntries)
+        {
+            if (IsInstanceValid(entry)) entry.QueueFree();
         }
 
         _activeTiles.Clear();
-    }
-
-    private static string BuildPlayerTags(PlayerPublicView player, PlayerViewState state)
-    {
-        if (state.IsInMulliganPhase)
-        {
-            return player.HasKeptOpeningHand
-                ? $" [MANO OK{(player.MulligansTaken > 0 ? $" M{player.MulligansTaken}" : "")}]"
-                : $" [MULLIGAN{(player.MulligansTaken > 0 ? $" #{player.MulligansTaken}" : "")}]";
-        }
-
-        var active = state.ActivePlayerId == player.PlayerId ? " [ACT]" : string.Empty;
-        var prio = state.PriorityPlayerId == player.PlayerId ? " [PRIO]" : string.Empty;
-        return $"{active}{prio}";
+        _cardEntries.Clear();
     }
 
     private void OnGraveyardPressed()

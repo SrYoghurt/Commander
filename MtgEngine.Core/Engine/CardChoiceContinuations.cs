@@ -46,6 +46,7 @@ public static class CardChoiceContinuations
     public const string GrantIndestructibleEot = "grant_indestructible_eot";
     public const string ConniveCounter = "connive_counter";
     public const string StationPermanent = "station_permanent";
+    public const string CounterWardUnlessFoodSacrificed = "counter_ward_unless_food_sacrificed";
 
     private static readonly Dictionary<string, Action<CardChoiceContinuationContext>> Handlers = new()
     {
@@ -106,7 +107,8 @@ public static class CardChoiceContinuations
         [CrewVehicle] = ctx => VehicleCrewRules.ApplyCrewSelection(ctx.State, ctx.Args[0], ctx.Args[1], ctx.ChosenCardIds, ctx.Events),
         [GrantIndestructibleEot] = ctx => { foreach (var id in ctx.ChosenCardIds) if (ctx.State.Cards.TryGetValue(id, out var c) && c.CurrentZone == Zone.Battlefield) c.UntilEndOfTurnKeywords.Add("Indestructible"); },
         [ConniveCounter] = ctx => Mana.ConvokeRules.ApplyConniveDiscardResult(ctx.State, ctx.ControllerId, ctx.Args[0], ctx.ChosenCardIds, ctx.Events),
-        [StationPermanent] = ctx => StationRules.ApplyStationSelection(ctx.State, ctx.ControllerId, ctx.Args[0], ctx.ChosenCardIds, ctx.Events)
+        [StationPermanent] = ctx => StationRules.ApplyStationSelection(ctx.State, ctx.ControllerId, ctx.Args[0], ctx.ChosenCardIds, ctx.Events),
+        [CounterWardUnlessFoodSacrificed] = CounterWardSpellUnlessFoodSacrificed
     };
 
     public static IReadOnlyCollection<string> Keys => Handlers.Keys;
@@ -135,6 +137,22 @@ public static class CardChoiceContinuations
     public static CardChoiceContinuation GrantIndestructibleEotFor(int controllerId) => new(GrantIndestructibleEot, controllerId, []);
     public static CardChoiceContinuation ConniveCounterFor(int controllerId, int creatureId) => new(ConniveCounter, controllerId, [creatureId]);
     public static CardChoiceContinuation StationPermanentFor(int controllerId, int stationId) => new(StationPermanent, controllerId, [stationId]);
+    public static CardChoiceContinuation CounterWardUnlessFoodSacrificedFor(
+        int chooserId, int targetStackItemId, int sourceId, int wardControllerId) =>
+        new(CounterWardUnlessFoodSacrificed, chooserId, [targetStackItemId, sourceId, wardControllerId]);
+
+    private static void CounterWardSpellUnlessFoodSacrificed(CardChoiceContinuationContext context)
+    {
+        if (context.ChosenCardIds.Count > 0 || context.Args.Count < 3) return;
+        var counter = new StackItem
+        {
+            StackItemId = context.State.AllocateStackItemId(),
+            SourceInstanceId = context.Args[1],
+            ControllerId = context.Args[2],
+            TargetIds = [context.Args[0]]
+        };
+        InteractionEffectHandlers.CounterTargetSpell(context.State, counter, 0, context.Events);
+    }
 
     private static void ApplyHideawayLink(GameState state, IReadOnlyList<int> args, IReadOnlyList<int> chosenIds, List<GameEvent> events)
     {

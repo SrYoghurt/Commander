@@ -20,6 +20,7 @@ public partial class Main : Node
 
     public override void _Ready()
     {
+        CallDeferred(MethodName.ApplyInitialWindowBounds);
         _lobbyView = GetNode<LobbyView>("LobbyView");
         _tableView = GetNode<TableView>("TableView");
         _matchChannel = GetNode<MatchRpcChannel>("MatchRpcChannel");
@@ -31,6 +32,8 @@ public partial class Main : Node
         _matchChannel.MatchStateReceived += OnMatchStateReceived;
         _matchChannel.ActionRejected += OnActionRejected;
     }
+
+    private void ApplyInitialWindowBounds() => WindowBoundsGuard.ApplyToWindow(GetWindow());
 
     public override void _ExitTree()
     {

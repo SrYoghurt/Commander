@@ -43,9 +43,17 @@ public partial class TableView : Control
 
     public override void _ExitTree() => BindEvents(false);
 
-    public override void _UnhandledKeyInput(InputEvent @event)
+    public override void _Input(InputEvent @event)
     {
-        if (TableShortcutHandler.TryBuildAction(@event, IsVisibleInTree(), _state, GetViewport().GuiGetFocusOwner()) is not { } action) return;
+        if (@event is not InputEventKey { Keycode: Key.Space }) return;
+        HandleShortcut(@event);
+    }
+
+    public override void _UnhandledKeyInput(InputEvent @event) => HandleShortcut(@event);
+
+    private void HandleShortcut(InputEvent @event)
+    {
+        if (TableShortcutHandler.TryBuildAction(@event, IsVisibleInTree(), _state, GetViewport().GuiGetFocusOwner(), _interaction.Prompts.HasPendingPrompt) is not { } action) return;
         _interaction.Prompts.Clear();
         GetViewport().SetInputAsHandled();
         SendAction(action);
@@ -58,7 +66,7 @@ public partial class TableView : Control
         _state = state;
         _interaction.Sync(state);
 
-        RenderOpponents(state);
+        OpponentBoardRenderer.Render(_opponents, state, _catalog);
         RenderLocalBoard(state);
         RefreshActionBars(state);
         _zoneBrowser.SyncState(state, _catalog);
@@ -130,17 +138,6 @@ public partial class TableView : Control
             else { opp.CardHovered -= OnCardHovered; opp.CardClicked -= OnOpponentCardClicked; opp.InspectRequested -= OnInspectOpponent; opp.GraveyardRequested -= OnInspectOpponentGraveyard; }
     }
 
-    private void RenderOpponents(PlayerViewState state)
-    {
-        var rivals = state.Players.Where(p => p.PlayerId != state.ViewerPlayerId).ToArray();
-        var highlighted = state.AttackerToDefender.Keys.ToHashSet();
-        for (var i = 0; i < _opponents.Length; i++)
-        {
-            _opponents[i].Visible = i < rivals.Length;
-            if (i < rivals.Length) _opponents[i].Bind(rivals[i], state, _catalog, highlighted);
-        }
-    }
-
     private void RenderLocalBoard(PlayerViewState state)
     {
         var viewer = state.Players.First(p => p.PlayerId == state.ViewerPlayerId);
@@ -158,7 +155,7 @@ public partial class TableView : Control
         _commanderBar.UpdateState(state);
         _mulliganBar.UpdateState(state, _interaction.Mulligan.SelectedCount);
         _actionPromptBar.UpdateState(state, _interaction.Prompts);
-        _phaseBar.UpdateState(state, _interaction.Combat.GetPendingCount(state.CurrentStep), _channel?.HasBotSeats == true);
+        _phaseBar.UpdateState(state, _interaction.Combat.GetPendingCount(state.CurrentStep), _channel?.HasBotSeats == true, _interaction.Prompts.HasPendingPrompt);
     }
 
     private void OnLocalCardClicked(CardView card)
@@ -175,11 +172,11 @@ public partial class TableView : Control
         if (action is not null) SendAction(action);
     }
 
-    private void OnPromptOptionTriggered(PlayerAction? action) { if (_state is not null) _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (action is not null) SendAction(action); }
+    private void OnPromptOptionTriggered(PlayerAction? action) { if (_state is not null) _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (action is not null || _interaction.Prompts.SpellCast.Current is not null) _zoneBrowser.Visible = false; if (action is not null) SendAction(action); }
     private void OnPromptCancelled() { _interaction.Prompts.Clear(); if (_state is not null) _actionPromptBar.UpdateState(_state, _interaction.Prompts); }
     private void OnOpenMyGraveyard() { if (_state is not null) _zoneBrowser.OpenForPlayer(_state.ViewerPlayerId, _state, _catalog); }
     private void OnInspectOpponentGraveyard(PlayerPublicView opp) { if (_state is not null) _zoneBrowser.OpenForPlayer(opp.PlayerId, _state, _catalog); }
-    private void OnZoneBrowserCardClicked(CardView card) { _inspector.ShowCard(card, _catalog); if (_state is not null && _interaction.Prompts.IsWaitingForCardTarget && _interaction.Prompts.TryResolveCardClick(_state, card, out var a)) { RefreshActionBars(_state); if (a is not null) { _zoneBrowser.Visible = false; SendAction(a); } } }
+    private void OnZoneBrowserCardClicked(CardView card) { _inspector.ShowCard(card, _catalog); if (_state is not null && _interaction.Prompts.TryResolveCardClick(_state, card, out var a)) { RefreshActionBars(_state); if (a is not null) { _zoneBrowser.Visible = false; SendAction(a); } } }
     private void OnInspectOpponent(PlayerPublicView opponent) { _inspectDialog.DialogText = TableCardActionResolver.FormatOpponentInspection(opponent); _inspectDialog.PopupCentered(); }
     private void OnConfirmCombat() { if (_state is not null && _interaction.Combat.BuildConfirmAction(_state) is PlayerAction a) SendAction(a); }
     private void OnCardHovered(CardView card) => _inspector.ShowCard(card, _catalog);
