@@ -11,6 +11,7 @@ namespace GodotClient.UI.Table;
 
 /// <summary>
 /// Panel lateral derecho: coordina la Pila visual, el Registro compacto/minimizable, Modo Árbitro y controles.
+/// Las acciones destructivas (conceder, reiniciar, salir) piden confirmación antes de notificar al exterior.
 /// </summary>
 public partial class TableSidebarPanel : PanelContainer
 {
@@ -29,6 +30,8 @@ public partial class TableSidebarPanel : PanelContainer
     private Button _concedeButton = null!;
     private Button _restartButton = null!;
     private Button _exitButton = null!;
+    private ConfirmationDialog _confirmDialog = null!;
+    private Action? _pendingConfirm;
 
     public event Action<StackItemView>? StackItemHovered;
     public event Action<PlayerAction>? RefereeActionRequested;
@@ -55,6 +58,8 @@ public partial class TableSidebarPanel : PanelContainer
         _restartButton = GetNode<Button>($"{vb}/MatchControlsRow/RestartButton");
         _exitButton = GetNode<Button>($"{vb}/MatchControlsRow/ExitButton");
         RefereeTokenPresetCatalog.Populate(_tokenOption);
+        _confirmDialog = new ConfirmationDialog { Name = "ConfirmActionDialog", CancelButtonText = "Cancelar" };
+        AddChild(_confirmDialog);
         BindEvents(true);
     }
 
@@ -95,6 +100,7 @@ public partial class TableSidebarPanel : PanelContainer
             _minus5Button.Pressed += OnMinus5; _minus1Button.Pressed += OnMinus1; _plus1Button.Pressed += OnPlus1;
             _createTokenButton.Pressed += OnCreateToken; _undoButton.Pressed += OnUndoPressed;
             _concedeButton.Pressed += OnConcedePressed; _restartButton.Pressed += OnRestartPressed; _exitButton.Pressed += OnExitPressed;
+            _confirmDialog.Confirmed += OnConfirmed; _confirmDialog.Canceled += OnConfirmDismissed;
             return;
         }
         _stackPanel.ItemHovered -= OnStackItemHovered;
@@ -102,6 +108,7 @@ public partial class TableSidebarPanel : PanelContainer
         _minus5Button.Pressed -= OnMinus5; _minus1Button.Pressed -= OnMinus1; _plus1Button.Pressed -= OnPlus1;
         _createTokenButton.Pressed -= OnCreateToken; _undoButton.Pressed -= OnUndoPressed;
         _concedeButton.Pressed -= OnConcedePressed; _restartButton.Pressed -= OnRestartPressed; _exitButton.Pressed -= OnExitPressed;
+        _confirmDialog.Confirmed -= OnConfirmed; _confirmDialog.Canceled -= OnConfirmDismissed;
     }
 
     private int SelectedTargetId => _targetOption.ItemCount > 0 ? _targetOption.GetSelectedId() : 0;
@@ -117,7 +124,31 @@ public partial class TableSidebarPanel : PanelContainer
         RefereeActionRequested?.Invoke(new RefereeCreateTokenAction(0, SelectedTargetId, token.Name, token.Power, token.Toughness, token.Keywords));
     }
     private void OnUndoPressed() => UndoRequested?.Invoke();
-    private void OnConcedePressed() => ConcedeRequested?.Invoke();
-    private void OnRestartPressed() => RestartRequested?.Invoke();
-    private void OnExitPressed() => ExitRequested?.Invoke();
+
+    private void OnConcedePressed() =>
+        Ask("Conceder partida", "¿Conceder la partida? Quedarás eliminado.", "Conceder", () => ConcedeRequested?.Invoke());
+
+    private void OnRestartPressed() =>
+        Ask("Reiniciar partida", "¿Reiniciar la partida en curso? Se perderá el estado actual.", "Reiniciar", () => RestartRequested?.Invoke());
+
+    private void OnExitPressed() =>
+        Ask("Salir de la partida", "¿Salir de la partida y volver al Lobby?", "Salir", () => ExitRequested?.Invoke());
+
+    private void Ask(string title, string text, string confirmText, Action onConfirm)
+    {
+        _pendingConfirm = onConfirm;
+        _confirmDialog.Title = title;
+        _confirmDialog.DialogText = text;
+        _confirmDialog.OkButtonText = confirmText;
+        _confirmDialog.PopupCentered();
+    }
+
+    private void OnConfirmed()
+    {
+        var action = _pendingConfirm;
+        _pendingConfirm = null;
+        action?.Invoke();
+    }
+
+    private void OnConfirmDismissed() => _pendingConfirm = null;
 }
