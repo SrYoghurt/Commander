@@ -103,3 +103,11 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 1. Manejar de forma centralizada las excepciones de pago en `StackResolver`.
 2. Emitir un evento al anular un hechizo por objetivo ilegal (`SpellEffectRegistry.TryResolve`).
 3. Revisar que los tests usen `ErrorCode`, eventos de daño y eventos de resolución.
+
+## Actualización 2026-12-07 — Cobertura y estado
+
+- Suite completa: `MtgEngine.Tests` 331/331 y `GodotClient.Tests` 20/20 (`MtgCommander.sln`).
+- El lote local `19e364e` incorpora resoluciones de búsqueda para *Archaeomancer's Map*, *Beseech the Mirror* sin *Bargain*, *Demolition Field*, el `+1` de *Liliana of the Dark Realms* y *Nature's Rhythm* con `{X}`; la auditoría registra las ramas todavía pendientes en `Docs/07-Plan-de-Pendientes-y-Sincronia.md`.
+- `Docs/DeckCoverageMatrix.md` clasifica 671 nombres únicos: 34 efectos específicos probados, 16 soportes genéricos, 330 referencias sin prueba categorizada y 291 sin soporte identificado; no representa un porcentaje total funcional.
+- `CardsPoolImageIntegrityTests` verifica las imágenes del catálogo local si existe la caché, ignorada por Git. En este equipo se comprobaron 677 imágenes de cartas y 30 imágenes de tokens.
+- P-00a/P-00b permanecen pendientes; P-10/P-11 tienen pruebas automatizadas, pero falta completar el checklist manual de Godot.

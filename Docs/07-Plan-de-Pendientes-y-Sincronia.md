@@ -2,7 +2,7 @@
 
 > Documento operativo. Se basa en la revisión de `Docs/03`–`06` y `tests-and-engine-improvements.md`.
 > Etiquetas: **[DOC]** pendiente declarado en docs · **[DED]** deducido al comparar docs y carpetas · **[VERIF]** hay que verificar en el código antes de trabajarlo.
-> Última actualización: 2026-12-06. Actualiza esta fecha en cada commit que toque este archivo.
+> Última actualización: 2026-12-07. Actualiza esta fecha en cada commit que toque este archivo.
 
 ---
 
@@ -136,10 +136,10 @@ Regla: no implementes una mecánica del Bloque D si P-00a no muestra una carta d
 | — | — | — | 278/278 (línea base) |
 
 ### En curso
-- (vacío)
+- P-10/P-11: opciones de lanzamiento y Convoke implementados y cubiertos por pruebas automatizadas en `19e364e`; falta ejecutar y registrar el checklist manual de Godot para cerrarlos.
 
 ### Siguiente paso
-- Implementar P-00a y P-00b, luego P-02 y P-01.
+- Completar el checklist manual de P-10/P-11; después implementar P-00a y P-00b, luego P-02 y P-01.
 
 ## 8. Orden recomendado
 
