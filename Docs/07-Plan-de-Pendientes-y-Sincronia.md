@@ -3,7 +3,7 @@
 > Documento operativo. Verificado contra el código de `master` el 2026-12-07 (commits `19e364e` y `6e67808`).
 > Etiquetas de origen: **[DOC]** declarado en docs · **[DED]** deducido · **[VERIF]** por verificar.
 > Estados: `Pendiente` · `En curso` · `Hecho` · `Sin verificar` (no se pudo comprobar en código).
-> **Aviso de alcance:** la revisión del código es parcial. Solo se abrieron 8 de los 37 archivos de `MtgEngine.Tests/Effects` (ver sección 9). Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
+> **Aviso de alcance:** la revisión del código es parcial. Solo se abrieron 10 de los 37 archivos de `MtgEngine.Tests/Effects` (ver sección 9). Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
 
 ---
 
@@ -16,7 +16,7 @@ Antes de implementar o dar por faltante cualquier mecánica o carta:
 3. Si encuentras algo implementado y no documentado, **documéntalo en la sección 9 en el mismo commit**.
 4. No marques una mecánica como "faltante" ni crees código duplicado sin haber cumplido los puntos 1 a 3.
 
-La misma regla está en `.junie/guidelines.md` para el agente Junie.
+La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ---
 
@@ -55,10 +55,10 @@ Base de pruebas: `MtgEngine.Tests` 331/331 y `GodotClient.Tests` 20/20.
 | :-- | :-- | :-- | :-- |
 | P-01 | Centralizar `InvalidOperationException` de `StackResolver` y restaurar snapshot de undo | Pendiente | `StackResolver` lanza en `PutAbilityOnStack`, `PutHandAbilityOnStack` y pago de maná. |
 | P-02 | Evento al anular hechizo por objetivo ilegal | Pendiente | `GameEvent.cs` solo tiene `SpellCounteredEvent`. |
-| P-03 | `CardNameNormalizer` en registros | Sin verificar | Declarado pendiente en docs; no se abrieron los registros. |
+| P-03 | `CardNameNormalizer` en registros | Sin verificar | Declarado pendiente en docs; no se abrieron los registros. `DoubleFacedAndTokenTests` prueba el alias `Malakir Rebirth // Malakir Mire` en modo MDFC. |
 | P-04 | `PutHandAbilityOnStack` con `card.CurrentZone` | Pendiente | Usa `Zone.Hand` fijo en `ZoneChangedEvent`. |
 | P-05 | Test de fuente que cambia de zona antes de resolver | Pendiente | `ResolveTopOfStack` sigue con `state.GetCard` en dos ramas. |
-| P-06 | Endurecer tests (`ErrorCode`, LIFO, Commander Tax 3 y 4 de maná) | Sin verificar | Declarado pendiente en docs. Algunos tests ya usan `ErrorCode` (p. ej. `InvalidOptionChoice`, `InvalidAbilityActivation`). |
+| P-06 | Endurecer tests (`ErrorCode`, LIFO, Commander Tax 3 y 4 de maná) | Sin verificar | Declarado pendiente en docs. Algunos tests ya usan `ErrorCode` (p. ej. `InvalidOptionChoice`, `InvalidAbilityActivation`, `CastRestrictionNotMet`, `InsufficientMana`, `InvalidAttackDeclaration`, `CardNotAvailable`, `InvalidTarget`). |
 | P-07 | (Opcional) `Register` que lance al duplicar | Pendiente | Declarado en docs. |
 | P-08 | (Opcional) Plantillas de rampa, rituales y keywords | Pendiente | Declarado en docs. |
 
@@ -86,8 +86,8 @@ Regla: no implementar si ninguna carta de los 9 mazos la necesita, y solo despu�
 
 | ID | Mecánica | Estado | Verificación |
 | :-- | :-- | :-- | :-- |
-| P-30 | Capa 1: copia de permanentes | Pendiente | `LayerEvaluator` solo implementa Capas 4, 6 y 7. |
-| P-31 | Capa 2: cambio de control completo | Pendiente | Idem. Existe `ReturnControlAtEndOfTurnToPlayerId` en `CardInstance`. |
+| P-30 | Capa 1: copia de permanentes | Parcial | `LayerEvaluator` solo implementa Capas 4, 6 y 7, pero *Vesuva* entra como copia de una tierra (`PlayLandAction.CopyTargetPermanentId`) y revierte al salir del campo (`StaticAndReplacementCardsTests`). Los clones generales de criaturas no están probados en los archivos revisados. |
+| P-31 | Capa 2: cambio de control completo | Pendiente | Existe `ReturnControlAtEndOfTurnToPlayerId` en `CardInstance`. |
 | P-32 | Capa 3: cambio de texto | Pendiente | No está en `LayerEvaluator`. |
 | P-33 | Capa 5: cambio de color | Pendiente | No está en `LayerEvaluator`. |
 | P-34 | Capa 7d: intercambio fuerza/resistencia | Pendiente | `EvaluatePowerToughness` solo cubre 7a–7c. |
@@ -132,7 +132,7 @@ Regla: no implementar si ninguna carta de los 9 mazos la necesita, y solo despu�
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
 - P-21: cobertura de cartas de los 9 mazos.
-- Revisión de tests para completar la sección 9 (29 archivos de `Effects` sin abrir).
+- Revisión de tests para completar la sección 9 (27 archivos de `Effects` sin abrir).
 
 ### Siguiente paso
 - Terminar de revisar los archivos pendientes de la sección 9; cerrar el checklist de P-10/P-11; implementar P-00a y P-00b; luego P-02 y P-01.
@@ -159,11 +159,11 @@ Encontradas leyendo `MtgEngine.Tests/Effects`. No es exhaustivo.
 
 ### 9.1 Archivos de test revisados
 
-`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`.
+`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`, `StaticAndReplacementCardsTests`, `DoubleFacedAndTokenTests`.
 
 ### 9.2 Archivos de test NO revisados (revisar antes de afirmar que algo falta)
 
-`AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `DoubleFacedAndTokenTests`, `EmblemsAndConvokeTests`, `GroupOneCardChoiceTests`, `GroupTwoRulingFixesTests`, `GroupThreeTargetChoiceTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `PlayFromExileBlockTwoTests`, `PreparedAdventureRoomAndMorbidTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `StaticAndReplacementCardsTests`, `StationAndGiftTests`, `TutorsAndLandsRulingTests`, `YgraDeckCoverageMatrixTests`, `ZethiMultikickerTests`. Tampoco se revisaron las carpetas de test `Engine` (salvo nombres), `Scripting`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards` y `GodotClient.Tests`.
+`AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `EmblemsAndConvokeTests`, `GroupOneCardChoiceTests`, `GroupTwoRulingFixesTests`, `GroupThreeTargetChoiceTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `PlayFromExileBlockTwoTests`, `PreparedAdventureRoomAndMorbidTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `StationAndGiftTests`, `TutorsAndLandsRulingTests`, `YgraDeckCoverageMatrixTests`, `ZethiMultikickerTests`. Tampoco se revisaron las carpetas de test `Engine` (salvo nombres), `Scripting`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards` y `GodotClient.Tests`.
 
 ### 9.3 Mecánicas y cartas con prueba
 
@@ -176,7 +176,7 @@ Encontradas leyendo `MtgEngine.Tests/Effects`. No es exhaustivo.
 | Maná solo para criaturas (`CreatureSpellManaPool`) | *Hazel of the Rootbloom* | `NewDeckCommanderMechanicsTests` |
 | Duplicación de triggers (Magecraft, Storm-Kiln) | *Veyran, Voice of Duality* | `NewDeckCommanderMechanicsTests` |
 | Copia solo del primer hechizo del turno | *Double Vision* | `NewDeckCommanderMechanicsTests` |
-| Reemplazo de lote de tokens | *Peregrin Took* + *Academy Manufactor* | `NewDeckCommanderMechanicsTests` |
+| Reemplazo de lote de tokens (Clue, Food, Treasure) | *Peregrin Took* + *Academy Manufactor*; dos *Academy Manufactor* apilados | `NewDeckCommanderMechanicsTests`, `StaticAndReplacementCardsTests` |
 | Equipo con robo al morir la criatura | *Skullclamp* | `NewDeckCommanderMechanicsTests` |
 | Otros efectos con prueba | *Y'shtola, Night's Blessed*, *Rootha, Mastering the Moment*, *Phyrexian Altar*, *Haywire Mite*, *Greta, Sweettooth Scourge* | `NewDeckCommanderMechanicsTests` |
 | Maná Phyrexian pagado con vida | *Dismember* | `CardAuditAndPhyrexianTests` |
@@ -196,7 +196,19 @@ Encontradas leyendo `MtgEngine.Tests/Effects`. No es exhaustivo.
 | Token con tamaño ligado al hechizo lanzado | *Deekah, Fractal Theorist* | `RulingComplianceTests` |
 | Coste adicional validado | *Harrow* | `RulingComplianceTests` |
 | Reemplazo del comandante a la Command Zone (cementerio) | *Planetary Annihilation* con comandante en mesa | `DeckCardsBlockTwoTests` |
+| Jugar tierras desde el cementerio y su proyección en la vista (`GraveyardLandPlayPermissionSources`) | *Crucible of Worlds*, *Icetill Explorer*, *Ancient Greenwarden*, *Six* | `StaticAndReplacementCardsTests` |
+| Flashback proyectado en la vista (`CanCastWithFlashbackFromGraveyard`, `GraveyardCastPermissions`) | *Faithless Salvaging* | `StaticAndReplacementCardsTests` |
+| Tierra que entra como copia de otra tierra y revierte | *Vesuva* (`PlayLandAction.CopyTargetPermanentId`) | `StaticAndReplacementCardsTests` |
+| Lanzar desde el tope de la biblioteca con Coven; tope visible solo para el controlador (`ViewerTopLibraryCard`) | *Augur of Autumn* | `StaticAndReplacementCardsTests` |
+| Restricción de lanzamiento (`CastRestrictionNotMet`) | *Dosan the Falling Leaf*, *Rakdos, Lord of Riots* | `StaticAndReplacementCardsTests` |
+| Reducción de coste ligada a vida perdida por oponentes | *Rakdos, Lord of Riots* | `StaticAndReplacementCardsTests` |
+| Impuesto por atacante pagado desde el pool | *Propaganda* | `StaticAndReplacementCardsTests` |
+| Daño modificado por tipo de criatura elegido y contadores Fire | *Fated Firepower*, *Collective Inferno* | `StaticAndReplacementCardsTests` |
+| Reemplazo de robo por tierra o no tierra | *Abundance* | `StaticAndReplacementCardsTests` |
+| MDFC jugado por la cara posterior como tierra (`PlayBackFace`), entra girada y proyecta la imagen trasera | *Malakir Rebirth // Malakir Mire* | `DoubleFacedAndTokenTests` |
+| Transformación por Landfall (7.ª tierra) y habilidad de lealtad de la cara trasera con token propio | *Nissa, Vastwood Seer // Nissa, Sage Animist* | `DoubleFacedAndTokenTests` |
+| Reducción de coste y contadores de carga que transforman a tierra | *Primal Amulet // Primal Wellspring* | `DoubleFacedAndTokenTests` |
 
 ### 9.4 Consecuencia para las métricas
 
-`DeckCoverageMatrix` cuenta 34 efectos específicos probados. Solo con los archivos revisados ya hay más de 30 cartas con pruebas de comportamiento fuera de esa lista, así que la cifra de 291 cartas "sin soporte" está sobrestimada. No uses esa cifra para decidir qué implementar sin cumplir la sección 0.
+`DeckCoverageMatrix` cuenta 34 efectos específicos probados. Solo con los archivos revisados ya hay más de 40 cartas con pruebas de comportamiento fuera de esa lista, así que la cifra de 291 cartas "sin soporte" está sobrestimada. No uses esa cifra para decidir qué implementar sin cumplir la sección 0.
