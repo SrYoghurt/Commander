@@ -165,4 +165,102 @@ public sealed class MultiTargetAndCastOptionsBlockFourTests
         PassRound(engine);
         Assert.Equal(2, state.GetPlayer(0).Exile.Count(id => state.GetCard(id).ExilePlayPermission is not null));
     }
+
+    [Fact]
+    public void UnderworldBreachEscape_ShouldExileThreeOtherGraveyardCards()
+    {
+        var (engine, state) = CreateMain1();
+        state.CreateCardInstance(Def("ub", "Underworld Breach", ["Enchantment"], manaCost: "{R}"), 0, Zone.Battlefield);
+        var spell = state.CreateCardInstance(Def("esc", "Unmarked Sorcery", ["Sorcery"], manaCost: "{R}", mv: 1), 0, Zone.Graveyard);
+        var costCards = new[]
+        {
+            state.CreateCardInstance(Def("cost1", "Grizzly Bears", ["Creature"], "2", "2"), 0, Zone.Graveyard),
+            state.CreateCardInstance(Def("cost2", "Hill Giant", ["Creature"], "3", "3"), 0, Zone.Graveyard),
+            state.CreateCardInstance(Def("cost3", "Elvish Mystic", ["Creature"], "1", "1"), 0, Zone.Graveyard)
+        };
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Red, 1);
+
+        var tooFewCards = engine.ExecuteAction(new CastSpellAction(
+            0, spell.InstanceId, CastOption: CastOptionKind.Escape,
+            AdditionalCostCardIds: [costCards[0].InstanceId, costCards[1].InstanceId]));
+        Assert.False(tooFewCards.IsSuccess);
+        Assert.All(costCards, card => Assert.Equal(Zone.Graveyard, card.CurrentZone));
+
+        var escaped = engine.ExecuteAction(new CastSpellAction(
+            0, spell.InstanceId, CastOption: CastOptionKind.Escape,
+            AdditionalCostCardIds: costCards.Select(card => card.InstanceId).ToArray()));
+        Assert.True(escaped.IsSuccess, escaped.ErrorReason);
+        Assert.All(costCards, card => Assert.Equal(Zone.Exile, card.CurrentZone));
+        Assert.Equal(Zone.Stack, spell.CurrentZone);
+
+        PassRound(engine);
+        Assert.Equal(Zone.Exile, spell.CurrentZone);
+    }
+
+    [Fact]
+    public void CounteredEscapeAndFlashbackSpells_ShouldBeExiledInsteadOfReturningToGraveyard()
+    {
+        var (engine, state) = CreateMain1();
+        state.CreateCardInstance(Def("ub", "Underworld Breach", ["Enchantment"]), 0, Zone.Battlefield);
+        var spell = state.CreateCardInstance(Def("esc", "Unmarked Sorcery", ["Sorcery"], manaCost: "{R}", mv: 1), 0, Zone.Graveyard);
+        var costs = new[]
+        {
+            state.CreateCardInstance(Def("c1", "Grizzly Bears", ["Creature"], "2", "2"), 0, Zone.Graveyard),
+            state.CreateCardInstance(Def("c2", "Hill Giant", ["Creature"], "3", "3"), 0, Zone.Graveyard),
+            state.CreateCardInstance(Def("c3", "Elvish Mystic", ["Creature"], "1", "1"), 0, Zone.Graveyard)
+        };
+        var counterspell = state.CreateCardInstance(Def("counter", "Counterspell", ["Instant"], manaCost: "{U}{U}", mv: 2), 1, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Red, 1);
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Blue, 2);
+
+        var cast = engine.ExecuteAction(new CastSpellAction(
+            0, spell.InstanceId, CastOption: CastOptionKind.Escape,
+            AdditionalCostCardIds: costs.Select(card => card.InstanceId).ToArray()));
+        Assert.True(cast.IsSuccess, cast.ErrorReason);
+        var spellStackId = Assert.Single(state.Stack, item => item.SourceInstanceId == spell.InstanceId).StackItemId;
+        Assert.True(engine.ExecuteAction(new PassPriorityAction(0)).IsSuccess);
+        var counter = engine.ExecuteAction(new CastSpellAction(1, counterspell.InstanceId, [spellStackId]));
+        Assert.True(counter.IsSuccess, counter.ErrorReason);
+
+        PassRound(engine);
+        Assert.Equal(Zone.Exile, spell.CurrentZone);
+
+        var flashbackSpell = state.CreateCardInstance(Def("fb", "Unmarked Instant", ["Instant"], manaCost: "{R}", mv: 1) with
+        {
+            OracleText = "Flashback {R}"
+        }, 0, Zone.Graveyard);
+        var secondCounterspell = state.CreateCardInstance(Def("counter2", "Counterspell", ["Instant"], manaCost: "{U}{U}", mv: 2), 1, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Red, 1);
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Blue, 2);
+
+        var flashbackCast = engine.ExecuteAction(new CastSpellAction(0, flashbackSpell.InstanceId, CastOption: CastOptionKind.Flashback));
+        Assert.True(flashbackCast.IsSuccess, flashbackCast.ErrorReason);
+        var flashbackStackId = Assert.Single(state.Stack, item => item.SourceInstanceId == flashbackSpell.InstanceId).StackItemId;
+        Assert.True(engine.ExecuteAction(new PassPriorityAction(0)).IsSuccess);
+        var secondCounter = engine.ExecuteAction(new CastSpellAction(1, secondCounterspell.InstanceId, [flashbackStackId]));
+        Assert.True(secondCounter.IsSuccess, secondCounter.ErrorReason);
+
+        PassRound(engine);
+        Assert.Equal(Zone.Exile, flashbackSpell.CurrentZone);
+    }
+
+    [Fact]
+    public void SixRetrace_ShouldDiscardALandToCastNonlandPermanentFromGraveyard()
+    {
+        var (engine, state) = CreateMain1();
+        state.CreateCardInstance(Def("six", "Six", ["Creature"], "2", "4"), 0, Zone.Battlefield);
+        var creature = state.CreateCardInstance(Def("creature", "Grizzly Bears", ["Creature"], "2", "2", manaCost: "{1}{G}", mv: 2), 0, Zone.Graveyard);
+        var discardedLand = state.CreateCardInstance(Def("forest", "Forest", ["Land"]), 0, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Green, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 1);
+
+        var result = engine.ExecuteAction(new CastSpellAction(
+            0, creature.InstanceId, AdditionalCostCardId: discardedLand.InstanceId, CastOption: CastOptionKind.Retrace));
+
+        Assert.True(result.IsSuccess, result.ErrorReason);
+        Assert.Equal(Zone.Graveyard, discardedLand.CurrentZone);
+        Assert.Equal(Zone.Stack, creature.CurrentZone);
+        PassRound(engine);
+        Assert.Equal(Zone.Battlefield, creature.CurrentZone);
+    }
 }

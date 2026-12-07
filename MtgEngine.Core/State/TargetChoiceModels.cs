@@ -14,7 +14,10 @@ public enum TargetChoiceEffectKind
     ExecuteScriptStep,
     CastSpellCopy,
     DoubleCreaturePower,
-    RedirectStackTarget
+    RedirectStackTarget,
+    LoseLife,
+    CreateTokenCopy,
+    HazelBrewmasterExileAndFood
 }
 
 /// <summary>

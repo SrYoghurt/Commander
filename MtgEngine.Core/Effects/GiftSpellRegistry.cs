@@ -75,8 +75,9 @@ internal static class GiftSpellRegistry
                 state.Stack.Remove(spell);
                 if (!spell.IsCopy)
                 {
-                    state.MoveCardZone(spell.SourceInstanceId, Zone.Hand);
-                    events.Add(new ZoneChangedEvent(spell.SourceInstanceId, Zone.Stack, Zone.Hand));
+                    var destination = spell.GetZoneWhenLeavingStack(Zone.Hand);
+                    state.MoveCardZone(spell.SourceInstanceId, destination);
+                    events.Add(new ZoneChangedEvent(spell.SourceInstanceId, Zone.Stack, destination));
                 }
             }
         }

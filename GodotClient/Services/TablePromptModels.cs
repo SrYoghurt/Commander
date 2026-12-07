@@ -26,12 +26,22 @@ public sealed record PendingSpellCastPrompt(
     int? ChosenModeIndex = null,
     int? ChosenXValue = null,
     int? ChosenCostCardId = null,
-    int DraftXValue = 0)
+    int DraftXValue = 0,
+    CastOptionKind CastOption = CastOptionKind.Normal,
+    IReadOnlyList<int>? ChosenExileCostCardIds = null,
+    int? ChosenKickerCount = null,
+    int DraftKickerCount = 0,
+    bool CastOptionChosen = false,
+    int? GiftRecipientPlayerId = null,
+    IReadOnlyList<int>? ChosenConvokeCreatureIds = null,
+    bool ConvokeSelectionComplete = false)
 {
     public TargetKind EffectiveTargetKind =>
         ChosenModeIndex is int idx && idx >= 0 && idx < Card.AvailableModes.Count
             ? Card.AvailableModes[idx].RequiredTargetKind
-            : Card.RequiredTargetKind;
+            : ChosenKickerCount > 0 && Card.KickedTargetKind is TargetKind kickedKind
+                ? kickedKind
+                : Card.RequiredTargetKind;
 }
 
 public sealed record PromptOption(

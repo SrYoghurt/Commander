@@ -36,11 +36,14 @@ public static partial class SpellCastOptionResolver
     public static bool TryGetSpectacleCost(CardDefinition def, out ManaCost cost) =>
         TryParseOptionCost(SpectacleRegex(), def.OracleText, out cost);
 
-    public static bool TryGetKickerCost(CardDefinition def, out ManaCost cost, out bool isMultikicker)
+    public static bool TryGetKickerCost(CardDefinition def, out ManaCost cost, out bool isMultikicker) =>
+        TryGetKickerInfo(def, out cost, out _, out isMultikicker);
+
+    public static bool TryGetKickerInfo(CardDefinition def, out ManaCost cost, out string costText, out bool isMultikicker)
     {
-        if (TryParseOptionCost(MultikickerRegex(), def.OracleText, out cost)) { isMultikicker = true; return true; }
+        if (TryParseOptionCost(MultikickerRegex(), def.OracleText, out cost, out costText)) { isMultikicker = true; return true; }
         isMultikicker = false;
-        return TryParseOptionCost(KickerRegex(), def.OracleText, out cost);
+        return TryParseOptionCost(KickerRegex(), def.OracleText, out cost, out costText);
     }
 
     public static string? ValidateCastOption(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
@@ -49,7 +52,7 @@ public static partial class SpellCastOptionResolver
             return "Solo puedes exiliar varias cartas como coste adicional al escapar.";
 
         if (action.CastOption == CastOptionKind.Normal && card.CurrentZone == Zone.Graveyard)
-            return "Desde el cementerio debes lanzar el hechizo usando Flashback.";
+            return "Desde el cementerio debes usar uno de los permisos de lanzamiento disponibles.";
 
         return action.CastOption switch
         {
@@ -63,6 +66,10 @@ public static partial class SpellCastOptionResolver
             CastOptionKind.Flashback => ValidateFlashback(card),
             CastOptionKind.Escape => ValidateEscape(state, player, card, action),
             CastOptionKind.Retrace => ValidateRetrace(state, player, card, action),
+            CastOptionKind.ExplorationBroodship => card.CurrentZone == Zone.Graveyard
+                && StaticPermissionRules.CanCastWithExplorationBroodshipFromGraveyard(state, player, card)
+                    ? null
+                    : $"No tienes un permiso disponible de Exploration Broodship para lanzar {card.Definition.Name} desde el cementerio.",
             CastOptionKind.Spectacle => ValidateSpectacle(state, player.PlayerId, card.Definition),
             CastOptionKind.Spree => card.Definition.OracleText.Contains("Spree", StringComparison.OrdinalIgnoreCase)
                 ? null : $"{card.Definition.Name} no tiene Spree.",
@@ -175,13 +182,18 @@ public static partial class SpellCastOptionResolver
             : "Spectacle requiere que un oponente haya perdido vida este turno.";
     }
 
-    private static bool TryParseOptionCost(Regex regex, string oracleText, out ManaCost cost)
+    private static bool TryParseOptionCost(Regex regex, string oracleText, out ManaCost cost) =>
+        TryParseOptionCost(regex, oracleText, out cost, out _);
+
+    private static bool TryParseOptionCost(Regex regex, string oracleText, out ManaCost cost, out string costText)
     {
         cost = ManaCost.Zero;
+        costText = string.Empty;
         if (string.IsNullOrWhiteSpace(oracleText)) return false;
         var match = regex.Match(oracleText);
         if (!match.Success) return false;
-        cost = ManaCostParser.Parse(match.Groups[1].Value);
+        costText = match.Groups[1].Value;
+        cost = ManaCostParser.Parse(costText);
         return true;
     }
 }

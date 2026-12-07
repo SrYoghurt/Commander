@@ -7,7 +7,7 @@ namespace MtgEngine.Core.Engine;
 /// <summary>
 /// Controla la secuencia de turnos, fases, pasos y efectos automáticos de Untap/Draw/Cleanup.
 /// </summary>
-public sealed class TurnMachine
+public sealed partial class TurnMachine
 {
     private static readonly (TurnPhase Phase, TurnStep Step)[] StepOrder =
     [
@@ -132,118 +132,8 @@ public sealed class TurnMachine
         }
     }
 
-    private void PerformCleanupAndStartNextTurn(GameState state, List<GameEvent> events)
-    {
-        state.CurrentPhase = TurnPhase.Ending;
-        state.CurrentStep = TurnStep.Cleanup;
-        events.Add(new PhaseChangedEvent(TurnPhase.Ending, TurnStep.Cleanup));
-
-        foreach (var permanentId in state.Battlefield)
-        {
-            var perm = state.GetCard(permanentId);
-            perm.DamageMarked = 0; perm.CantBlockThisTurn = false;
-            perm.ExileIfDiesThisTurn = false;
-            perm.ReturnToBattlefieldTappedOnDie = false;
-            if (perm.ReturnControlAtEndOfTurnToPlayerId is int prevOwner)
-            {
-                perm.ControllerId = prevOwner;
-                perm.ReturnControlAtEndOfTurnToPlayerId = null;
-            }
-            perm.UntilEndOfTurnPowerBonus = 0;
-            perm.UntilEndOfTurnToughnessBonus = 0;
-            perm.UntilEndOfTurnKeywords.Clear();
-            if (perm.AnimationEffect?.ExpiresAtEndOfTurn == true) perm.AnimationEffect = null;
-        }
-
-        EmptyAllManaPools(state);
-        var activePlayer = state.Players[state.ActivePlayerIndex];
-        ExpireExilePlayPermissions(state, activePlayer.PlayerId);
-        var excess = activePlayer.Hand.Count - PlayerState.DefaultMaxHandSize;
-        if (!activePlayer.HasLost && excess > 0 && !StaticPermissionRules.HasNoMaximumHandSize(state, activePlayer.PlayerId))
-        {
-            CardChoiceManager.Queue(
-                state, activePlayer.PlayerId, "Paso de Limpieza",
-                $"Descarta {excess} carta(s) hasta tu límite de mano ({PlayerState.DefaultMaxHandSize})",
-                Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
-                CardChoiceOperation.Discard, excess, excess, events,
-                CardChoiceContinuations.FinishCleanupAndStartNextTurnFor(activePlayer.PlayerId));
-            return;
-        }
-
-        StartNextTurnAfterCleanup(state, events);
-    }
-
-    public static void FinishCleanupTransition(GameState state, List<GameEvent> events) =>
-        new TurnMachine(new PriorityManager(), new CombatManager(), new StateBasedActionProcessor())
-            .StartNextTurnAfterCleanup(state, events);
-
-    private void StartNextTurnAfterCleanup(GameState state, List<GameEvent> events)
-    {
-        state.ActivePlayerIndex = ResolveNextActivePlayerIndex(state);
-        state.TurnNumber++;
-        StartTurn(state, events);
-    }
-
-    private int ResolveNextActivePlayerIndex(GameState state)
-    {
-        while (state.ExtraTurnPlayerIds.Count > 0)
-        {
-            var extraPlayerId = state.ExtraTurnPlayerIds[^1];
-            state.ExtraTurnPlayerIds.RemoveAt(state.ExtraTurnPlayerIds.Count - 1);
-            for (var i = 0; i < state.Players.Count; i++)
-            {
-                if (state.Players[i].PlayerId == extraPlayerId && !state.Players[i].HasLost)
-                {
-                    return i;
-                }
-            }
-        }
-
-        return _priority.FindNextAlivePlayerIndex(state, state.ActivePlayerIndex);
-    }
-
     private static void DrawTurnCard(GameState state, List<GameEvent> events) =>
         Effects.ResourceEffectHandlers.DrawSingleCard(state, state.Players[state.ActivePlayerIndex], events);
-
-    private static void ResetTurnFlags(GameState state, PlayerState activePlayer)
-    {
-        activePlayer.LandsPlayedThisTurn = 0;
-        activePlayer.LifeTotalCantChangeUntilNextTurn = false;
-        activePlayer.HasProtectionFromEverythingUntilNextTurn = false;
-        state.SpellsCantBeCastThisTurn = false;
-        state.CreaturesDiedThisTurnCount = 0;
-        state.HighTideCountThisTurn = 0;
-        foreach (var player in state.Players)
-        {
-            player.BonusLandsThisTurn = 0;
-            player.AutoPassTurn = false;
-            player.LostLifeThisTurn = false;
-            player.LifeLostThisTurn = 0;
-            player.PermanentLeftBattlefieldThisTurn = false;
-            player.SpellsCastThisTurn = 0;
-            player.InstantSorceryCastThisTurn = 0;
-            player.CastBlueOrBlackSpellThisTurn = false;
-            player.SpellsCannotBeCounteredThisTurn = false;
-            player.CantGainLifeThisTurn = false; player.PendingNextSpellCopiesThisTurn = 0;
-            player.CardsDrawnThisTurn = 0;
-        }
-    }
-
-    private static void ExpireExilePlayPermissions(GameState state, int activePlayerId)
-    {
-        foreach (var card in state.Cards.Values)
-        {
-            if (card.CurrentZone != Zone.Exile || card.ExilePlayPermission is not { } ep) continue;
-            var expired = ep.Expiry == ExilePlayExpiry.EndOfCurrentTurn
-                || (ep.Expiry == ExilePlayExpiry.EndOfAllowedPlayerNextTurn && activePlayerId == ep.AllowedPlayerId && state.TurnNumber > ep.GrantedOnTurnNumber);
-            if (expired) card.ExilePlayPermission = null;
-        }
-    }
-
-    private static void EmptyAllManaPools(GameState state)
-    {
-        foreach (var player in state.Players) player.ManaPool.Empty();
-    }
 
     private static int FindStepIndex(TurnStep step) =>
         Math.Max(0, Array.FindIndex(StepOrder, s => s.Step == step));

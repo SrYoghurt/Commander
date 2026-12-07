@@ -23,5 +23,8 @@ public enum TargetKind
     CreatureOrEnchantment = 15,
     Artifact = 16,
     Planeswalker = 17,
-    CreatureOrPlaneswalker = 18
+    CreatureOrPlaneswalker = 18,
+    NoncreatureArtifactOrEnchantment = 19,
+    ControlledToken = 20,
+    OpponentNonbasicLand = 21
 }

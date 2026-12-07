@@ -21,26 +21,42 @@ script = ExtResource("1_phase")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
 
 [node name="HBox" type="HBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="PhaseButton" type="Button" parent="Margin/HBox"]
+custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "T1 • Main 1"
 alignment = 0
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="PriorityLabel" type="Label" parent="Margin/HBox"]
+custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.48
 theme_override_font_sizes/font_size = 12
 text = "Tu prioridad"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="PassPriorityButton" type="Button" parent="Margin/HBox"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Pasar (Espacio)"
+clip_text = true
 
 [node name="ConfirmCombatButton" type="Button" parent="Margin/HBox"]
 visible = false
@@ -49,10 +65,11 @@ theme_override_font_sizes/font_size = 12
 text = "Confirmar Combate"
 
 [node name="TurnActionButton" type="Button" parent="Margin/HBox"]
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "Pasar / Turno ▾"
+theme_override_font_sizes/font_size = 12
+text = "Turno ▾"
+clip_text = true
 
 [node name="StopsPopup" type="PopupMenu" parent="."]
 title = "Paradas automáticas"

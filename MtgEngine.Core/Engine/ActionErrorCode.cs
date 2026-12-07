@@ -19,6 +19,7 @@ public enum ActionErrorCode
     NothingToUndo = 16,
     PendingCardChoice = 17,
     PendingTargetChoice = 18,
+    PendingOptionChoice = 19,
 
     // Turno y timing
     NotActivePlayer = 20,
@@ -53,5 +54,6 @@ public enum ActionErrorCode
     InvalidLibrarySearch = 55,
     InvalidRefereeAction = 56,
     InvalidCardChoice = 57,
-    InvalidTargetChoice = 58
+    InvalidTargetChoice = 58,
+    InvalidOptionChoice = 59
 }

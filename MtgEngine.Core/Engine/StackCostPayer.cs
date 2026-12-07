@@ -27,7 +27,12 @@ internal static class StackCostPayer
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone);
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
         ConvokeRules.TapConvokedCreatures(state, action.ConvokeCreatureIds, events);
-        if (!ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life, out var lifePaid))
+        var paid = action.CastOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf)
+            && CardTypeHelper.IsCreature(card.Definition)
+                ? ManaPaymentSolver.TryPay(player.ManaPool, player.CreatureSpellManaPool, cost,
+                    additionalTax, action.XValue, genericReduction, player.Life, out var lifePaid)
+                : ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life, out lifePaid);
+        if (!paid)
             throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
         if (lifePaid > 0) ResourceEffectHandlers.AdjustLife(player, -lifePaid, events);
         if (sourceZone == Zone.Command) player.IncrementCommanderCastCount(card.InstanceId);
@@ -84,13 +89,32 @@ internal static class StackCostPayer
             if (delta > 0) events.Add(new CountersAddedEvent(card.InstanceId, player.PlayerId, CounterType.Loyalty, delta));
         }
 
-        if (ability.SacrificeSelf) PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
-        if (costCardIds is null) return;
-        foreach (var costId in costCardIds)
+        if (ability.SacrificeSelf)
         {
-            if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType)) PermanentLifecycleHelper.SacrificePermanent(state, costId, events);
-            else MoveToGraveyardAsCost(state, costId, events);
+            PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
         }
+
+        if (costCardIds is null) return;
+        if (ability.ForageCost)
+        {
+            if (costCardIds.Count == 1)
+                PermanentLifecycleHelper.SacrificePermanent(state, costCardIds[0], events);
+            else
+                foreach (var costId in costCardIds)
+                {
+                    state.MoveCardZone(costId, Zone.Exile);
+                    events.Add(new ZoneChangedEvent(costId, Zone.Graveyard, Zone.Exile));
+                }
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType))
+        {
+            PermanentLifecycleHelper.SacrificePermanents(state, costCardIds, events);
+            return;
+        }
+
+        foreach (var costId in costCardIds) MoveToGraveyardAsCost(state, costId, events);
     }
 
     public static void MoveToGraveyardAsCost(GameState state, int cardId, List<GameEvent> events)

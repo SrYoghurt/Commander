@@ -92,6 +92,8 @@ public static class TargetChoiceManager
 
         if (action.TargetId is int targetId)
             Apply(state, pending, targetId, action.TargetIsPlayer, events);
+        else if (pending.EffectKind == TargetChoiceEffectKind.HazelBrewmasterExileAndFood)
+            ResourceEffectHandlers.CreateToken(state, pending.PlayerId, "Food", 0, 0, events, "Artifact Token — Food");
     }
 
     private static void QueueInternal(
@@ -105,7 +107,12 @@ public static class TargetChoiceManager
         var eligibleCards = GetEligibleCardIds(state, chooserId, targetKind);
         if (cardFilter is not null) eligibleCards = eligibleCards.Where(cardFilter).ToArray();
         var totalEligible = eligiblePlayers.Length + eligibleCards.Length;
-        if (totalEligible == 0) return;
+        if (totalEligible == 0)
+        {
+            if (effectKind == TargetChoiceEffectKind.HazelBrewmasterExileAndFood)
+                ResourceEffectHandlers.CreateToken(state, chooserId, "Food", 0, 0, events, "Artifact Token — Food");
+            return;
+        }
 
         var choice = new PendingTargetChoice(
             state.AllocateChoiceId(), chooserId, sourceInstanceId, sourceName, promptText,
@@ -157,6 +164,26 @@ public static class TargetChoiceManager
                     ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetId), -choice.Amount, events);
                     ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(choice.PlayerId), choice.Amount, events);
                 }
+                break;
+            case TargetChoiceEffectKind.LoseLife when isPlayer:
+                if (choice.Amount > 0 && !state.GetPlayer(targetId).HasLost)
+                    ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetId), -choice.Amount, events);
+                break;
+            case TargetChoiceEffectKind.CreateTokenCopy when !isPlayer
+                && state.Cards.TryGetValue(targetId, out var token) && token.CurrentZone == Zone.Battlefield && token.IsToken:
+                var copies = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, token)
+                    .Any(subtype => subtype.Equals("Squirrel", StringComparison.OrdinalIgnoreCase)) ? 2 : 1;
+                ResourceEffectHandlers.CreateTokenCopies(state, choice.PlayerId, token, copies, events);
+                break;
+            case TargetChoiceEffectKind.HazelBrewmasterExileAndFood when !isPlayer
+                && state.Cards.TryGetValue(targetId, out var exiled) && exiled.CurrentZone == Zone.Graveyard:
+                state.MoveCardZone(targetId, Zone.Exile);
+                events.Add(new ZoneChangedEvent(targetId, Zone.Graveyard, Zone.Exile));
+                if (CardTypeHelper.IsCreature(exiled.Definition)
+                    && state.Cards.TryGetValue(choice.SourceInstanceId, out var brewmaster)
+                    && !brewmaster.HazelBrewmasterExiledCreatureIds.Contains(targetId))
+                    brewmaster.HazelBrewmasterExiledCreatureIds.Add(targetId);
+                ResourceEffectHandlers.CreateToken(state, choice.PlayerId, "Food", 0, 0, events, "Artifact Token — Food");
                 break;
             case TargetChoiceEffectKind.ExecuteScriptStep when choice.PendingStackItem is not null && choice.PendingScriptStep is not null:
                 ScriptStepExecutor.ExecuteStepWithResolvedTarget(

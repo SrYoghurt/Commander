@@ -12,6 +12,22 @@ internal static class CreatureAbilityRegistry
 {
     public static void Register(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)
     {
+        map["Hazel of the Rootbloom"] =
+        [
+            new ActivatedAbilityDefinition(0, "{T}: Añadir X maná en cualquier combinación de colores (X = fichas que controlas; solo hechizos de criatura)",
+                RequiresTap: true, IsManaAbility: true, RequiresManaColorChoice: true,
+                ManaChoiceCount: (s, self) => s.Battlefield.Count(id =>
+                {
+                    var token = s.GetCard(id);
+                    return token.ControllerId == self.ControllerId && token.IsToken;
+                }),
+                ResolveManaChoices: (s, item, colors, events) =>
+                {
+                    foreach (var group in colors.GroupBy(color => color))
+                        ResourceEffectHandlers.AddCreatureSpellMana(s, item.ControllerId, group.Key, group.Count(), events);
+                })
+        ];
+
         map["Aftermath Analyst"] =
         [
             new ActivatedAbilityDefinition(0, "{3}{G}, Sacrificar: Devolver tierras del cementerio giradas",
@@ -142,6 +158,67 @@ internal static class CreatureAbilityRegistry
 
     private static void RegisterDiscardAndSacrificeCreatures(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)
     {
+        map["Greta, Sweettooth Scourge"] =
+        [
+            new ActivatedAbilityDefinition(0, "{G}, Sacrificar Food: poner un contador +1/+1 en criatura objetivo",
+                ManaCost: "{G}", SacrificeControlledType: "Food", SorcerySpeedOnly: true, TargetKind: TargetKind.Creature,
+                Resolve: (s, i, _, e) =>
+                {
+                    if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
+                        PermanentLifecycleHelper.AddCounters(target, i.ControllerId, CounterType.PlusOnePlusOne, 1, e);
+                }),
+            new ActivatedAbilityDefinition(1, "{1}{B}, Sacrificar Food: robar y perder 1 vida",
+                ManaCost: "{1}{B}", SacrificeControlledType: "Food",
+                Resolve: (s, i, _, e) =>
+                {
+                    ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e);
+                    ResourceEffectHandlers.AdjustLife(s.GetPlayer(i.ControllerId), -1, e);
+                })
+        ];
+
+        map["Savvy Hunter"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar dos Foods: robar una carta",
+                RequiresTap: true, SacrificeControlledType: "Food", SacrificeControlledCount: 2,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))
+        ];
+
+        map["Peregrin Took"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar tres Foods: robar una carta",
+                SacrificeControlledType: "Food", SacrificeControlledCount: 3,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))
+        ];
+
+        map["Camellia, the Seedmiser"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}, Forage: poner contadores +1/+1 en tus otras Squirrels",
+                ManaCost: "{2}", ForageCost: true,
+                Resolve: (s, i, _, e) =>
+                {
+                    foreach (var id in s.Battlefield.ToArray())
+                    {
+                        var squirrel = s.GetCard(id);
+                        if (id != i.SourceInstanceId && squirrel.ControllerId == i.ControllerId
+                            && CardCharacteristicEvaluator.GetEffectiveSubtypes(s, squirrel).Any(subtype => subtype.Equals("Squirrel", StringComparison.OrdinalIgnoreCase)))
+                            PermanentLifecycleHelper.AddCounters(squirrel, i.ControllerId, CounterType.PlusOnePlusOne, 1, e);
+                    }
+                })
+        ];
+
+        map["Haywire Mite"] =
+        [
+            new ActivatedAbilityDefinition(0, "{G}, Sacrificar: exiliar artefacto o encantamiento que no sea criatura",
+                ManaCost: "{G}", SacrificeSelf: true, TargetKind: TargetKind.NoncreatureArtifactOrEnchantment,
+                Resolve: (s, i, _, e) =>
+                {
+                    if (i.TargetIds.Count == 0 || !s.Cards.TryGetValue(i.TargetIds[0], out var target)
+                        || target.CurrentZone != Zone.Battlefield) return;
+                    s.MoveCardZone(target.InstanceId, Zone.Exile);
+                    e.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Exile));
+                })
+        ];
+
         map["Sylvan Safekeeper"] =
         [
             new ActivatedAbilityDefinition(0, "Sacrificar tierra: Criatura gana Shroud", SacrificeControlledType: "Land", TargetKind: TargetKind.ControlledCreature,

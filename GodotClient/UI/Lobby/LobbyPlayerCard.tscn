@@ -25,6 +25,8 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Asiento 1"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="ReadyBadgeLabel" type="Label" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
@@ -36,10 +38,11 @@ size_flags_vertical = 3
 theme_override_constants/separation = 12
 
 [node name="CommanderFrame" type="PanelContainer" parent="Margin/VBox/BodyRow"]
-custom_minimum_size = Vector2(130, 182)
+custom_minimum_size = Vector2(115, 161)
 layout_mode = 2
 
 [node name="CommanderTexture" type="TextureRect" parent="Margin/VBox/BodyRow/CommanderFrame"]
+texture_filter = 6
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5

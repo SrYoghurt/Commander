@@ -2,8 +2,24 @@
 
 [ext_resource type="Script" path="res://UI/Table/CardTileView.cs" id="1_tile"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.06, 0.08, 0.12, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.34, 0.44, 0.90)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+
 [node name="CardTileView" type="Control"]
-custom_minimum_size = Vector2(96, 134)
+custom_minimum_size = Vector2(94, 132)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 script = ExtResource("1_tile")
@@ -16,29 +32,27 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
 [node name="VBox" type="VBoxContainer" parent="CardPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 
 [node name="ArtTexture" type="TextureRect" parent="CardPanel/VBox"]
+texture_filter = 6
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="CardPanel/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 11
-text = "Carta"
-clip_text = true
-
 [node name="BadgeLabel" type="Label" parent="CardPanel/VBox"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 9
 text = ""
+horizontal_alignment = 1
 clip_text = true
+text_overrun_behavior = 3

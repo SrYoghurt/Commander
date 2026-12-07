@@ -115,6 +115,11 @@ public sealed class DeckCatalogService
         }
 
         var image = Image.LoadFromFile(fullPath);
+        if (image is not null && !image.HasMipmaps() && image.GetWidth() > 0 && image.GetHeight() > 0)
+        {
+            image.GenerateMipmaps();
+        }
+
         var texture = image is null ? null : ImageTexture.CreateFromImage(image);
         _textureCache[relativeImagePath] = texture;
         return texture;

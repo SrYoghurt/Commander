@@ -73,3 +73,16 @@ public sealed record PendingCardChoice(
     int MaxSelect,
     IReadOnlyList<int> EligibleCardInstanceIds,
     CardChoiceContinuation? Then = null);
+
+public sealed record OptionChoiceContinuation(
+    string Key,
+    int ControllerId,
+    IReadOnlyList<int> Args);
+
+public sealed record PendingOptionChoice(
+    int ChoiceId,
+    int PlayerId,
+    string SourceName,
+    string PromptText,
+    IReadOnlyList<string> Options,
+    OptionChoiceContinuation Continuation);

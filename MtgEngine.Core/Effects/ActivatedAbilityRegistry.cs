@@ -12,6 +12,8 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static class ActivatedAbilityRegistry
 {
+    private const string FoodAbilityLabel = "{2}, {T}, Sacrificar: +3 vidas";
+
     private static readonly Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> Registry = BuildRegistry();
 
     public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(CardInstance card)
@@ -44,6 +46,33 @@ public static class ActivatedAbilityRegistry
     public static IReadOnlyList<ActivatedAbilityDefinition> GetAbilities(GameState state, CardInstance card)
     {
         var list = GetAbilities(card);
+        if (CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card).Any(subtype => subtype.Equals("Food", StringComparison.OrdinalIgnoreCase))
+            && !list.Any(ability => ability.Label.Equals(FoodAbilityLabel, StringComparison.OrdinalIgnoreCase)))
+        {
+            var nextIndex = list.Select(ability => ability.Index).DefaultIfEmpty(-1).Max() + 1;
+            list = [.. list, CreateFoodAbility(nextIndex, isGrantedByYgra: true)];
+        }
+
+        if (CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card).Any(subtype => subtype.Equals("Food", StringComparison.OrdinalIgnoreCase)))
+        {
+            var nextIndex = list.Select(ability => ability.Index).DefaultIfEmpty(-1).Max() + 1;
+            foreach (var brewId in state.Battlefield)
+            {
+                var brew = state.GetCard(brewId);
+                if (brew.ControllerId != card.ControllerId
+                    || !CardFaceHelper.GetName(brew).Equals("Hazel's Brewmaster", StringComparison.OrdinalIgnoreCase)) continue;
+
+                foreach (var exiledId in brew.HazelBrewmasterExiledCreatureIds)
+                {
+                    if (!state.Cards.TryGetValue(exiledId, out var exiled)
+                        || exiled.CurrentZone != Zone.Exile
+                        || !CardTypeHelper.IsCreature(exiled.Definition)) continue;
+                    foreach (var grantedAbility in GetAbilities(exiled.Definition))
+                        list = [.. list, grantedAbility with { Index = nextIndex++ }];
+                }
+            }
+        }
+
         if (StackManipulationRules.TryGetDualCastingAbility(state, card, list.Count, out var dual))
             return [.. list, dual];
         return list;
@@ -99,6 +128,12 @@ public static class ActivatedAbilityRegistry
     private static bool TryInvokeAbility(
         GameState state, StackItem item, ActivatedAbilityDefinition? ability, ManaColor? manaChoice, List<GameEvent> events)
     {
+        if (item.IsGrantedFoodAbility)
+        {
+            ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(item.ControllerId), 3, events);
+            return true;
+        }
+
         if (ability?.Resolve is null) return false;
         if (ability.TargetKind != TargetKind.None
             && (item.TargetIds.Count == 0
@@ -117,6 +152,7 @@ public static class ActivatedAbilityRegistry
 
         UtilityLandAbilityRegistry.Register(map);
         PlaneswalkerAbilityRegistry.Register(map);
+        LibrarySearchActivatedAbilityRegistry.Register(map);
         StationRules.RegisterActivatedAbilities(map);
         SplitAndSpecialMechanicsRules.RegisterActivatedAbilities(map);
         RegisterArtifactsAndTokens(map);
@@ -133,10 +169,7 @@ public static class ActivatedAbilityRegistry
         ];
 
         map["Food"] =
-        [
-            new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar: +3 vidas", ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true,
-                Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 3, e))
-        ];
+        [CreateFoodAbility(0)];
 
         map["Clue"] =
         [
@@ -148,6 +181,37 @@ public static class ActivatedAbilityRegistry
         [
             new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar: Buscar básica girada", ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true,
                 Resolve: (s, i, _, e) => ResourceEffectHandlers.RampLands(s, i.ControllerId, 1, 0, entersTapped: true, null, e, "Lander"))
+        ];
+
+        map["Phyrexian Altar"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar criatura: agregar un maná de cualquier color",
+                SacrificeControlledType: "Creature", IsManaAbility: true, RequiresManaColorChoice: true,
+                Resolve: (s, i, choice, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, choice ?? ManaColor.Green, 1, e))
+        ];
+
+        map["Ashnod's Altar"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar criatura: agregar {C}{C}",
+                SacrificeControlledType: "Creature", IsManaAbility: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Colorless, 2, e))
+        ];
+
+        map["Viscera Seer"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar criatura: hacer Scry 1", SacrificeControlledType: "Creature",
+                Resolve: (s, i, _, e) => CardChoiceManager.QueueScry(s, i.ControllerId, "Viscera Seer", 1, e))
+        ];
+
+        map["Carrion Feeder"] =
+        [
+            new ActivatedAbilityDefinition(0, "Sacrificar otra criatura: poner un contador +1/+1", SacrificeControlledType: "Creature",
+                SacrificeCannotBeSelf: true,
+                Resolve: (s, i, _, e) =>
+                {
+                    if (s.Cards.TryGetValue(i.SourceInstanceId, out var feeder) && feeder.CurrentZone == Zone.Battlefield)
+                        PermanentLifecycleHelper.AddCounters(feeder, i.ControllerId, CounterType.PlusOnePlusOne, 1, e);
+                })
         ];
 
         map["Eldrazi Spawn"] =
@@ -174,4 +238,9 @@ public static class ActivatedAbilityRegistry
             new ActivatedAbilityDefinition(2, "Abundance: Robo normal", IsManaAbility: true, Resolve: (s, i, _, _) => s.GetPlayer(i.ControllerId).AbundancePreference = AbundanceDrawMode.Normal)
         ];
     }
+
+    private static ActivatedAbilityDefinition CreateFoodAbility(int index, bool isGrantedByYgra = false) =>
+        new(index, FoodAbilityLabel, ManaCost: "{2}", RequiresTap: true, SacrificeSelf: true,
+            Resolve: (s, i, _, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 3, e),
+            IsGrantedFoodAbility: isGrantedByYgra);
 }

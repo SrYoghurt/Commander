@@ -31,18 +31,26 @@ public static class PermanentLifecycleHelper
 
     public static void SacrificePermanent(GameState state, int permanentId, List<GameEvent> events)
     {
-        if (!state.Cards.TryGetValue(permanentId, out var card) || card.CurrentZone != Zone.Battlefield)
+        SacrificePermanents(state, [permanentId], events);
+    }
+
+    public static void SacrificePermanents(GameState state, IReadOnlyList<int> permanentIds, List<GameEvent> events)
+    {
+        var batchId = state.AllocateSacrificeBatchId();
+        foreach (var permanentId in permanentIds)
         {
-            return;
+            if (!state.Cards.TryGetValue(permanentId, out var card) || card.CurrentZone != Zone.Battlefield) continue;
+
+            var controllerId = card.ControllerId;
+            var cardName = CardFaceHelper.GetName(card);
+            var wasLand = CardFaceHelper.IsLand(card);
+            var wasFood = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)
+                .Any(subtype => subtype.Equals("Food", StringComparison.OrdinalIgnoreCase));
+
+            state.MoveCardZone(permanentId, Zone.Graveyard);
+            events.Add(new ZoneChangedEvent(permanentId, Zone.Battlefield, Zone.Graveyard));
+            events.Add(new PermanentSacrificedEvent(permanentId, controllerId, cardName, wasLand, wasFood, batchId));
         }
-
-        var controllerId = card.ControllerId;
-        var cardName = CardFaceHelper.GetName(card);
-        var wasLand = CardFaceHelper.IsLand(card);
-
-        state.MoveCardZone(permanentId, Zone.Graveyard);
-        events.Add(new ZoneChangedEvent(permanentId, Zone.Battlefield, Zone.Graveyard));
-        events.Add(new PermanentSacrificedEvent(permanentId, controllerId, cardName, wasLand));
     }
 
     public static void AttachEquipment(GameState state, int equipmentId, int targetCreatureId, List<GameEvent> events)

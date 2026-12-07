@@ -45,6 +45,14 @@ public static class LayerEvaluator
         var (stationCreature, stationKeywords) = Effects.StationRules.GetActiveLayers(card);
         if (stationCreature) AddUnique(types, "Creature");
 
+        if (card.CurrentZone == Zone.Battlefield
+            && types.Any(type => type.Equals("Creature", StringComparison.OrdinalIgnoreCase))
+            && context.FoodGrantingYgraIds.Any(ygraId => ygraId != card.InstanceId))
+        {
+            AddUnique(types, "Artifact");
+            AddUnique(subtypes, "Food");
+        }
+
         var isCreature = types.Any(t => t.Equals("Creature", StringComparison.OrdinalIgnoreCase));
 
         // Capa 6: Concesión de habilidades (EOT, animación, Station, equipos, estáticos globales y Bello)

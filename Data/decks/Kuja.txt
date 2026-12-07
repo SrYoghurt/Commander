@@ -43,11 +43,7 @@
 1 Might of the Meek (BLB) 144
 1 Mind Stone (DMR) 232
 1 Mishra's Bauble (BRR) 34
-1 Mountain (GRN) 263
-2 Mountain (C18) 304
-3 Mountain (C18) 303
-4 Mountain (C18) 302
-1 Mountain (M20) 273
+11 Mountain (GRN) 263
 1 Night's Whisper (FIC) 280
 1 Peer into the Abyss (M21) 117
 1 Phyrexian Arena (CC2) 4
@@ -67,16 +63,7 @@
 1 Smoldering Marsh (BFZ) 247
 1 Sol Ring (AFC) 215
 1 Solemn Simulacrum (AFC) 216
-1 Swamp (GRN) 262
-2 Swamp (HOU) 187
-2 Swamp (AKH) 252
-1 Swamp (PRW2) B04 *F*
-1 Swamp (M20) 272
-1 Swamp (M20) 271
-1 Swamp (M20) 270
-1 Swamp (THB) 252
-1 Swamp (M21) 266
-1 Swamp (AFR) 272
+12 Swamp (GRN) 262
 1 Terminate (PLS) 128
 1 Thrill of Possibility (ELD) 146
 1 Tibalt's Trickery (KHM) 153

@@ -13,7 +13,8 @@ public static class TableShortcutHandler
         InputEvent @event,
         bool tableVisible,
         PlayerViewState? state,
-        Control? focusOwner)
+        Control? focusOwner,
+        bool hasPendingPrompt = false)
     {
         if (!tableVisible || state is null || state.IsInMulliganPhase
             || state.PendingLibrarySearch is not null || state.PendingCardChoice is not null
@@ -27,7 +28,7 @@ public static class TableShortcutHandler
             return null;
         }
 
-        if (@event is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Z } key)
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return null;
         }
@@ -37,6 +38,11 @@ public static class TableShortcutHandler
             return null;
         }
 
-        return new UndoManaAction(state.ViewerPlayerId);
+        return key.Keycode switch
+        {
+            Key.Z => new UndoManaAction(state.ViewerPlayerId),
+            Key.Space when !hasPendingPrompt => new PassPriorityAction(state.ViewerPlayerId),
+            _ => null
+        };
     }
 }

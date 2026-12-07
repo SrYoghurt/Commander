@@ -9,7 +9,7 @@ namespace MtgEngine.Core.Effects;
 /// <summary>
 /// Estrategias reutilizables de recursos (robo, maná temporal, ramp de tierras y utilidades compartidas).
 /// </summary>
-public static class ResourceEffectHandlers
+public static partial class ResourceEffectHandlers
 {
     public static void DrawCards(GameState state, int playerId, int count, int lifeLoss, List<GameEvent> events)
     {
@@ -23,6 +23,8 @@ public static class ResourceEffectHandlers
     /// </summary>
     public static void DrawSingleCard(GameState state, PlayerState player, List<GameEvent> events)
     {
+        if (player.CardsDrawnThisTurn >= 1 && IsRestrictedByNarset(state, player.PlayerId)) return;
+
         if (player.AbundancePreference != AbundanceDrawMode.Normal && ControlsCard(state, player.PlayerId, "Abundance"))
         {
             ResolveAbundanceDraw(state, player, player.AbundancePreference == AbundanceDrawMode.Land, events);
@@ -77,10 +79,26 @@ public static class ResourceEffectHandlers
                 && CardFaceHelper.GetName(perm).Equals(cardName, StringComparison.OrdinalIgnoreCase);
         });
 
+    private static bool IsRestrictedByNarset(GameState state, int drawingPlayerId) =>
+        state.Battlefield.Any(id =>
+        {
+            var narset = state.GetCard(id);
+            return narset.ControllerId != drawingPlayerId
+                && CardFaceHelper.GetName(narset).Equals("Narset, Parter of Veils", StringComparison.OrdinalIgnoreCase);
+        });
+
     public static void AddMana(GameState state, int playerId, ManaColor color, int amount, List<GameEvent> events)
     {
         var player = state.GetPlayer(playerId);
         player.ManaPool.Add(color, amount);
+        events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
+    }
+
+    public static void AddCreatureSpellMana(GameState state, int playerId, ManaColor color, int amount, List<GameEvent> events)
+    {
+        if (amount <= 0) return;
+        var player = state.GetPlayer(playerId);
+        player.CreatureSpellManaPool.Add(color, amount);
         events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
     }
 
@@ -116,70 +134,6 @@ public static class ResourceEffectHandlers
             postResolveLifeDelta: postResolveLifeDelta);
     }
 
-    private static readonly HashSet<string> AcademyManufactorTokenTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Clue", "Food", "Treasure"
-    };
-
-    public static void CreateToken(
-        GameState state,
-        int controllerId,
-        string name,
-        int power,
-        int toughness,
-        List<GameEvent> events,
-        string typeLine = "Creature Token",
-        string[]? keywords = null,
-        string[]? supertypes = null,
-        bool applyReplacement = true,
-        bool entersTapped = false)
-    {
-        if (applyReplacement && AcademyManufactorTokenTypes.Contains(name))
-        {
-            var manufactors = CountAcademyManufactors(state, controllerId);
-            if (manufactors > 0)
-            {
-                var sets = Math.Min(27, (int)Math.Pow(3, manufactors - 1));
-                for (var s = 0; s < sets; s++)
-                {
-                    CreateToken(state, controllerId, "Clue", 0, 0, events, "Artifact Token — Clue", applyReplacement: false);
-                    CreateToken(state, controllerId, "Food", 0, 0, events, "Artifact Token — Food", applyReplacement: false);
-                    CreateToken(state, controllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure", applyReplacement: false);
-                }
-                AddChatterfangSquirrels(state, controllerId, sets * 3, events);
-                return;
-            }
-        }
-
-        var isCreature = typeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase);
-        var tokenDef = new CardDefinition
-        {
-            OracleId = $"token:{name.ToLowerInvariant()}",
-            ScryfallId = string.Empty,
-            Name = name,
-            TypeLine = typeLine,
-            Types = isCreature ? ["Creature"] : ["Artifact"],
-            Subtypes = [name],
-            Supertypes = supertypes ?? [],
-            Keywords = keywords ?? [],
-            BasePower = isCreature ? power.ToString() : null,
-            BaseToughness = isCreature ? toughness.ToString() : null,
-            ImagePath = CardNameNormalizer.GetTokenImagePath(name)
-        };
-
-        var token = state.CreateCardInstance(tokenDef, controllerId, Zone.Battlefield, isToken: true);
-        token.IsTapped = entersTapped;
-        token.HasSummoningSickness = isCreature && !CardCharacteristicEvaluator.HasKeyword(token, "Haste");
-        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, entersTapped));
-        if (applyReplacement) AddChatterfangSquirrels(state, controllerId, 1, events);
-    }
-
-    private static void AddChatterfangSquirrels(GameState state, int controllerId, int count, List<GameEvent> events)
-    {
-        if (count <= 0 || !ControlsCard(state, controllerId, "Chatterfang, Squirrel General")) return;
-        for (var i = 0; i < count; i++)
-            CreateToken(state, controllerId, "Squirrel", 1, 1, events, "Creature Token — Squirrel", applyReplacement: false);
-    }
 
     public static void AdjustLife(GameState state, PlayerState player, int delta, List<GameEvent> events)
     {
@@ -196,13 +150,6 @@ public static class ResourceEffectHandlers
         events.Add(new LifeChangedEvent(player.PlayerId, oldLife, player.Life));
     }
 
-    private static int CountAcademyManufactors(GameState state, int controllerId) =>
-        state.Battlefield.Count(id =>
-        {
-            var perm = state.GetCard(id);
-            return perm.ControllerId == controllerId
-                && CardFaceHelper.GetName(perm).Equals("Academy Manufactor", StringComparison.OrdinalIgnoreCase);
-        });
 
     public static void ShuffleList(List<int> ids)
     {

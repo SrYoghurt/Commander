@@ -68,6 +68,10 @@ public static class PlayerViewStateBuilder
             WaitingForCardChoicePlayerName = state.PendingCardChoices.Count > 0
                 ? state.GetPlayer(state.PendingCardChoices[0].PlayerId).Name
                 : null,
+            PendingOptionChoice = PendingChoiceViewBuilder.BuildOptionChoice(state, viewerPlayerId),
+            WaitingForOptionChoicePlayerName = state.PendingOptionChoices.Count > 0
+                ? state.GetPlayer(state.PendingOptionChoices[0].PlayerId).Name
+                : null,
             PendingTargetChoice = PendingChoiceViewBuilder.BuildTargetChoice(state, viewerPlayerId),
             WaitingForTargetChoicePlayerName = state.PendingTargetChoices.Count > 0
                 ? state.GetPlayer(state.PendingTargetChoices[0].PlayerId).Name
@@ -106,13 +110,13 @@ public static class PlayerViewStateBuilder
     };
 
     private static ManaPoolView BuildManaPoolView(PlayerState viewer) => new(
-        viewer.ManaPool.White,
-        viewer.ManaPool.Blue,
-        viewer.ManaPool.Black,
-        viewer.ManaPool.Red,
-        viewer.ManaPool.Green,
-        viewer.ManaPool.Colorless,
-        viewer.ManaPool.Total);
+        viewer.ManaPool.White + viewer.CreatureSpellManaPool.White,
+        viewer.ManaPool.Blue + viewer.CreatureSpellManaPool.Blue,
+        viewer.ManaPool.Black + viewer.CreatureSpellManaPool.Black,
+        viewer.ManaPool.Red + viewer.CreatureSpellManaPool.Red,
+        viewer.ManaPool.Green + viewer.CreatureSpellManaPool.Green,
+        viewer.ManaPool.Colorless + viewer.CreatureSpellManaPool.Colorless,
+        viewer.ManaPool.Total + viewer.CreatureSpellManaPool.Total);
 
     private static CardView BuildCardView(GameState state, CardInstance card, BattlefieldLayerContext layerCtx)
     {
@@ -120,13 +124,12 @@ public static class PlayerViewStateBuilder
         var owner = state.GetPlayer(card.OwnerId);
         var manaCostText = card.IsTransformed && card.Definition.BackFace is { } bfCost ? bfCost.ManaCost : card.Definition.ManaCost;
         var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
-        var canCastZone = card.CurrentZone == Zone.Hand
-            || (card.CurrentZone == Zone.Command && card.IsCommander)
-            || (card.CurrentZone == Zone.Exile && card.ExilePlayPermission is not null);
+        var canCastZone = StaticPermissionRules.CanCastSpellFromZone(state, owner, card);
         var payer = card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { } ep ? state.GetPlayer(ep.AllowedPlayerId) : owner;
         var autoTapPlan = canCastZone && !CardFaceHelper.IsLand(card)
             ? AutoTapSolver.SolveForSpell(state, payer, card, card.CurrentZone)
             : AutoTapPlan.CannotAfford;
+        var hasKicker = SpellCastOptionResolver.TryGetKickerInfo(card.Definition, out _, out var kickerCostText, out var isMultikicker);
         var chars = LayerEvaluator.Evaluate(state, card, layerCtx);
 
         return new()
@@ -157,23 +160,33 @@ public static class PlayerViewStateBuilder
                 ?? (AuraRules.IsAura(card.Definition) ? AuraRules.GetEnchantTargetKind(card.Definition) : TargetKind.None),
             RequiredAdditionalCost = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None,
             XCount = ManaCostParser.Parse(manaCostText).XCount,
-            MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, owner, card, card.CurrentZone) : 0,
+            MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, payer, card, card.CurrentZone) : 0,
+            HasKicker = hasKicker,
+            IsMultikicker = isMultikicker,
+            KickerCostText = kickerCostText,
+            MaxAffordableKicker = canCastZone && hasKicker ? SpellCostCalculator.GetMaxAffordableKicker(state, payer, card, card.CurrentZone) : 0,
+            KickedTargetKind = spellDef?.KickedTargetKind,
             CanAffordWithAutoTap = autoTapPlan.CanAfford,
             AutoTapPreviewIds = autoTapPlan.Taps.Select(t => t.PermanentId).ToArray(),
             AvailableModes = BuildSpellModes(spellDef),
             HasOptionalPayLifeOnEnter = LandEntryRules.IsShockland(card.Definition),
             IsTransformed = card.IsTransformed,
             CanPlayBackFaceAsLand = CardFaceHelper.CanPlayBackFaceAsLand(card.Definition),
-            BackFace = BuildBackFaceView(card.Definition.BackFace)
+            BackFace = BuildBackFaceView(card.Definition.BackFace),
+            GraveyardLandPlayPermissionSources = StaticPermissionRules.GetGraveyardLandPlaySources(state, owner, card),
+            CanCastWithFlashbackFromGraveyard = StaticPermissionRules.CanCastWithFlashbackFromGraveyard(owner, card),
+            GraveyardCastPermissions = StaticPermissionRules.GetGraveyardCastPermissions(state, owner, card)
         };
     }
 
     private static ActivatedAbilityView[] BuildBattlefieldAbilities(GameState state, PlayerState controller, CardInstance card) =>
-        card.CurrentZone != Zone.Battlefield ? [] : ActivatedAbilityRegistry.GetAbilities(card)
+        card.CurrentZone != Zone.Battlefield ? [] : ActivatedAbilityRegistry.GetAbilities(state, card)
             .Select(a => new ActivatedAbilityView(
                 a.Index, a.Label, a.TargetKind, a.RequiresManaColorChoice,
                 AbilityValidator.CanActivateCosts(state, controller, card, a),
-                a.DiscardFromHandCount, a.DiscardLandOnly, a.SacrificeControlledType, a.SacrificeCannotBeSelf))
+                a.DiscardFromHandCount, a.DiscardLandOnly, a.SacrificeControlledType, a.SacrificeCannotBeSelf,
+                a.SacrificeControlledCount, a.ForageCost,
+                a.ManaChoiceCount?.Invoke(state, card) ?? 1, a.ResolveManaChoices is not null))
             .ToArray();
 
     private static ActivatedAbilityView[] BuildHandAbilities(GameState state, PlayerState owner, CardInstance card) =>

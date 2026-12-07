@@ -27,8 +27,11 @@ internal static class LandfallAndUpkeepTriggerRegistry
 
         map["Tireless Provisioner"] =
         [
-            new TriggerDefinition("provisioner_landfall", TriggerKind.Landfall, "Landfall: Crear Treasure",
-                IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"))
+            new TriggerDefinition("provisioner_landfall", TriggerKind.Landfall, "Landfall: Crear Food o Treasure",
+                IsOwnLandEntered, (s, i, e) => OptionChoiceManager.Queue(
+                    s, i.ControllerId, "Tireless Provisioner", "Elige el tipo de ficha que crearás",
+                    ["Food", "Treasure"],
+                    new OptionChoiceContinuation(OptionChoiceContinuations.TirelessProvisionerToken, i.ControllerId, []), e))
         ];
 
         map["Tireless Tracker"] =

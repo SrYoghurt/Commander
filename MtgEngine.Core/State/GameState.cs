@@ -5,7 +5,7 @@ namespace MtgEngine.Core.State;
 /// <summary>
 /// Estado completo y clonable de una partida de Commander para 2 a 4 jugadores.
 /// </summary>
-public sealed class GameState
+public sealed partial class GameState
 {
     public const int MinPlayerCount = 2;
     public const int MaxPlayerCount = 4;
@@ -20,6 +20,7 @@ public sealed class GameState
     private int _nextSearchId = 1;
     private int _nextChoiceId = 1;
     private int _nextEmblemId = 1;
+    private int _nextSacrificeBatchId = 1;
 
     public GameState(IEnumerable<PlayerState> players)
     {
@@ -37,6 +38,7 @@ public sealed class GameState
         PendingCommanderReplacements = [];
         PendingLibrarySearches = [];
         PendingCardChoices = [];
+        PendingOptionChoices = [];
         PendingTargetChoices = [];
         PendingDieReturnIds = [];
         PendingForcedSacrificeIds = [];
@@ -57,6 +59,7 @@ public sealed class GameState
         PendingCommanderReplacements = [.. source.PendingCommanderReplacements];
         PendingLibrarySearches = [.. source.PendingLibrarySearches];
         PendingCardChoices = [.. source.PendingCardChoices];
+        PendingOptionChoices = [.. source.PendingOptionChoices];
         PendingTargetChoices = [.. source.PendingTargetChoices];
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
         PendingForcedSacrificeIds = [.. source.PendingForcedSacrificeIds];
@@ -77,6 +80,7 @@ public sealed class GameState
         _nextSearchId = source._nextSearchId;
         _nextChoiceId = source._nextChoiceId;
         _nextEmblemId = source._nextEmblemId;
+        _nextSacrificeBatchId = source._nextSacrificeBatchId;
     }
 
     public bool SpellsCantBeCastThisTurn { get; set; }
@@ -97,10 +101,11 @@ public sealed class GameState
     public List<PendingCommanderReplacement> PendingCommanderReplacements { get; }
     public List<PendingLibrarySearch> PendingLibrarySearches { get; }
     public List<PendingCardChoice> PendingCardChoices { get; }
+    public List<PendingOptionChoice> PendingOptionChoices { get; }
     public List<PendingTargetChoice> PendingTargetChoices { get; }
     public bool HasPendingDecision =>
         IsInMulliganPhase || PendingCommanderReplacements.Count > 0 || PendingLibrarySearches.Count > 0
-        || PendingCardChoices.Count > 0 || PendingTargetChoices.Count > 0;
+        || PendingCardChoices.Count > 0 || PendingOptionChoices.Count > 0 || PendingTargetChoices.Count > 0;
     public List<int> PendingDieReturnIds { get; }
     public List<int> PendingForcedSacrificeIds { get; }
     public List<int> ExtraTurnPlayerIds { get; }
@@ -127,116 +132,14 @@ public sealed class GameState
     public int AllocateStackItemId() => _nextStackItemId++;
     public int AllocateSearchId() => _nextSearchId++;
     public int AllocateChoiceId() => _nextChoiceId++;
+
+    public int AllocateSacrificeBatchId() => _nextSacrificeBatchId++;
     public int AllocateEmblemId() => _nextEmblemId++;
 
-    public void MoveCardZone(int instanceId, Zone destination)
-    {
-        var card = GetCard(instanceId);
-        var previousZone = card.CurrentZone;
-        if (previousZone == destination) return;
-        RemoveFromZoneCollection(card);
-        if (previousZone == Zone.Exile) { card.ExilePlayPermission = null; card.AttachedToId = null; }
-        if (previousZone == Zone.Battlefield)
-        {
-            if (destination == Zone.Graveyard && CardFaceHelper.IsCreature(card))
-            {
-                CreaturesDiedThisTurnCount++;
-                if (card.ReturnToBattlefieldTappedOnDie && !card.IsToken && !PendingDieReturnIds.Contains(card.InstanceId))
-                    PendingDieReturnIds.Add(card.InstanceId);
-            }
-            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
-                PendingForcedSacrificeIds.Add(animateHostId);
-            GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
-            ResetOnLeavingBattlefield(card);
-        }
-
-        card.CurrentZone = destination;
-        card.CommanderReplacementResolvedInCurrentZone = false;
-        AddToZoneCollection(card, destination);
-    }
-
-    public void MoveCardToBottomOfLibrary(int instanceId)
-    {
-        var card = GetCard(instanceId);
-        var previousZone = card.CurrentZone;
-        if (previousZone == Zone.Battlefield)
-        {
-            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
-                PendingForcedSacrificeIds.Add(animateHostId);
-            GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
-            ResetOnLeavingBattlefield(card);
-        }
-
-        RemoveFromZoneCollection(card);
-        card.CurrentZone = Zone.Library;
-        card.CommanderReplacementResolvedInCurrentZone = false;
-        GetPlayer(card.OwnerId).Library.Insert(0, card.InstanceId);
-    }
 
     /// <summary>
     /// Crea un snapshot profundo del estado para soportar Undo determinista.
     /// </summary>
     public GameState Clone() => new(this);
 
-    private void ResetOnLeavingBattlefield(CardInstance card)
-    {
-        card.IsTapped = false;
-        card.DamageMarked = 0;
-        card.HasDeathtouchDamage = false;
-        card.HasSummoningSickness = false;
-        card.HasActivatedLoyaltyAbilityThisTurn = false;
-        card.HasActivatedOncePerTurnAbility = false;
-        card.IsTransformed = false;
-        card.ExileIfDiesThisTurn = false;
-        card.ReturnToBattlefieldTappedOnDie = false;
-        card.ReturnControlAtEndOfTurnToPlayerId = null;
-        card.UntilEndOfTurnPowerBonus = 0;
-        card.UntilEndOfTurnToughnessBonus = 0;
-        card.UntilEndOfTurnKeywords.Clear();
-        card.AnimationEffect = null;
-        card.KickedTimes = 0;
-        card.PromisedGiftRecipientPlayerId = null;
-        card.CantBlockThisTurn = false;
-        card.IsPrepared = false;
-        card.LeftDoorUnlocked = false;
-        card.RightDoorUnlocked = false;
-        card.ControllerId = card.OwnerId;
-        card.Counters.Clear();
-        DetachCardRelations(card);
-    }
-
-    private void DetachCardRelations(CardInstance card)
-    {
-        if (card.AttachedToId is int hostId && _cards.TryGetValue(hostId, out var host))
-        {
-            host.Attachments.Remove(card.InstanceId);
-        }
-
-        card.AttachedToId = null;
-        card.CopiedDefinition = null;
-        card.ChosenCreatureType = null;
-        foreach (var childId in card.Attachments)
-        {
-            if (_cards.TryGetValue(childId, out var child))
-            {
-                child.AttachedToId = null;
-            }
-        }
-
-        card.Attachments.Clear();
-    }
-
-    private void RemoveFromZoneCollection(CardInstance card)
-    {
-        if (card.CurrentZone == Zone.Battlefield) { _battlefield.Remove(card.InstanceId); return; }
-        if (card.CurrentZone == Zone.Stack) return;
-        GetPlayer(card.OwnerId).GetOwnedZoneList(card.CurrentZone)?.Remove(card.InstanceId);
-    }
-
-    private void AddToZoneCollection(CardInstance card, Zone destination)
-    {
-        if (destination == Zone.Battlefield) { _battlefield.Add(card.InstanceId); return; }
-        if (destination == Zone.Stack) return;
-        GetPlayer(card.OwnerId).GetOwnedZoneList(destination)?.Add(card.InstanceId);
-    }
 }

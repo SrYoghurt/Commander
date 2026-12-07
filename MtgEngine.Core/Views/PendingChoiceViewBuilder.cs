@@ -61,6 +61,14 @@ internal static class PendingChoiceViewBuilder
             pending.TargetKind, pending.IsOptional, players, cards);
     }
 
+    public static PendingOptionChoiceView? BuildOptionChoice(GameState state, int viewerPlayerId)
+    {
+        var pending = state.PendingOptionChoices.FirstOrDefault(choice => choice.PlayerId == viewerPlayerId);
+        return pending is null
+            ? null
+            : new PendingOptionChoiceView(pending.ChoiceId, pending.SourceName, pending.PromptText, pending.Options);
+    }
+
     private static bool IsEligibleNonPlayerTargetVisible(GameState state, Effects.TargetKind kind, int id) => kind switch
     {
         Effects.TargetKind.SpellOnStack => state.Stack.Any(s => s.StackItemId == id),

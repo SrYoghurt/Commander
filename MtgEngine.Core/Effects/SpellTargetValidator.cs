@@ -7,7 +7,7 @@ namespace MtgEngine.Core.Effects;
 /// <summary>
 /// Validador puro (CQS) de objetivos legales para hechizos en lanzamiento y resolución.
 /// </summary>
-public static class SpellTargetValidator
+public static partial class SpellTargetValidator
 {
     public static string? Validate(
         GameState state,
@@ -116,23 +116,6 @@ public static class SpellTargetValidator
     public static bool IsTargetStillLegal(GameState state, int casterPlayerId, TargetKind kind, int targetId) =>
         ValidateSingleTarget(state, casterPlayerId, kind, targetId) is null;
 
-    /// <summary>
-    /// Cuenta cuántos objetivos legales existen actualmente para el tipo indicado (consulta pura CQS).
-    /// Útil para acotar valores de {X} en hechizos con "X target ..." sin bloquear al jugador.
-    /// </summary>
-    public static int CountLegalTargets(GameState state, int casterPlayerId, TargetKind kind)
-    {
-        if (kind == TargetKind.None) return 0;
-        if (kind == TargetKind.SpellOnStack) return state.Stack.Count;
-        if (kind == TargetKind.Player) return state.Players.Count(p => !p.HasLost);
-
-        var count = kind == TargetKind.CreatureOrPlayer ? state.Players.Count(p => !p.HasLost) : 0;
-        var candidates = kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard
-            ? state.Players.SelectMany(p => p.Graveyard)
-            : state.Battlefield;
-        return count + candidates.Count(id => ValidateSingleTarget(state, casterPlayerId, kind, id) is null);
-    }
-
     private static string? ValidateSingleTarget(GameState state, int casterPlayerId, TargetKind kind, int targetId)
     {
         return kind switch
@@ -221,24 +204,33 @@ public static class SpellTargetValidator
             return $"Debes controlar a {activeName} en el campo de batalla.";
         }
 
-        return MatchesPermanentKind(state, card, kind)
+        return MatchesPermanentKind(state, card, kind, casterPlayerId)
             ? null
             : $"El objetivo {activeName} no coincide con el tipo requerido ({kind}).";
     }
 
-    private static bool MatchesPermanentKind(GameState state, CardInstance card, TargetKind kind) => kind switch
+    private static bool MatchesPermanentKind(GameState state, CardInstance card, TargetKind kind, int casterPlayerId) => kind switch
     {
         TargetKind.Creature or TargetKind.ControlledCreature => CardCharacteristicEvaluator.IsCreature(state, card),
         TargetKind.Permanent => true,
         TargetKind.NonlandPermanent => !CardFaceHelper.IsLand(card),
-        TargetKind.Artifact => CardFaceHelper.HasType(card, "Artifact"),
-        TargetKind.ArtifactOrEnchantment => CardFaceHelper.HasType(card, "Artifact") || CardFaceHelper.HasType(card, "Enchantment"),
-        TargetKind.CreatureOrEnchantment => CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.HasType(card, "Enchantment"),
+        TargetKind.Artifact => HasEffectiveType(state, card, "Artifact"),
+        TargetKind.ArtifactOrEnchantment => HasEffectiveType(state, card, "Artifact") || HasEffectiveType(state, card, "Enchantment"),
+        TargetKind.NoncreatureArtifactOrEnchantment => !CardCharacteristicEvaluator.IsCreature(state, card)
+            && (HasEffectiveType(state, card, "Artifact") || HasEffectiveType(state, card, "Enchantment")),
+        TargetKind.ControlledToken => card.IsToken && card.ControllerId == casterPlayerId,
+        TargetKind.CreatureOrEnchantment => CardCharacteristicEvaluator.IsCreature(state, card) || HasEffectiveType(state, card, "Enchantment"),
         TargetKind.Planeswalker => CardFaceHelper.IsPlaneswalker(card),
         TargetKind.CreatureOrPlaneswalker => CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.IsPlaneswalker(card),
         TargetKind.Land or TargetKind.ControlledLand => CardFaceHelper.IsLand(card),
         TargetKind.NonbasicLand => CardFaceHelper.IsLand(card)
             && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
+        TargetKind.OpponentNonbasicLand => card.ControllerId != casterPlayerId
+            && CardFaceHelper.IsLand(card)
+            && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
         _ => false
     };
+
+    private static bool HasEffectiveType(GameState state, CardInstance card, string type) =>
+        LayerEvaluator.Evaluate(state, card).Types.Any(cardType => cardType.Equals(type, StringComparison.OrdinalIgnoreCase));
 }
