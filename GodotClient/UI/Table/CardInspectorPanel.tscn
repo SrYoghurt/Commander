@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://UI/Table/CardInspectorPanel.cs" id="1_insp"]
 
 [node name="CardInspectorPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(252, 0)
 layout_mode = 2
 script = ExtResource("1_insp")
 
@@ -27,7 +27,7 @@ text_overrun_behavior = 3
 
 [node name="ZoomTexture" type="TextureRect" parent="Margin/VBox"]
 texture_filter = 6
-custom_minimum_size = Vector2(164, 230)
+custom_minimum_size = Vector2(228, 320)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5

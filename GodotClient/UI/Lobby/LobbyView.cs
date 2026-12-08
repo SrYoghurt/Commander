@@ -112,6 +112,7 @@ public partial class LobbyView : Control
 
     private void RefreshDecks()
     {
+        var previous = _deckOption.Selected >= 0 ? _deckOption.GetItemText(_deckOption.Selected) : null;
         _deckOption.Clear();
         var decks = _catalogService.GetAvailableDeckFiles();
         foreach (var deck in decks) _deckOption.AddItem(deck);
@@ -121,8 +122,20 @@ public partial class LobbyView : Control
             _readyButton.Disabled = true;
             return;
         }
-        _deckOption.Select(0);
-        ValidateAndSyncDeck(decks[0]);
+
+        var index = 0;
+        var found = previous is null;
+        for (var i = 0; i < decks.Count; i++)
+        {
+            if (decks[i] != previous) continue;
+            index = i;
+            found = true;
+            break;
+        }
+
+        _deckOption.Select(index);
+        if (!found) SetStatusText($"El mazo '{previous}' ya no existe; se seleccionó '{decks[index]}'.");
+        ValidateAndSyncDeck(decks[index]);
     }
 
     private void ValidateAndSyncDeck(string deckFileName)
