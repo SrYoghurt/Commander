@@ -11,14 +11,15 @@ namespace MtgEngine.Core.Engine;
 /// Gestiona búsquedas interactivas en biblioteca (tutores y ramp) respetando CR 701.19,
 /// reglas de entrada de tierras e intercepción de Opposition Agent.
 /// </summary>
-public sealed class LibrarySearchManager
+public sealed partial class LibrarySearchManager
 {
     public static void QueueSearch(
         GameState state, int playerId, string sourceName, string promptText,
         LibrarySearchFilterKind filterKind, LibrarySearchDestination destination, int maxSelect,
         List<GameEvent> events, IReadOnlyList<string>? allowedSubtypes = null, int maxNumericValue = 0,
         bool requireDifferentNames = false, bool shuffleAfter = true,
-        int postResolveLifeDelta = 0, int postResolveBonusBlackMana = 0, bool? allowFailToFind = null)
+        int postResolveLifeDelta = 0, int postResolveBonusBlackMana = 0, bool? allowFailToFind = null,
+        bool revealSelected = false, PlayFromExilePermission? grantedExilePlayPermission = null)
     {
         var libraryOwner = state.GetPlayer(playerId);
         var eligible = LibrarySearchFilterEvaluator.GetEligibleCardIds(state, libraryOwner, filterKind, allowedSubtypes, maxNumericValue);
@@ -44,7 +45,8 @@ public sealed class LibrarySearchManager
             state.AllocateSearchId(), chooserId, sourceName, effectivePrompt, filterKind,
             allowedSubtypes ?? [], maxNumericValue, minSelect, effectiveMax, effectiveDest,
             requireDifferentNames, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana,
-            eligible, LibraryOwnerId: playerId);
+            eligible, LibraryOwnerId: playerId, RevealSelected: revealSelected,
+            GrantedExilePlayPermission: grantedExilePlayPermission);
 
         state.PendingLibrarySearches.Add(search);
         events.Add(new LibrarySearchRequestedEvent(chooserId, search.SearchId, sourceName, effectiveMax));
@@ -95,6 +97,10 @@ public sealed class LibrarySearchManager
         var libraryOwner = state.GetPlayer(pending.EffectiveLibraryOwnerId);
         var selected = action.SelectedCardIds ?? [];
 
+        if (pending.RevealSelected && selected.Count > 0)
+            events.Add(new CardsRevealedEvent(action.PlayerId, selected,
+                selected.Select(id => state.GetCard(id).Definition.Name).ToArray()));
+
         if (pending.Destination == LibrarySearchDestination.TopOfLibrary)
         {
             ResolveTopOfLibrary(libraryOwner, pending, selected);
@@ -111,22 +117,6 @@ public sealed class LibrarySearchManager
         events.Add(new LibrarySearchResolvedEvent(action.PlayerId, pending.SearchId, selected.Count));
     }
 
-    private static int? FindOppositionAgentController(GameState state, int searchingPlayerId, LibrarySearchFilterKind filterKind)
-    {
-        if (LibrarySearchFilterEvaluator.IsTopNLookFilter(filterKind)) return null;
-        foreach (var id in state.Battlefield)
-        {
-            var perm = state.GetCard(id);
-            if (perm.ControllerId != searchingPlayerId
-                && !state.GetPlayer(perm.ControllerId).HasLost
-                && CardFaceHelper.GetName(perm).Equals("Opposition Agent", StringComparison.OrdinalIgnoreCase))
-            {
-                return perm.ControllerId;
-            }
-        }
-
-        return null;
-    }
 
     private static void FinishEmptySearch(
         GameState state, PlayerState player, bool shuffleAfter, int lifeDelta, int bonusBlackMana, List<GameEvent> events)
@@ -153,7 +143,9 @@ public sealed class LibrarySearchManager
             var card = state.GetCard(selected[i]);
             var (dest, forceTapped) = ResolveTargetZone(pending.Destination, i);
             state.MoveCardZone(card.InstanceId, dest);
-            if (dest == Zone.Exile && pending.PlayerId != pending.LibraryOwnerId)
+            if (dest == Zone.Exile && pending.GrantedExilePlayPermission is { } grantedPermission)
+                card.ExilePlayPermission = grantedPermission;
+            else if (dest == Zone.Exile && pending.PlayerId != pending.LibraryOwnerId)
                 card.ExilePlayPermission = new PlayFromExilePermission(pending.PlayerId, ExilePlayExpiry.Indefinite, state.TurnNumber, SpendManaAsAnyColor: true);
             events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Library, dest));
             if (dest != Zone.Battlefield) continue;

@@ -11,7 +11,7 @@ namespace MtgEngine.Core.Engine;
 /// Gestiona elecciones pendientes de objetivo para disparadores, scripts Forge y copias de hechizos (Zethi).
 /// Si hay un único objetivo obligatorio se aplica sin prompt.
 /// </summary>
-public static class TargetChoiceManager
+public static partial class TargetChoiceManager
 {
     public static void Queue(
         GameState state, int chooserId, int sourceInstanceId, string sourceName, string promptText,
@@ -154,6 +154,9 @@ public static class TargetChoiceManager
         {
             case TargetChoiceEffectKind.ExilePlayerGraveyard when isPlayer:
                 ExilePlayerGraveyard(state, targetId, events);
+                break;
+            case TargetChoiceEffectKind.ExileColoredPermanent when !isPlayer:
+                ExileColoredPermanent(state, targetId, events);
                 break;
             case TargetChoiceEffectKind.DealDamage:
                 DealDamage(state, choice.SourceInstanceId, targetId, isPlayer, choice.Amount, events);

@@ -20,6 +20,12 @@ internal static class TutorSpellRegistry
 
     private static void RegisterGenericTutors(Dictionary<string, SpellEffectDefinition> map)
     {
+        // P-21: permite buscar hasta tres criaturas propias a cualquier zona indicada por la búsqueda.
+        map["Buried Alive"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
+            s, i.ControllerId, "Buried Alive",
+            "Elige hasta 3 cartas de criatura de tu biblioteca para poner en tu cementerio",
+            LibrarySearchFilterKind.Creature, LibrarySearchDestination.Graveyard, 3, e));
+
         map["Demonic Tutor"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
             s, i.ControllerId, "Demonic Tutor",
             "Elige 1 carta de tu mazo (va a tu mano)",
@@ -89,6 +95,13 @@ internal static class TutorSpellRegistry
 
     private static void RegisterFilteredTutors(Dictionary<string, SpellEffectDefinition> map)
     {
+        // P-21: revela el planeswalker elegido y lo deja encima después de barajar.
+        map["Loyal Tutor"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
+            s, i.ControllerId, "Loyal Tutor",
+            "Elige un planeswalker de tu biblioteca para revelarlo y ponerlo en la parte superior",
+            LibrarySearchFilterKind.Planeswalker, LibrarySearchDestination.TopOfLibrary, 1, e,
+            revealSelected: true));
+
         map["Mystical Tutor"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
             s, i.ControllerId, "Mystical Tutor",
             "Elige 1 Instantáneo o Conjuro (baraja y va al tope)",

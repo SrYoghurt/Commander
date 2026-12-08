@@ -165,7 +165,8 @@ internal static class DeckSpecificTriggerRegistry
                 (_, self, ev) => ev is PermanentSacrificedEvent { WasLand: true } ps && ps.ControllerId == self.ControllerId,
                 (s, i, e) =>
                 {
-                    ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Beast", 4, 4, e, entersTapped: true);
+                    ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Beast", 4, 4, e,
+                        entersTapped: true, colors: ["G"]);
                     if (s.Cards.TryGetValue(i.SourceInstanceId, out var baloth) && baloth.CurrentZone == Zone.Battlefield && baloth.IsTapped)
                     {
                         baloth.IsTapped = false;

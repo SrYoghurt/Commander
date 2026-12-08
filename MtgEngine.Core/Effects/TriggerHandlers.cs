@@ -158,7 +158,8 @@ public static class TriggerHandlers
             return c.ControllerId == item.ControllerId && CardTypeHelper.IsLand(c.Definition);
         });
 
-        ResourceEffectHandlers.CreateTokens(state, item.ControllerId, lands, "Plant", 0, 1, events);
+        ResourceEffectHandlers.CreateTokens(state, item.ControllerId, lands, "Plant", 0, 1, events,
+            colors: ["G"]);
     }
 
     public static void ResolveAvengerLandfall(GameState state, StackItem item, List<GameEvent> events)

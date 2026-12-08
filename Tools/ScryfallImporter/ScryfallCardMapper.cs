@@ -38,6 +38,7 @@ public static class ScryfallCardMapper
             BasePower = GetOptionalStringWithFaceFallback(element, frontFace, "power"),
             BaseToughness = GetOptionalStringWithFaceFallback(element, frontFace, "toughness"),
             BaseLoyalty = GetOptionalStringWithFaceFallback(element, frontFace, "loyalty"),
+            Colors = GetColors(element, frontFace),
             ColorIdentity = GetStringArray(element, "color_identity"),
             OracleText = GetCombinedOracleText(element),
             Keywords = GetStringArray(element, "keywords"),
@@ -118,6 +119,16 @@ public static class ScryfallCardMapper
         }
 
         return string.Join("\n//\n", parts);
+    }
+
+    private static IReadOnlyList<string>? GetColors(JsonElement element, JsonElement? frontFace)
+    {
+        if (element.TryGetProperty("colors", out var colors) && colors.ValueKind == JsonValueKind.Array)
+            return GetStringArray(element, "colors");
+        return frontFace is { } face && face.TryGetProperty("colors", out var faceColors)
+            && faceColors.ValueKind == JsonValueKind.Array
+                ? GetStringArray(face, "colors")
+                : null;
     }
 
     private static string? ExtractImageUrl(JsonElement element, JsonElement? frontFace)

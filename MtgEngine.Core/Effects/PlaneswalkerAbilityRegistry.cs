@@ -61,7 +61,7 @@ internal static class PlaneswalkerAbilityRegistry
                 {
                     OracleId = "token:treefolk", ScryfallId = string.Empty, Name = "Treefolk",
                     TypeLine = "Creature Token — Treefolk", Types = ["Creature"], Subtypes = ["Treefolk"],
-                    Keywords = ["Reach"], BasePower = "*", BaseToughness = "*",
+                    Keywords = ["Reach"], BasePower = "*", BaseToughness = "*", Colors = ["G"],
                     OracleText = "This token's power and toughness are each equal to the number of lands you control."
                 }, i.ControllerId, Zone.Battlefield, isToken: true);
                 token.HasSummoningSickness = true;
@@ -73,8 +73,16 @@ internal static class PlaneswalkerAbilityRegistry
         map["Nissa, Sage Animist"] =
         [
             new ActivatedAbilityDefinition(0, "+1: Revelar tope (tierra al campo o mano)", LoyaltyDelta: 1, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveNissaSagePlusOne),
-            new ActivatedAbilityDefinition(1, "-2: Crear Ashaya 4/4 Elemental", LoyaltyDelta: -2, SorcerySpeedOnly: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Ashaya, the Awoken World", 4, 4, e, "Legendary Creature Token — Elemental", supertypes: ["Legendary"])),
+            new ActivatedAbilityDefinition(1, "-2: Crear Ashaya 4/4 Elemental", LoyaltyDelta: -2, SorcerySpeedOnly: true, Resolve: (s, i, _, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Ashaya, the Awoken World", 4, 4, e, "Legendary Creature Token — Elemental", supertypes: ["Legendary"], colors: ["G"])),
             new ActivatedAbilityDefinition(2, "-7: Animar hasta 6 tierras 6/6", LoyaltyDelta: -7, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveNissaSageMinusSeven)
+        ];
+
+        // P-21: +2, 0 y -11 con valores de lealtad y resoluciones declaradas.
+        map["Ugin, Eye of the Storms"] =
+        [
+            new ActivatedAbilityDefinition(0, "+2: Ganar 3 vidas y robar una carta", LoyaltyDelta: 2, SorcerySpeedOnly: true, Resolve: UginPlaneswalkerRules.ResolvePlusTwo),
+            new ActivatedAbilityDefinition(1, "0: Agregar {C}{C}{C}", SorcerySpeedOnly: true, Resolve: UginPlaneswalkerRules.ResolveZero),
+            new ActivatedAbilityDefinition(2, "-11: Exiliar cartas incoloras y poder lanzarlas gratis", LoyaltyDelta: -11, SorcerySpeedOnly: true, Resolve: UginPlaneswalkerRules.ResolveMinusEleven)
         ];
     }
 

@@ -145,7 +145,8 @@ public static partial class PlaneswalkerAndEquipHandlers
             events,
             "Legendary Creature Token — Avatar",
             ["Flying", "Indestructible"],
-            ["Legendary"]);
+            ["Legendary"],
+            colors: ["B"]);
     }
 
     public static void ResolveNissaSagePlusOne(GameState state, StackItem item, ManaColor? _, List<GameEvent> events)

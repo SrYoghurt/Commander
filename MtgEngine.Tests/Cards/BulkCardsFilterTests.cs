@@ -149,6 +149,7 @@ public sealed class BulkCardsFilterTests
                     ManaValue = 1m,
                     TypeLine = "Artifact",
                     Types = ["Artifact"],
+                    Colors = [],
                     ImagePath = "images/s-1.jpg"
                 }
             };
@@ -158,6 +159,7 @@ public sealed class BulkCardsFilterTests
 
             Assert.Single(loaded);
             Assert.Equal("Sol Ring", loaded[0].Name);
+            Assert.Empty(loaded[0].Colors!);
             Assert.Equal("images/s-1.jpg", loaded[0].ImagePath);
         }
         finally

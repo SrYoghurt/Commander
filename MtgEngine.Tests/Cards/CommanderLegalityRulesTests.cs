@@ -71,6 +71,7 @@ public sealed class CommanderLegalityRulesTests
           "oracle_id": "ora-123",
           "name": "Talrand, Sky Summoner",
           "mana_cost": "{2}{U}{U}",
+          "colors": ["U"],
           "cmc": 4,
           "type_line": "Legendary Creature — Merfolk Wizard",
           "oracle_text": "Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.",
@@ -85,6 +86,7 @@ public sealed class CommanderLegalityRulesTests
         using var doc = JsonDocument.Parse(json);
         var mapped = ScryfallCardMapper.Map(doc.RootElement);
         Assert.Equal("legal", mapped.Definition.CommanderLegality);
+        Assert.Equal(["U"], mapped.Definition.Colors);
         Assert.NotNull(mapped.TokenParts);
         var token = Assert.Single(mapped.TokenParts);
         Assert.Equal("Drake", token.Name);

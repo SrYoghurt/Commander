@@ -60,6 +60,8 @@ public static class LibrarySearchFilterEvaluator
         LibrarySearchFilterKind.CreatureMaxToughness => CardTypeHelper.IsCreature(def) && ParseStat(def.BaseToughness) <= maxNumericValue,
         LibrarySearchFilterKind.CreatureMaxManaValue => CardTypeHelper.IsCreature(def) && def.ManaValue <= maxNumericValue,
         LibrarySearchFilterKind.GreenCreatureMaxManaValue => CardTypeHelper.IsCreature(def) && CardTypeHelper.HasColor(def, "G") && def.ManaValue <= maxNumericValue,
+        LibrarySearchFilterKind.Planeswalker => CardTypeHelper.HasType(def, "Planeswalker"),
+        LibrarySearchFilterKind.ColorlessNonland => !CardTypeHelper.IsLand(def) && CardTypeHelper.IsColorless(def),
         LibrarySearchFilterKind.CardWithSubtype => HasAnySubtype(def, allowedSubtypes),
         LibrarySearchFilterKind.HistoricInTopN => IsHistoric(def),
         _ => false

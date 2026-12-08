@@ -84,6 +84,7 @@ public static class GameEventBurstLimiter
         LibrarySearchResolvedEvent lr => lr.SelectedCount == 0
             ? $"J{lr.PlayerId + 1} finalizó búsqueda sin seleccionar cartas y barajó"
             : $"J{lr.PlayerId + 1} eligió {lr.SelectedCount} carta(s) y barajó",
+        CardsRevealedEvent cr => $"J{cr.PlayerId + 1} reveló: {string.Join(", ", cr.CardNames)}",
         _ => ev.GetType().Name
     };
 }

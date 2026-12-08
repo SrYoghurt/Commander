@@ -23,10 +23,11 @@ public static partial class ResourceEffectHandlers
         string[]? supertypes = null,
         bool applyReplacement = true,
         bool entersTapped = false,
-        string[]? colorIdentity = null)
+        string[]? colorIdentity = null,
+        string[]? colors = null)
     {
         CreateTokens(state, controllerId, 1, name, power, toughness, events, typeLine, keywords, supertypes,
-            applyReplacement, entersTapped, colorIdentity);
+            applyReplacement, entersTapped, colorIdentity, colors);
     }
 
     public static void CreateTokens(
@@ -42,7 +43,8 @@ public static partial class ResourceEffectHandlers
         string[]? supertypes = null,
         bool applyReplacement = true,
         bool entersTapped = false,
-        string[]? colorIdentity = null)
+        string[]? colorIdentity = null,
+        string[]? colors = null)
     {
         if (count <= 0) return;
 
@@ -65,7 +67,8 @@ public static partial class ResourceEffectHandlers
         else
         {
             for (var i = 0; i < count; i++)
-                CreateTokenInstance(state, controllerId, name, power, toughness, events, typeLine, keywords, supertypes, entersTapped, colorIdentity);
+                CreateTokenInstance(state, controllerId, name, power, toughness, events, typeLine, keywords, supertypes,
+                    entersTapped, colorIdentity, colors);
             createdTokenCount = count;
 
             if (addsFood)
@@ -159,7 +162,8 @@ public static partial class ResourceEffectHandlers
         string[]? keywords = null,
         string[]? supertypes = null,
         bool entersTapped = false,
-        string[]? colorIdentity = null)
+        string[]? colorIdentity = null,
+        string[]? colors = null)
     {
         var isCreature = typeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase);
         var isArtifact = typeLine.Contains("Artifact", StringComparison.OrdinalIgnoreCase);
@@ -172,6 +176,7 @@ public static partial class ResourceEffectHandlers
             Types = isCreature && isArtifact ? ["Artifact", "Creature"] : isCreature ? ["Creature"] : ["Artifact"],
             Subtypes = [name],
             Supertypes = supertypes ?? [],
+            Colors = colors ?? colorIdentity ?? [],
             ColorIdentity = colorIdentity ?? [],
             Keywords = keywords ?? [],
             BasePower = isCreature ? power.ToString() : null,
@@ -189,7 +194,8 @@ public static partial class ResourceEffectHandlers
     {
         if (count <= 0 || !ControlsCard(state, controllerId, "Chatterfang, Squirrel General")) return;
         for (var i = 0; i < count; i++)
-            CreateToken(state, controllerId, "Squirrel", 1, 1, events, "Creature Token — Squirrel", applyReplacement: false);
+            CreateToken(state, controllerId, "Squirrel", 1, 1, events, "Creature Token — Squirrel",
+                applyReplacement: false, colors: ["G"]);
     }
 
     private static int CountAcademyManufactors(GameState state, int controllerId) =>

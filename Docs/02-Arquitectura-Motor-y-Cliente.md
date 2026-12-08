@@ -66,6 +66,7 @@ Cada comando devuelve un `ActionExecutionResult` tipado (`IsSuccess`, `ErrorCode
 - `ZoneChangedEvent(cardInstanceId, fromZone, toZone)` *(también describe los movimientos de una elección de cartas resuelta)*
 - `ManaUndoneEvent(playerId)`
 - `LibrarySearchRequestedEvent(playerId, searchId, sourceName, maxSelect)` y `LibrarySearchResolvedEvent(playerId, searchId, selectedCount)`
+- `CardsRevealedEvent(playerId, cardInstanceIds, cardNames)` *(informa al cliente las cartas reveladas por efectos como Loyal Tutor)*
 - `PlayerConcededEvent(playerId)`
 - `RefereeOverrideAppliedEvent(description)`
 

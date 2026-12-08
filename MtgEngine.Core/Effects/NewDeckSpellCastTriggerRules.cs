@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -13,6 +14,7 @@ internal static class NewDeckSpellCastTriggerRules
         RegisterKambal(map);
         RegisterLotho(map);
         RegisterPsychosisCrawler(map);
+        RegisterUginEyeOfTheStorms(map);
     }
 
     private static void RegisterStormKilnArtist(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
@@ -100,4 +102,34 @@ internal static class NewDeckSpellCastTriggerRules
                 })
         ];
     }
+
+    private static void RegisterUginEyeOfTheStorms(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        // P-21: sus dos disparadores exilian hasta un permanente de uno o más colores.
+        map["Ugin, Eye of the Storms"] =
+        [
+            new TriggerDefinition("ugin_eye_cast", TriggerKind.SpellCast,
+                "Al lanzar esta carta: exiliar un permanente de color",
+                (s, self, ev) => ev is SpellPutOnStackEvent spell
+                    && spell.CardInstanceId == self.InstanceId
+                    && NewDeckCommanderTriggerRules.IsNotCopy(s, spell),
+                ResolveUginColorlessSpellTrigger),
+            new TriggerDefinition("ugin_eye_colorless_spell", TriggerKind.SpellCast,
+                "Al lanzar un hechizo incoloro: exiliar un permanente de color",
+                (s, self, ev) => self.CurrentZone == Zone.Battlefield
+                    && ev is SpellPutOnStackEvent spell
+                    && spell.ControllerId == self.ControllerId
+                    && NewDeckCommanderTriggerRules.IsNotCopy(s, spell)
+                    && CardTypeHelper.IsColorless(s.GetCard(spell.CardInstanceId).Definition),
+                ResolveUginColorlessSpellTrigger)
+        ];
+    }
+
+    private static void ResolveUginColorlessSpellTrigger(GameState state, StackItem item, List<GameEvent> events) =>
+        TargetChoiceManager.Queue(
+            state, item.ControllerId, item.SourceInstanceId,
+            state.GetCard(item.SourceInstanceId).Definition.Name,
+            "Elige hasta un permanente de uno o más colores para exiliar",
+            TargetKind.Permanent, TargetChoiceEffectKind.ExileColoredPermanent, 0, isOptional: true, events,
+            cardFilter: id => CardTypeHelper.IsColored(state.GetCard(id).Definition));
 }

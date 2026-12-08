@@ -143,7 +143,8 @@ public static class TriggerRegistry
         [
             new TriggerDefinition("talrand_cast", TriggerKind.SpellCast, "Crear Drake 2/2 Flying",
                 IsOwnInstantOrSorcery,
-                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Drake", 2, 2, e, keywords: ["Flying"]))
+                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Drake", 2, 2, e,
+                    keywords: ["Flying"], colors: ["U"]))
         ];
 
         map["Leonin Lightscribe"] =
@@ -179,6 +180,7 @@ public static class TriggerRegistry
                         TypeLine = "Creature Token — Fractal",
                         Types = ["Creature"],
                         Subtypes = ["Fractal"],
+                        Colors = ["U"],
                         BasePower = "0",
                         BaseToughness = "0",
                         ImagePath = "images/tokens/fractal.jpg"
