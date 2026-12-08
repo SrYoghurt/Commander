@@ -8,6 +8,7 @@ namespace GodotClient.UI.Table;
 
 /// <summary>
 /// Representación visual 2D compacta de una carta en mano, campo, pila o Command Zone.
+/// La fuerza/resistencia solo se muestra en el campo de batalla; en otras zonas se consulta en el inspector.
 /// </summary>
 public partial class CardTileView : Control
 {
@@ -106,7 +107,8 @@ public partial class CardTileView : Control
         var tags = new System.Collections.Generic.List<string>();
         if (card.IsCommander) tags.Add("CMD");
         if (card.IsTapped) tags.Add("TAP");
-        if (card.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase))
+        var onBattlefield = card.CurrentZone == MtgEngine.Core.State.Zone.Battlefield;
+        if (onBattlefield && card.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase))
         {
             tags.Add($"{card.EffectivePower}/{card.EffectiveToughness}");
         }
