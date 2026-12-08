@@ -40,7 +40,7 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 339/339 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
+Base de pruebas: `MtgEngine.Tests` 344/344 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
 
 ### Paso 0 — Guardas de sincronía
 
@@ -76,7 +76,7 @@ Base de pruebas: `MtgEngine.Tests` 339/339 y `GodotClient.Tests` 20/20 (`dotnet 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
 | P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 11 mazos (meta 8–12). |
-| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | Clasificación completa de catálogo: Aminatou (97) = 17 efectos específicos, 22 genéricos, 5 solo definición y 53 sin soporte identificado; Multiverse Reforged (100) = 11, 24, 7 y 58, respectivamente. Continúa la implementación de cartas sin prueba específica; ver matriz y §9. |
+| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | Clasificación completa de catálogo: Aminatou (97) = 19 efectos específicos, 22 genéricos, 5 solo definición y 51 sin soporte identificado; Multiverse Reforged (100) = 11, 24, 7 y 58, respectivamente. `Victimize` y `Dance of the Dead` están implementadas y probadas; `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes. |
 | P-22 | Partida real 4P por Tailscale | Pendiente | `[ ]` en `Docs/05`. Bitácora en `Docs/reference/bitacora-partidas.md`. |
 | P-23 | Ramas de búsqueda pendientes: lanzar carta exiliada por *Bargain*, *Harmonize*, otras lealtades de *Liliana of the Dark Realms* | Pendiente | Declarado en `Docs/05`. |
 
@@ -134,8 +134,8 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
-- P-21: clasificación de los dos mazos nuevos terminada; siguen en curso los lotes de implementación para cartas sin prueba específica (seis cartas P-21 ya probadas).
-- Revisión parcial de la sección 9: quedan 20 archivos de `MtgEngine.Tests/Effects` sin revisar, además de las áreas indicadas en §9.2.
+- P-21: clasificación de los dos mazos nuevos terminada; el barrido focalizado de suites antiguas redescubrió cobertura y actualizó la línea base a 114 efectos específicos. `Victimize` y `Dance of the Dead` añaden cobertura específica probada en Aminatou; `Necromancy` sigue pendiente de auditoría e implementación.
+- Revisión parcial de la sección 9: los 20 archivos de `MtgEngine.Tests/Effects` listados en §9.2 no se revisaron exhaustivamente, y tampoco se completó el barrido de las demás carpetas de tests.
 
 ### Siguiente paso
 - Prioridad de cobertura: escoger lotes P-21 de las categorías “solo definición” y “sin soporte identificado”, revisando los tests/registros de cada mecánica antes de codificar; después completar P-00a como auditoría reproducible de todos los registros.
@@ -161,7 +161,7 @@ Carril de calidad y cierre:
 
 ## 9. Mecánicas con prueba que no estaban documentadas (revisión parcial, 2026-12-08)
 
-Encontradas leyendo tests y haciendo una búsqueda nominal de los dos catálogos nuevos en tests y Core. No es una revisión exhaustiva de la suite.
+Hallazgos previos: lectura de tests y búsqueda nominal de los dos catálogos nuevos en tests y Core. Esta actualización agrega búsquedas nominales de cartas candidatas de los nueve catálogos históricos e inspección de métodos coincidentes en `Effects`, además de una revisión focalizada de reanimación en `Victimize`, `Reanimate`, `Animate Dead` y `Dance of the Dead`; no equivale a revisar todos los nombres ni todos los archivos/carpetas del proyecto.
 
 ### 9.1 Archivos de test revisados
 
@@ -203,6 +203,7 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Exilio en vez de morir | *Anger of the Gods* | `RulingComplianceTests` |
 | Efectos que benefician al controlador del objetivo | *Nature's Claim*, *Assassin's Trophy* | `RulingComplianceTests` |
 | Aura de reanimación que retorna una criatura y modifica sus características; sacrificio de la criatura cuando el Aura sale | *Animate Dead* | `AurasAndVehiclesBlockThreeTests` |
+| Aura de reanimación: criatura regresa girada, obtiene +1/+1, no se endereza en el paso de enderezar y puede enderezarse pagando `{1}{B}` en el mantenimiento de su controlador; al salir el Aura se sacrifica la criatura | *Dance of the Dead* | `NewDeckCardCoverageTests` (P-21); se prueba pagar o declinar, y que el maná genérico sin `{B}` no permite pagar |
 | Tutor genérico a mano y tutor que coloca la carta en el tope a cambio de vidas | *Demonic Tutor*, *Vampiric Tutor* | `TutorsAndLandsRulingTests` (consulta puntual) |
 | Fetchland: pago de vida y sacrificio; buscar por subtipo y pagar vida para que la shockland entre enderezada | *Bloodstained Mire*, *Blood Crypt* | `ActivatedAbilitiesAndTriggersTests` |
 | Fetchland de Mountain/Plains resuelta con filtro válido | *Arid Mesa* | `AllSearchersPromptTests` |
@@ -230,12 +231,15 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Transformación por Landfall (7.ª tierra) y habilidad de lealtad de la cara trasera con token propio | *Nissa, Vastwood Seer // Nissa, Sage Animist* | `DoubleFacedAndTokenTests` |
 | Reducción de coste y contadores de carga que transforman a tierra | *Primal Amulet // Primal Wellspring* | `DoubleFacedAndTokenTests` |
 | Persist: objetivo propio no legendario en cementerio y retorno con contador `-1/-1` | *Persist* | `NewDeckCardCoverageTests` (P-21) |
+| Coste adicional de sacrificar criatura, dos objetivos distintos en el cementerio propio y retorno girado | *Victimize* | `NewDeckCardCoverageTests` (P-21); se prueba que un objetivo que deja el cementerio no impide devolver el otro legal |
 | Threshold de siete cartas en el cementerio al resolver | *Stitch Together* | `NewDeckCardCoverageTests` (P-21); la carta fuente no cuenta para el umbral |
 | Retorno de permanente propio de valor de maná 3 o menos | *Sevinne's Reclamation* | `NewDeckCardCoverageTests` (P-21); *Flashback* sigue sin cobertura |
 | Limpieza de criaturas y reducción de coste por criatura | *Vanquish the Horde* | `NewDeckCardCoverageTests` (P-21) |
 | Exilio de permanente objetivo de valor de maná 4 o más | *Despark* | `NewDeckCardCoverageTests` (P-21) |
 | Destrucción de artefacto, encantamiento o planeswalker objetivo | *Fracture* | `NewDeckCardCoverageTests` (P-21) |
 
+El barrido focalizado de pruebas ya existentes amplió la evidencia explícita de la línea base de nueve mazos: la matriz ahora acredita 114 nombres con efectos específicos probados, frente a los 36 previamente documentados. `Docs/DeckCoverageMatrix.md` detalla cada carta, la prueba que aporta evidencia y las ramas aún no verificadas; los archivos de §9.2 y las demás carpetas siguen sin revisión exhaustiva, por lo que este resultado no es un inventario funcional completo.
+
 ### 9.4 Consecuencia para las métricas
 
-`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (36 efectos específicos, 15 soportes genéricos y 290 nombres sin soporte identificado) y clasifica los dos nuevos: Aminatou (97: 17/22/5/53 por las cuatro categorías) y Multiverse Reforged (100: 11/24/7/58). La sección 9 registra además pruebas de comportamiento que no estaban en el resumen conservador. “Sin soporte identificado” no equivale a una demostración de ausencia funcional; cualquier lote de implementación requiere revisar de nuevo los tests y registros pertinentes.
+`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 114 efectos específicos, 15 soportes genéricos, 258 referencias sin prueba categorizada y 284 sin soporte identificado) y clasifica los dos nuevos: Aminatou (97: 19/22/5/51) y Multiverse Reforged (100: 11/24/7/58). La sección 9 registra además pruebas de comportamiento que no estaban en el resumen conservador. “Sin soporte identificado” no equivale a una demostración de ausencia funcional; cualquier lote de implementación requiere revisar de nuevo los tests y registros pertinentes.

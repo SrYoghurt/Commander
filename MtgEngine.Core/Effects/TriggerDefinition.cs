@@ -11,4 +11,5 @@ public sealed record TriggerDefinition(
     TriggerKind Kind,
     string Label,
     Func<GameState, CardInstance, GameEvent, bool> Matches,
-    Action<GameState, StackItem, List<GameEvent>> Resolve);
+    Action<GameState, StackItem, List<GameEvent>> Resolve,
+    Func<GameState, CardInstance, GameEvent, int?>? GetTriggeredPlayerId = null);

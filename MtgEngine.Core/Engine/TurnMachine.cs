@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -117,7 +118,7 @@ public sealed partial class TurnMachine
             card.HasSummoningSickness = false;
             card.HasActivatedLoyaltyAbilityThisTurn = false;
             card.HasActivatedOncePerTurnAbility = false;
-            if (!card.IsTapped) continue;
+            if (!card.IsTapped || AuraRules.PreventsUntap(state, card)) continue;
 
             var stun = card.Counters.GetValueOrDefault(CounterType.Stun, 0);
             if (stun > 0)

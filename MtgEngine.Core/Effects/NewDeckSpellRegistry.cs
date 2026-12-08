@@ -17,6 +17,16 @@ internal static class NewDeckSpellRegistry
         map["Persist"] = new(TargetKind.CreatureInGraveyard, "Elige una criatura no legendaria de tu cementerio",
             ResolvePersist, ExtraTargetCheck: ValidatePersistTarget);
 
+        // P-21: sacrificar una criatura como coste y devolver dos objetivos propios girados.
+        map["Victimize"] = new(TargetKind.None, string.Empty, ResolveVictimize,
+            ExtraCastCheck: (s, p, _) => SpellCastRules.RequireControlledCreature(s, p),
+            AdditionalCost: SpellAdditionalCostKind.SacrificeCreature,
+            TargetSlots:
+            [
+                new(TargetKind.CreatureInGraveyard, "Elige la primera criatura de tu cementerio", ValidateOwnGraveyardCreature),
+                new(TargetKind.CreatureInGraveyard, "Elige la segunda criatura de tu cementerio", ValidateOwnGraveyardCreature)
+            ]);
+
         // P-21: resuelve Threshold usando el tamaño del cementerio propio al resolver.
         map["Stitch Together"] = new(TargetKind.CreatureInGraveyard, "Elige una criatura de tu cementerio",
             ResolveStitchTogether, ExtraTargetCheck: ValidateOwnGraveyardCreature);
@@ -97,6 +107,19 @@ internal static class NewDeckSpellRegistry
         if (!TryGetLegalTarget(state, item, ValidatePersistTarget, out var creature)) return;
         if (!PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, creature.InstanceId, item.ControllerId, false, events)) return;
         PermanentLifecycleHelper.AddCounters(creature, item.ControllerId, CounterType.MinusOneMinusOne, 1, events);
+    }
+
+    private static void ResolveVictimize(GameState state, StackItem item, List<GameEvent> events)
+    {
+        foreach (var targetId in item.TargetIds)
+        {
+            if (!state.Cards.TryGetValue(targetId, out var creature)
+                || ValidateOwnGraveyardCreature(state, item.ControllerId, targetId) is not null)
+                continue;
+
+            PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(
+                state, creature.InstanceId, item.ControllerId, entersTapped: true, events);
+        }
     }
 
     private static void ResolveStitchTogether(GameState state, StackItem item, List<GameEvent> events)

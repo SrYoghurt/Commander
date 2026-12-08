@@ -79,6 +79,139 @@ public sealed class NewDeckCardCoverageTests
     }
 
     [Fact]
+    public void P21_VictimizeRequiresSacrificeAndReturnsTwoOwnGraveyardCreaturesTapped()
+    {
+        var (engine, state) = CreateMain1();
+        var victimize = state.CreateCardInstance(Def("victimize", "Victimize", ["Sorcery"], manaCost: "{2}{B}", mv: 3), 0, Zone.Hand);
+        var sacrifice = state.CreateCardInstance(Def("sacrifice", "Sacrifice Creature", ["Creature"], "2", "2"), 0, Zone.Battlefield);
+        var first = state.CreateCardInstance(Def("first", "First Creature", ["Creature"], "3", "3"), 0, Zone.Graveyard);
+        var second = state.CreateCardInstance(Def("second", "Second Creature", ["Creature"], "4", "4"), 0, Zone.Graveyard);
+        var opponent = state.CreateCardInstance(Def("opponent", "Opponent Creature", ["Creature"], "5", "5"), 1, Zone.Graveyard);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 2);
+
+        AssertRejected(engine, new CastSpellAction(0, victimize.InstanceId, [first.InstanceId, second.InstanceId]), ActionErrorCode.InvalidAdditionalCost);
+        AssertRejected(engine, new CastSpellAction(0, victimize.InstanceId, [first.InstanceId, first.InstanceId], AdditionalCostCardId: sacrifice.InstanceId), ActionErrorCode.InvalidTarget);
+        AssertRejected(engine, new CastSpellAction(0, victimize.InstanceId, [first.InstanceId, opponent.InstanceId], AdditionalCostCardId: sacrifice.InstanceId), ActionErrorCode.InvalidTarget);
+        Assert.Equal(Zone.Battlefield, sacrifice.CurrentZone);
+
+        var castEvents = Run(engine, new CastSpellAction(
+            0, victimize.InstanceId, [first.InstanceId, second.InstanceId], AdditionalCostCardId: sacrifice.InstanceId));
+        Assert.Equal(Zone.Graveyard, sacrifice.CurrentZone);
+        Assert.Contains(castEvents.OfType<PermanentSacrificedEvent>(), e => e.PermanentId == sacrifice.InstanceId);
+        ResolveTopOfStack(engine);
+
+        Assert.Equal(Zone.Battlefield, first.CurrentZone);
+        Assert.Equal(Zone.Battlefield, second.CurrentZone);
+        Assert.True(first.IsTapped);
+        Assert.True(second.IsTapped);
+        Assert.Equal(0, first.ControllerId);
+        Assert.Equal(0, second.ControllerId);
+    }
+
+    [Fact]
+    public void P21_VictimizeReturnsStillLegalTargetWhenOtherLeavesGraveyard()
+    {
+        var (engine, state) = CreateMain1();
+        var victimize = state.CreateCardInstance(Def("victimize", "Victimize", ["Sorcery"], manaCost: "{2}{B}", mv: 3), 0, Zone.Hand);
+        var sacrifice = state.CreateCardInstance(Def("sacrifice", "Sacrifice Creature", ["Creature"], "2", "2"), 0, Zone.Battlefield);
+        var moved = state.CreateCardInstance(Def("moved", "Moved Creature", ["Creature"], "3", "3"), 0, Zone.Graveyard);
+        var remaining = state.CreateCardInstance(Def("remaining", "Remaining Creature", ["Creature"], "4", "4"), 0, Zone.Graveyard);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 2);
+
+        Run(engine, new CastSpellAction(
+            0, victimize.InstanceId, [moved.InstanceId, remaining.InstanceId], AdditionalCostCardId: sacrifice.InstanceId));
+        state.MoveCardZone(moved.InstanceId, Zone.Exile);
+        ResolveTopOfStack(engine);
+
+        Assert.Equal(Zone.Exile, moved.CurrentZone);
+        Assert.Equal(Zone.Battlefield, remaining.CurrentZone);
+        Assert.True(remaining.IsTapped);
+    }
+
+    [Fact]
+    public void P21_DanceOfTheDeadReturnsCreatureTappedWithBonusAndSacrificesItWhenAuraLeaves()
+    {
+        var (engine, state, dance, creature) = CastDanceOfTheDead();
+
+        Assert.Equal(Zone.Battlefield, creature.CurrentZone);
+        Assert.Equal(0, creature.ControllerId);
+        Assert.True(creature.IsTapped);
+        Assert.Equal(dance.InstanceId, creature.Attachments.Single());
+        Assert.Equal(4, CardCharacteristicEvaluator.GetEffectivePower(state, creature));
+        Assert.Equal(4, CardCharacteristicEvaluator.GetEffectiveToughness(state, creature));
+
+        var disenchant = state.CreateCardInstance(
+            Def("disenchant", "Disenchant", ["Instant"], manaCost: "{1}{W}", mv: 2), 0, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.White, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 1);
+        Run(engine, new CastSpellAction(0, disenchant.InstanceId, [dance.InstanceId]));
+        ResolveTopOfStack(engine);
+
+        Assert.Equal(Zone.Graveyard, dance.CurrentZone);
+        Assert.Equal(Zone.Graveyard, creature.CurrentZone);
+    }
+
+    [Fact]
+    public void P21_DanceOfTheDeadUpkeepLetsEnchantedCreatureControllerPayOrDecline()
+    {
+        var (engine, state, _, creature) = CastDanceOfTheDead();
+        creature.ControllerId = 1;
+
+        PassUntil(engine,
+            s => s.CurrentStep == TurnStep.Upkeep && s.Players[s.ActivePlayerIndex].PlayerId == 1,
+            "mantenimiento del controlador de la criatura");
+        Assert.True(creature.IsTapped);
+        Assert.Single(state.Stack);
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Colorless, 1);
+        ResolveTopOfStack(engine);
+
+        var payChoice = Assert.Single(state.PendingOptionChoices);
+        Assert.Equal(1, payChoice.PlayerId);
+        Assert.Equal(2, payChoice.Options.Count);
+        Run(engine, new ResolveOptionChoiceAction(1, payChoice.ChoiceId, 0));
+        Assert.False(creature.IsTapped);
+        Assert.Equal(0, state.GetPlayer(1).ManaPool.Total);
+
+        creature.IsTapped = true;
+        var firstControllerTurn = state.TurnNumber;
+        PassUntil(engine,
+            s => s.TurnNumber > firstControllerTurn
+                && s.CurrentStep == TurnStep.Upkeep
+                && s.Players[s.ActivePlayerIndex].PlayerId == 1,
+            "siguiente mantenimiento del controlador de la criatura");
+        Assert.True(creature.IsTapped);
+        Assert.Single(state.Stack);
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Colorless, 1);
+        ResolveTopOfStack(engine);
+
+        var declineChoice = Assert.Single(state.PendingOptionChoices);
+        Run(engine, new ResolveOptionChoiceAction(1, declineChoice.ChoiceId, 1));
+        Assert.True(creature.IsTapped);
+        Assert.Equal(2, state.GetPlayer(1).ManaPool.Total);
+    }
+
+    [Fact]
+    public void P21_DanceOfTheDeadDoesNotOfferPaymentWithoutRequiredBlackMana()
+    {
+        var (engine, state, _, creature) = CastDanceOfTheDead();
+        creature.ControllerId = 1;
+
+        PassUntil(engine,
+            s => s.CurrentStep == TurnStep.Upkeep && s.Players[s.ActivePlayerIndex].PlayerId == 1,
+            "mantenimiento del controlador de la criatura");
+        state.GetPlayer(1).ManaPool.Add(ManaColor.Colorless, 2);
+        ResolveTopOfStack(engine);
+
+        Assert.Empty(state.PendingOptionChoices);
+        Assert.True(creature.IsTapped);
+        Assert.Equal(2, state.GetPlayer(1).ManaPool.Total);
+    }
+
+    [Fact]
     public void P21_DesparkExilesTargetPermanentWithManaValueAtLeastFour()
     {
         var (engine, state) = CreateMain1();
@@ -150,5 +283,22 @@ public sealed class NewDeckCardCoverageTests
 
         Assert.Equal(expectedZone, creature.CurrentZone);
         Assert.Equal(0, creature.ControllerId);
+    }
+
+    private static (GameEngine Engine, GameState State, CardInstance Dance, CardInstance Creature) CastDanceOfTheDead()
+    {
+        var (engine, state) = CreateMain1();
+        var definition = Def("dance", "Dance of the Dead", ["Enchantment"], manaCost: "{1}{B}", mv: 2, subtypes: ["Aura"]) with
+        {
+            OracleText = "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets +1/+1 and doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature."
+        };
+        var dance = state.CreateCardInstance(definition, 0, Zone.Hand);
+        var creature = state.CreateCardInstance(Def("grave-creature", "Grizzly Bears", ["Creature"], "3", "3"), 2, Zone.Graveyard);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 1);
+
+        Run(engine, new CastSpellAction(0, dance.InstanceId, [creature.InstanceId]));
+        ResolveTopOfStack(engine);
+        return (engine, state, dance, creature);
     }
 }

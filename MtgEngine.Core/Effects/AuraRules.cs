@@ -27,6 +27,40 @@ public static partial class AuraRules
         IsAura(definition)
         && definition.OracleText.Contains("Enchant creature card in a graveyard", StringComparison.OrdinalIgnoreCase);
 
+    public static bool ReturnsEnchantedCreatureTapped(CardDefinition definition) =>
+        IsGraveyardCreatureAura(definition)
+        && NormalizeOracleText(definition.OracleText)
+            .Contains("onto the battlefield tapped under your control", StringComparison.OrdinalIgnoreCase);
+
+    public static bool PreventsEnchantedCreatureUntap(CardDefinition definition) =>
+        IsGraveyardCreatureAura(definition)
+        && NormalizeOracleText(definition.OracleText)
+            .Contains("doesn't untap during its controller's untap step", StringComparison.OrdinalIgnoreCase);
+
+    public static bool HasOptionalUpkeepUntap(CardDefinition definition)
+    {
+        var oracle = NormalizeOracleText(definition.OracleText);
+        return IsGraveyardCreatureAura(definition)
+            && oracle.Contains("At the beginning of the upkeep of enchanted creature's controller", StringComparison.OrdinalIgnoreCase)
+            && oracle.Contains("may pay {1}{B}", StringComparison.OrdinalIgnoreCase)
+            && oracle.Contains("untap that creature", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool PreventsUntap(GameState state, CardInstance creature)
+    {
+        if (creature.CurrentZone != Zone.Battlefield) return false;
+        foreach (var attachmentId in creature.Attachments)
+        {
+            if (!state.Cards.TryGetValue(attachmentId, out var aura)
+                || aura.CurrentZone != Zone.Battlefield
+                || aura.AttachedToId != creature.InstanceId
+                || !PreventsEnchantedCreatureUntap(aura.Definition)) continue;
+            return true;
+        }
+
+        return false;
+    }
+
     public static TargetKind GetEnchantTargetKind(CardDefinition definition)
     {
         if (!IsAura(definition)) return TargetKind.None;
@@ -99,7 +133,8 @@ public static partial class AuraRules
 
         if (IsGraveyardCreatureAura(aura.Definition))
         {
-            if (!PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(state, targetId, topItem.ControllerId, entersTapped: false, events))
+            if (!PermanentLifecycleHelper.ReturnCardFromGraveyardToBattlefield(
+                    state, targetId, topItem.ControllerId, ReturnsEnchantedCreatureTapped(aura.Definition), events))
                 return;
         }
 
@@ -133,4 +168,6 @@ public static partial class AuraRules
 
         return (pow, tgh, kws);
     }
+
+    private static string NormalizeOracleText(string oracleText) => oracleText.Replace('’', '\'');
 }

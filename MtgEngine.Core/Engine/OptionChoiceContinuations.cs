@@ -1,5 +1,6 @@
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Events;
+using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Engine;
@@ -8,6 +9,7 @@ internal static class OptionChoiceContinuations
 {
     public const string TirelessProvisionerToken = "tireless_provisioner_token";
     public const string Fabricate = "fabricate";
+    public const string GraveyardAuraUpkeepUntap = "graveyard_aura_upkeep_untap";
 
     public static void Run(GameState state, OptionChoiceContinuation continuation, int selectedOptionIndex, List<GameEvent> events)
     {
@@ -16,6 +18,12 @@ internal static class OptionChoiceContinuations
         {
             var name = selectedOptionIndex == 0 ? "Food" : "Treasure";
             ResourceEffectHandlers.CreateToken(state, continuation.ControllerId, name, 0, 0, events, $"Artifact Token — {name}");
+            return;
+        }
+
+        if (continuation.Key == GraveyardAuraUpkeepUntap)
+        {
+            ResolveGraveyardAuraUpkeepUntap(state, continuation, selectedOptionIndex, events);
             return;
         }
 
@@ -31,5 +39,24 @@ internal static class OptionChoiceContinuations
 
         ResourceEffectHandlers.CreateTokens(state, continuation.ControllerId, amount, "Servo", 1, 1, events,
             "Artifact Creature Token — Servo", colorIdentity: []);
+    }
+
+    private static void ResolveGraveyardAuraUpkeepUntap(
+        GameState state, OptionChoiceContinuation continuation, int selectedOptionIndex, List<GameEvent> events)
+    {
+        if (selectedOptionIndex != 0 || continuation.Args.Count < 2) return;
+        var auraId = continuation.Args[0];
+        var creatureId = continuation.Args[1];
+        if (!state.Cards.TryGetValue(auraId, out var aura)
+            || aura.CurrentZone != Zone.Battlefield
+            || aura.AttachedToId != creatureId
+            || !state.Cards.TryGetValue(creatureId, out var creature)
+            || creature.CurrentZone != Zone.Battlefield
+            || !ManaPaymentSolver.TryPay(state.GetPlayer(continuation.ControllerId).ManaPool, ManaCostParser.Parse("{1}{B}")))
+            return;
+
+        if (!creature.IsTapped) return;
+        creature.IsTapped = false;
+        events.Add(new PermanentTappedEvent(creature.InstanceId, false));
     }
 }

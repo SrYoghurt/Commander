@@ -56,7 +56,7 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
 ## 2. Máquina de Turnos y Prioridad (APNAP)
 
 ### 2.1 Secuencia estándar de un turno
-1. **Beginning Phase:** `Untap` (sin prioridad) → `Upkeep` → `Draw` (en mesas de **3–4 jugadores** según `CR 103.8c`, el jugador inicial **sí roba** en el Turno 1; en partidas de **2 jugadores** según `CR 103.8a`, el jugador inicial **salta el primer robo** en el Turno 1 pasando de `Upkeep` a `Main1`).
+1. **Beginning Phase:** `Untap` (sin prioridad; los permanentes se enderezan salvo que un efecto lo impida) → `Upkeep` → `Draw` (en mesas de **3–4 jugadores** según `CR 103.8c`, el jugador inicial **sí roba** en el Turno 1; en partidas de **2 jugadores** según `CR 103.8a`, el jugador inicial **salta el primer robo** en el Turno 1 pasando de `Upkeep` a `Main1`).
 2. **Precombat Main Phase (`Main1`)**
 3. **Combat Phase:**
    - `BeginningOfCombat`
@@ -75,6 +75,7 @@ Cada una de las 400 cartas en la mesa (4 mazos × 100):
   - Si la pila tiene elementos → se resuelve el elemento superior y la prioridad vuelve al `ActivePlayer`.
   - Si la pila está vacía → avanza al siguiente `Step` / `Phase` (vaciando el `ManaPool` al cambiar de paso/fase).
 - **Triggers simultáneos (APNAP):** Si varias habilidades se disparan a la vez para distintos jugadores, se apilan primero las del Jugador Activo y luego las de los No Activos en orden de turno (de modo que las de los rivales se resuelven primero).
+- El jugador asociado a cada trigger se determina por la habilidad declarativa y se conserva al apilarlo; no siempre coincide con el controlador de su fuente (por ejemplo, un trigger de mantenimiento puede corresponder al controlador de la criatura encantada).
 
 ### 2.3 Reglas Específicas de Commander
 1. **Mulligan Commander (`MulliganManager`):** Primer mulligan gratis (7 cartas, 0 al fondo); a partir del segundo, **London Mulligan** enviando `MulligansTaken - 1` cartas al fondo de la biblioteca antes de iniciar el Turno 1.
