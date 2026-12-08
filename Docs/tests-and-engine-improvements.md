@@ -119,3 +119,9 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - La búsqueda de soporte previo confirmó `Animate Dead`, `Reanimate`, `Entomb` y `Swords to Plowshares` en tests ya existentes; se reutilizó esa cobertura en lugar de duplicar efectos.
 - La clasificación P-21 ya cubre los 97 nombres de `Aminatou_control_B3.txt` (19 efectos específicos, 22 soportes genéricos, 5 solo definición y 51 sin soporte identificado) y los 100 de `Multiverse_Reforged.txt` (11, 24, 7 y 58); los catálogos comparten 30 nombres y suman 167 en su unión. El test `P21_NewDeckInventory_ShouldClassifyEveryUniqueCard` valida nombres, categorías y conteos.
 - El barrido focalizado de pruebas existentes actualiza la matriz de los nueve decks auditados: 671 nombres distintos, 114 efectos específicos probados, 15 soportes genéricos, 258 referencias sin prueba categorizada y 284 sin soporte identificado. Los efectos y sus límites se detallan por carta en `Docs/DeckCoverageMatrix.md`; la revisión general de suites sigue parcial. No representa porcentaje funcional global.
+
+## Actualización 2026-12-08 — P-21 (cuatro efectos adicionales)
+
+- Suite completa: `MtgEngine.Tests` 353/353 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
+- Se añadieron nueve pruebas para `Buried Alive`, `Erode`, `Loyal Tutor` y `Ugin, Eye of the Storms`, incluyendo el límite y destino de búsqueda, objetivo/controlador correctos, revelación, triggers, habilidades de lealtad, filtro de colores reales/*Devoid* y permiso de lanzamiento gratis temporal.
+- La matriz P-21 queda en Aminatou: 21 efectos específicos, 22 genéricos, 5 solo definición y 49 sin soporte identificado; Multiverse Reforged: 13, 24, 7 y 56. La línea base de nueve mazos no cambia (114/15/258/284). P-21 y la auditoría funcional global siguen en curso.

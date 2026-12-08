@@ -105,7 +105,7 @@ public static class InteractionEffectHandlers
 
         if (createBeastToken)
         {
-            ResourceEffectHandlers.CreateToken(state, targetController, "Beast", 3, 3, events);
+            ResourceEffectHandlers.CreateToken(state, targetController, "Beast", 3, 3, events, colors: ["G"]);
         }
 
         if (controllerSearchesBasicLand)

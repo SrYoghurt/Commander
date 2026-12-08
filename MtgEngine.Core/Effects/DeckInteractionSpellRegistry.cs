@@ -100,7 +100,8 @@ internal static class DeckInteractionSpellRegistry
             foreach (var tid in i.TargetIds)
                 InteractionEffectHandlers.DestroyTarget(s, i with { TargetIds = [tid] }, false, false, 0, e);
             for (var k = 0; k < i.XValue * 2; k++)
-                ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Pest", 1, 1, e, "Creature Token — Pest");
+                ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Pest", 1, 1, e,
+                    "Creature Token — Pest", colors: ["G"]);
         }, TargetSlots: [new(TargetKind.ArtifactOrEnchantment, "Elige hasta X artefactos/encantamientos", UpToX: true)]);
 
         map["Pile On"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", (s, i, e) =>

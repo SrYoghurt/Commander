@@ -1,4 +1,5 @@
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
 using MtgEngine.Core.State;
 
@@ -45,6 +46,8 @@ internal static class NewDeckSpellRegistry
             ResolveDespark, ExtraTargetCheck: ValidateDesparkTarget);
         map["Fracture"] = new(TargetKind.Permanent, "Elige artefacto, encantamiento o planeswalker objetivo",
             ResolveFracture, ExtraTargetCheck: ValidateFractureTarget);
+        // P-21: destruye criatura o planeswalker y permite a su controlador buscar una básica.
+        map["Erode"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", ResolveErode);
         return map;
     }
 
@@ -151,6 +154,17 @@ internal static class NewDeckSpellRegistry
     {
         if (!TryGetLegalTarget(state, item, ValidateFractureTarget, out _)) return;
         InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events);
+    }
+
+    private static void ResolveErode(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var target)) return;
+        var targetControllerId = target.ControllerId;
+        InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events);
+        LibrarySearchManager.QueueSearch(
+            state, targetControllerId, state.GetCard(item.SourceInstanceId).Definition.Name,
+            "Puedes buscar una tierra básica para que entre girada",
+            LibrarySearchFilterKind.BasicLand, LibrarySearchDestination.BattlefieldTapped, 1, events);
     }
 
     private static bool TryGetLegalTarget(

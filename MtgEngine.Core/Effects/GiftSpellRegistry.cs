@@ -100,7 +100,8 @@ internal static class GiftSpellRegistry
     {
         var gifted = GiftRules.TryDeliverPromisedGift(state, item, GiftKind.ExtraTurn, events);
         for (var i = 0; i < 4; i++)
-            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Bird", 2, 2, events, "Creature Token — Bird", ["Flying"]);
+            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Bird", 2, 2, events,
+                "Creature Token — Bird", ["Flying"], colors: ["W"]);
 
         if (!gifted) return;
         var player = state.GetPlayer(item.ControllerId);

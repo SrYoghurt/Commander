@@ -46,7 +46,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
         map["Rampaging Baloths"] =
         [
             new TriggerDefinition("baloths_landfall", TriggerKind.Landfall, "Landfall: Crear Beast 4/4",
-                IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Beast", 4, 4, e))
+                IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Beast", 4, 4, e, colors: ["G"]))
         ];
 
         map["Avenger of Zendikar"] =
@@ -61,7 +61,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
         map["Omnath, Locus of Rage"] =
         [
             new TriggerDefinition("omnath_landfall", TriggerKind.Landfall, "Landfall: Crear Elemental 5/5",
-                IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Elemental", 5, 5, e)),
+                IsOwnLandEntered, (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Elemental", 5, 5, e, colors: ["R", "G"])),
             new TriggerDefinition("omnath_dies", TriggerKind.Dies, "Elemental murió: 3 daño a cualquier objetivo",
                 (s, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
                     && s.GetCard(zc.CardInstanceId).ControllerId == self.ControllerId
@@ -168,7 +168,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
                 (s, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
                     && s.GetCard(zc.CardInstanceId).OwnerId == self.ControllerId
                     && CardTypeHelper.IsLand(s.GetCard(zc.CardInstanceId).Definition),
-                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Elemental", 5, 3, e))
+                (s, i, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Elemental", 5, 3, e, colors: ["G"]))
         ];
 
         map["World Shaper"] =
@@ -220,7 +220,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
         var landCount = state.Battlefield.Count(id => state.GetCard(id).ControllerId == item.ControllerId && CardFaceHelper.IsLand(state.GetCard(id)));
         if (landCount < 6)
         {
-            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Insect", 1, 1, events);
+            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Insect", 1, 1, events, colors: ["G"]);
             return;
         }
 
@@ -230,7 +230,7 @@ internal static class LandfallAndUpkeepTriggerRegistry
             {
                 OracleId = "token:scute_swarm", ScryfallId = string.Empty, Name = "Scute Swarm",
                 ManaCost = "{2}{G}", ManaValue = 3, TypeLine = "Creature — Insect",
-                Types = ["Creature"], Subtypes = ["Insect"], BasePower = "1", BaseToughness = "1"
+                Types = ["Creature"], Subtypes = ["Insect"], BasePower = "1", BaseToughness = "1", Colors = ["G"]
             };
         var token = state.CreateCardInstance(copyDef, item.ControllerId, Zone.Battlefield, isToken: true);
         token.HasSummoningSickness = true;

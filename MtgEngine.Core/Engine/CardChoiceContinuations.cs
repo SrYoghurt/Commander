@@ -22,7 +22,7 @@ public sealed record CardChoiceContinuationContext(
 /// <summary>
 /// Registro de continuaciones por clave: el resto de un efecto que sigue a una elección de cartas.
 /// </summary>
-public static class CardChoiceContinuations
+public static partial class CardChoiceContinuations
 {
     public const string DestroyAllCreatures = "destroy_all_creatures";
     public const string RampLandSearch = "ramp_land_search";
@@ -196,20 +196,6 @@ public static class CardChoiceContinuations
         }
     }
 
-    private static void CreateCatWarriors(GameState state, int controllerId, int count, List<GameEvent> events)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            var token = state.CreateCardInstance(new CardDefinition
-            {
-                OracleId = "token:cat warrior", ScryfallId = string.Empty, Name = "Cat Warrior",
-                TypeLine = "Creature Token — Cat Warrior", Types = ["Creature"], Subtypes = ["Cat", "Warrior"],
-                Keywords = ["Forestwalk"], BasePower = "2", BaseToughness = "2", ImagePath = "images/tokens/cat_warrior.jpg"
-            }, controllerId, Zone.Battlefield, isToken: true);
-            token.HasSummoningSickness = true;
-            events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, false));
-        }
-    }
 
     private static void ApplyPump(GameState state, IReadOnlyList<int> ids, int power, int toughness, bool untap, List<GameEvent> events)
     {

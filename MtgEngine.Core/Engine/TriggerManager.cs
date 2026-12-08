@@ -118,6 +118,13 @@ public sealed class TriggerManager
         {
             yield return deadDealer;
         }
+
+        if (ev is SpellPutOnStackEvent spell
+            && !state.Battlefield.Contains(spell.CardInstanceId)
+            && state.Cards.TryGetValue(spell.CardInstanceId, out var castSource))
+        {
+            yield return castSource;
+        }
     }
 
 

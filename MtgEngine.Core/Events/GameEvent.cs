@@ -40,6 +40,7 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(SpellCounteredEvent), "spell_countered")]
 [JsonDerivedType(typeof(CountersAddedEvent), "counters_added")]
 [JsonDerivedType(typeof(EmblemCreatedEvent), "emblem_created")]
+[JsonDerivedType(typeof(CardsRevealedEvent), "cards_revealed")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -163,3 +164,8 @@ public sealed record EmblemCreatedEvent(
     int ControllerId,
     string SourceName,
     string Text) : GameEvent;
+
+public sealed record CardsRevealedEvent(
+    int PlayerId,
+    IReadOnlyList<int> CardInstanceIds,
+    IReadOnlyList<string> CardNames) : GameEvent;

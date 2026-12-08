@@ -178,8 +178,8 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixLines = File.ReadAllLines(matrixPath);
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Aminatou_control_B3.txt"] = (97, 19, 22, 5, 51),
-            ["Multiverse_Reforged.txt"] = (100, 11, 24, 7, 58)
+            ["Aminatou_control_B3.txt"] = (97, 21, 22, 5, 49),
+            ["Multiverse_Reforged.txt"] = (100, 13, 24, 7, 56)
         };
 
         foreach (var expected in expectedCounts)
@@ -196,6 +196,10 @@ public sealed class YgraDeckCoverageMatrixTests
             Assert.Equal(expected.Value.Generic, counts.GetValueOrDefault(Categories[1]));
             Assert.Equal(expected.Value.Definitions, counts.GetValueOrDefault(Categories[2]));
             Assert.Equal(expected.Value.Unidentified, counts.GetValueOrDefault(Categories[3]));
+            var implementedCards = expected.Key.Equals("Aminatou_control_B3.txt", StringComparison.OrdinalIgnoreCase)
+                ? new[] { "Buried Alive", "Erode" }
+                : new[] { "Loyal Tutor", "Ugin, Eye of the Storms" };
+            Assert.All(implementedCards, card => Assert.Equal(Categories[0], classifications[card]));
             _output.WriteLine($"{expected.Key}: {cards.Count} únicas; "
                 + string.Join("; ", Categories.Select(category => $"{category}: {counts.GetValueOrDefault(category)}")));
         }

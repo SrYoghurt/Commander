@@ -24,6 +24,8 @@ public enum LibrarySearchFilterKind
     CreatureMaxToughness,
     CreatureMaxManaValue,
     GreenCreatureMaxManaValue,
+    Planeswalker,
+    ColorlessNonland,
     CardWithSubtype,
     LandsInTopN,
     HistoricInTopN
@@ -65,7 +67,9 @@ public sealed record PendingLibrarySearch(
     int PostResolveLifeDelta,
     int PostResolveBonusBlackMana,
     IReadOnlyList<int> EligibleCardInstanceIds,
-    int LibraryOwnerId = -1)
+    int LibraryOwnerId = -1,
+    bool RevealSelected = false,
+    PlayFromExilePermission? GrantedExilePlayPermission = null)
 {
     public int EffectiveLibraryOwnerId => LibraryOwnerId >= 0 ? LibraryOwnerId : PlayerId;
 }

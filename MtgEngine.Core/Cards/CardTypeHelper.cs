@@ -34,8 +34,22 @@ public static class CardTypeHelper
         IsLand(definition)
         && definition.Supertypes.Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
 
-    public static bool HasColor(CardDefinition definition, string colorCode) =>
-        definition.ManaCost.Contains($"{{{colorCode}}}", StringComparison.OrdinalIgnoreCase)
-        || definition.ManaCost.Contains($"{colorCode}}}", StringComparison.OrdinalIgnoreCase)
-        || definition.ColorIdentity.Any(c => c.Equals(colorCode, StringComparison.OrdinalIgnoreCase));
+    public static bool IsColored(CardDefinition definition) => GetColors(definition).Count > 0;
+
+    public static bool IsColorless(CardDefinition definition) => !IsColored(definition);
+
+    public static bool HasColor(CardDefinition definition, string colorCode) => definition.Colors is { } colors
+        ? colors.Any(c => c.Equals(colorCode, StringComparison.OrdinalIgnoreCase))
+        : !HasKeyword(definition, "Devoid")
+            && (ManaCostContainsColor(definition.ManaCost, colorCode)
+                || definition.ColorIdentity.Any(c => c.Equals(colorCode, StringComparison.OrdinalIgnoreCase)));
+
+    private static IReadOnlyList<string> GetColors(CardDefinition definition) => definition.Colors
+        ?? (HasKeyword(definition, "Devoid")
+            ? []
+            : new[] { "W", "U", "B", "R", "G" }.Where(color => ManaCostContainsColor(definition.ManaCost, color)).ToArray());
+
+    private static bool ManaCostContainsColor(string manaCost, string colorCode) =>
+        manaCost.Split(['{', '}', '/'], StringSplitOptions.RemoveEmptyEntries)
+            .Any(symbol => symbol.Equals(colorCode, StringComparison.OrdinalIgnoreCase));
 }

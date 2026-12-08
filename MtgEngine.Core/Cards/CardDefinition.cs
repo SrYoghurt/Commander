@@ -17,6 +17,7 @@ public sealed record CardDefinition
     public string? BasePower { get; init; }
     public string? BaseToughness { get; init; }
     public string? BaseLoyalty { get; init; }
+    public IReadOnlyList<string>? Colors { get; init; }
     public IReadOnlyList<string> ColorIdentity { get; init; } = [];
     public string OracleText { get; init; } = string.Empty;
     public IReadOnlyList<string> Keywords { get; init; } = [];

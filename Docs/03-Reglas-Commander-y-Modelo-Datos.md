@@ -14,7 +14,7 @@ Representa la carta impresa (inmutable y compartida):
 - `Supertypes` (`Legendary`, `Basic`, `Snow`)
 - `Subtypes` (`Dragon`, `Elf`, `Equipment`, `Aura`, etc.)
 - `BasePower`, `BaseToughness`, `BaseLoyalty`
-- `ColorIdentity` (para validación de mazos Commander)
+- `Colors` (colores reales de la carta desde Scryfall, incluyendo cartas con *Devoid*) y `ColorIdentity` (para validación de mazos Commander; no se usa como sustituto del color real)
 - `OracleText`, `Keywords` (`Flying`, `Trample`, etc.)
 - `ImagePath` (ruta local en `Data/cache/`), `Layout`, `CommanderLegality` (`legal`/`banned`/`not_legal`) y `BackFace` (`CardFaceDefinition?` para cartas de doble cara)
 

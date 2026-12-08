@@ -67,7 +67,7 @@ public static class GiftRules
                 {
                     OracleId = "token:fish", ScryfallId = string.Empty, Name = "Fish",
                     TypeLine = "Creature Token — Fish", Types = ["Creature"], Subtypes = ["Fish"],
-                    BasePower = "1", BaseToughness = "1", ColorIdentity = ["U"]
+                    BasePower = "1", BaseToughness = "1", Colors = ["U"], ColorIdentity = ["U"]
                 }, recipientId, Zone.Battlefield, isToken: true);
                 fish.IsTapped = true;
                 fish.HasSummoningSickness = true;

@@ -40,7 +40,7 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 344/344 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
+Base de pruebas: `MtgEngine.Tests` 353/353 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`, 2026-12-08).
 
 ### Paso 0 — Guardas de sincronía
 
@@ -76,7 +76,7 @@ Base de pruebas: `MtgEngine.Tests` 344/344 y `GodotClient.Tests` 20/20 (`dotnet 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
 | P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 11 mazos (meta 8–12). |
-| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | Clasificación completa de catálogo: Aminatou (97) = 19 efectos específicos, 22 genéricos, 5 solo definición y 51 sin soporte identificado; Multiverse Reforged (100) = 11, 24, 7 y 58, respectivamente. `Victimize` y `Dance of the Dead` están implementadas y probadas; `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes. |
+| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | Clasificación: Aminatou (97) = 21 efectos específicos, 22 genéricos, 5 solo definición y 49 sin soporte identificado; Multiverse Reforged (100) = 13, 24, 7 y 56. Se implementaron y probaron `Buried Alive`, `Erode`, `Loyal Tutor` y `Ugin, Eye of the Storms`; `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes. |
 | P-22 | Partida real 4P por Tailscale | Pendiente | `[ ]` en `Docs/05`. Bitácora en `Docs/reference/bitacora-partidas.md`. |
 | P-23 | Ramas de búsqueda pendientes: lanzar carta exiliada por *Bargain*, *Harmonize*, otras lealtades de *Liliana of the Dark Realms* | Pendiente | Declarado en `Docs/05`. |
 
@@ -134,7 +134,7 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
-- P-21: clasificación de los dos mazos nuevos terminada; el barrido focalizado de suites antiguas redescubrió cobertura y actualizó la línea base a 114 efectos específicos. `Victimize` y `Dance of the Dead` añaden cobertura específica probada en Aminatou; `Necromancy` sigue pendiente de auditoría e implementación.
+- P-21: clasificación de los dos mazos nuevos terminada; el barrido focalizado de suites antiguas redescubrió cobertura y actualizó la línea base a 114 efectos específicos. `Buried Alive` y `Erode` amplían Aminatou; `Loyal Tutor` y `Ugin, Eye of the Storms` amplían Multiverse. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes.
 - Revisión parcial de la sección 9: los 20 archivos de `MtgEngine.Tests/Effects` listados en §9.2 no se revisaron exhaustivamente, y tampoco se completó el barrido de las demás carpetas de tests.
 
 ### Siguiente paso
@@ -165,7 +165,7 @@ Hallazgos previos: lectura de tests y búsqueda nominal de los dos catálogos nu
 
 ### 9.1 Archivos de test revisados
 
-`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`, `StaticAndReplacementCardsTests`, `DoubleFacedAndTokenTests`, `AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `PlayFromExileBlockTwoTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StationAndGiftTests`, `YgraDeckCoverageMatrixTests`, `NewDeckCardCoverageTests` y `ForgeChoicesAndZethiBlockOneTests`.
+`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`, `StaticAndReplacementCardsTests`, `DoubleFacedAndTokenTests`, `AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `PlayFromExileBlockTwoTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StationAndGiftTests`, `YgraDeckCoverageMatrixTests`, `NewDeckCardCoverageTests`, `NewDeckMissingEffectsTests` y `ForgeChoicesAndZethiBlockOneTests`.
 
 Consulta puntual para P-21 (no equivale a revisión completa del archivo): `GroupTwoRulingFixesTests` y fragmentos de `TutorsAndLandsRulingTests`.
 
@@ -204,6 +204,10 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Efectos que benefician al controlador del objetivo | *Nature's Claim*, *Assassin's Trophy* | `RulingComplianceTests` |
 | Aura de reanimación que retorna una criatura y modifica sus características; sacrificio de la criatura cuando el Aura sale | *Animate Dead* | `AurasAndVehiclesBlockThreeTests` |
 | Aura de reanimación: criatura regresa girada, obtiene +1/+1, no se endereza en el paso de enderezar y puede enderezarse pagando `{1}{B}` en el mantenimiento de su controlador; al salir el Aura se sacrifica la criatura | *Dance of the Dead* | `NewDeckCardCoverageTests` (P-21); se prueba pagar o declinar, y que el maná genérico sin `{B}` no permite pagar |
+| Buscar hasta tres criaturas propias y ponerlas en el cementerio | *Buried Alive* | `NewDeckMissingEffectsTests` (P-21); comprueba límite, filtro y destino |
+| Destruir criatura o planeswalker y permitir a su controlador buscar una básica girada | *Erode* | `NewDeckMissingEffectsTests` (P-21); valida objetivo inválido y búsqueda del controlador correcto |
+| Buscar, revelar, barajar y colocar un planeswalker al tope | *Loyal Tutor* | `NewDeckMissingEffectsTests` (P-21); comprueba filtro y evento de revelación |
+| Disparadores por lanzar Ugin/hechizo incoloro; habilidades `+2`, `0` y `-11` | *Ugin, Eye of the Storms* | `NewDeckMissingEffectsTests` (P-21); usa colores impresos Oracle/Devoid y colores declarados en fichas; no evalúa efectos continuos que cambien colores |
 | Tutor genérico a mano y tutor que coloca la carta en el tope a cambio de vidas | *Demonic Tutor*, *Vampiric Tutor* | `TutorsAndLandsRulingTests` (consulta puntual) |
 | Fetchland: pago de vida y sacrificio; buscar por subtipo y pagar vida para que la shockland entre enderezada | *Bloodstained Mire*, *Blood Crypt* | `ActivatedAbilitiesAndTriggersTests` |
 | Fetchland de Mountain/Plains resuelta con filtro válido | *Arid Mesa* | `AllSearchersPromptTests` |
@@ -242,4 +246,4 @@ El barrido focalizado de pruebas ya existentes amplió la evidencia explícita d
 
 ### 9.4 Consecuencia para las métricas
 
-`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 114 efectos específicos, 15 soportes genéricos, 258 referencias sin prueba categorizada y 284 sin soporte identificado) y clasifica los dos nuevos: Aminatou (97: 19/22/5/51) y Multiverse Reforged (100: 11/24/7/58). La sección 9 registra además pruebas de comportamiento que no estaban en el resumen conservador. “Sin soporte identificado” no equivale a una demostración de ausencia funcional; cualquier lote de implementación requiere revisar de nuevo los tests y registros pertinentes.
+`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 114 efectos específicos, 15 soportes genéricos, 258 referencias sin prueba categorizada y 284 sin soporte identificado) y clasifica los dos nuevos: Aminatou (97: 21/22/5/49) y Multiverse Reforged (100: 13/24/7/56). La sección 9 registra además pruebas de comportamiento que no estaban en el resumen conservador. “Sin soporte identificado” no equivale a una demostración de ausencia funcional; cualquier lote de implementación requiere revisar de nuevo los tests y registros pertinentes.

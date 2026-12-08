@@ -177,6 +177,7 @@ public static class SplitAndSpecialMechanicsRules
     private static void CreateSpikedCorridorDevils(GameState state, int controllerId, List<GameEvent> events)
     {
         for (var i = 0; i < 3; i++)
-            ResourceEffectHandlers.CreateToken(state, controllerId, "Devil", 1, 1, events, "Creature Token — Devil");
+            ResourceEffectHandlers.CreateToken(state, controllerId, "Devil", 1, 1, events,
+                "Creature Token — Devil", colors: ["R"]);
     }
 }

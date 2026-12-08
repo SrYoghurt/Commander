@@ -17,7 +17,8 @@ public enum TargetChoiceEffectKind
     RedirectStackTarget,
     LoseLife,
     CreateTokenCopy,
-    HazelBrewmasterExileAndFood
+    HazelBrewmasterExileAndFood,
+    ExileColoredPermanent
 }
 
 /// <summary>
