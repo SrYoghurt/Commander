@@ -43,6 +43,7 @@ public sealed class PlayerState
         CommanderDamageReceived = new Dictionary<int, int>(source.CommanderDamageReceived);
         PoisonCounters = source.PoisonCounters;
         ManaPool = source.ManaPool.Clone();
+        CreatureSpellManaPool = source.CreatureSpellManaPool.Clone();
         LandsPlayedThisTurn = source.LandsPlayedThisTurn;
         MaxLandsPerTurn = source.MaxLandsPerTurn;
         BonusLandsThisTurn = source.BonusLandsThisTurn;
@@ -52,6 +53,15 @@ public sealed class PlayerState
         PermanentLeftBattlefieldThisTurn = source.PermanentLeftBattlefieldThisTurn;
         SpellsCastThisTurn = source.SpellsCastThisTurn;
         InstantSorceryCastThisTurn = source.InstantSorceryCastThisTurn;
+        MaxInstantSorceryManaValueThisTurn = source.MaxInstantSorceryManaValueThisTurn;
+        CastBlueOrBlackSpellThisTurn = source.CastBlueOrBlackSpellThisTurn;
+        SpellsCannotBeCounteredThisTurn = source.SpellsCannotBeCounteredThisTurn;
+        AttemptedDrawFromEmptyLibrary = source.AttemptedDrawFromEmptyLibrary;
+        CantGainLifeThisTurn = source.CantGainLifeThisTurn;
+        LifeTotalCantChangeUntilNextTurn = source.LifeTotalCantChangeUntilNextTurn;
+        HasProtectionFromEverythingUntilNextTurn = source.HasProtectionFromEverythingUntilNextTurn;
+        PendingNextSpellCopiesThisTurn = source.PendingNextSpellCopiesThisTurn;
+        CardsDrawnThisTurn = source.CardsDrawnThisTurn;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
         HasKeptOpeningHand = source.HasKeptOpeningHand;
@@ -71,6 +81,7 @@ public sealed class PlayerState
     public Dictionary<int, int> CommanderDamageReceived { get; } = [];
     public int PoisonCounters { get; set; }
     public ManaPool ManaPool { get; }
+    public ManaPool CreatureSpellManaPool { get; } = new();
     public int LandsPlayedThisTurn { get; set; }
     public int MaxLandsPerTurn { get; set; } = 1;
     public int BonusLandsThisTurn { get; set; }
@@ -80,6 +91,15 @@ public sealed class PlayerState
     public bool PermanentLeftBattlefieldThisTurn { get; set; }
     public int SpellsCastThisTurn { get; set; }
     public int InstantSorceryCastThisTurn { get; set; }
+    public int MaxInstantSorceryManaValueThisTurn { get; set; }
+    public bool CastBlueOrBlackSpellThisTurn { get; set; }
+    public bool SpellsCannotBeCounteredThisTurn { get; set; }
+    public bool AttemptedDrawFromEmptyLibrary { get; set; }
+    public bool CantGainLifeThisTurn { get; set; }
+    public bool LifeTotalCantChangeUntilNextTurn { get; set; }
+    public bool HasProtectionFromEverythingUntilNextTurn { get; set; }
+    public int PendingNextSpellCopiesThisTurn { get; set; }
+    public int CardsDrawnThisTurn { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }
     public bool HasKeptOpeningHand { get; set; }

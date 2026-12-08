@@ -23,7 +23,17 @@ public sealed class CombatManager
         }
 
         state.Combat.AttackersDeclared = true;
-        foreach (var (attackerId, defenderId) in action.AttackerToDefenderMap)
+        var declaredMap = new Dictionary<int, int>(action.AttackerToDefenderMap);
+        if (action.AttackerToPlaneswalkerMap is not null)
+        {
+            foreach (var (attackerId, pwId) in action.AttackerToPlaneswalkerMap)
+            {
+                state.Combat.AttackerToPlaneswalker[attackerId] = pwId;
+                declaredMap[attackerId] = state.GetCard(pwId).ControllerId;
+            }
+        }
+
+        foreach (var (attackerId, defenderId) in declaredMap)
         {
             state.Combat.AttackerToDefender[attackerId] = defenderId;
             var attacker = state.GetCard(attackerId);
@@ -35,7 +45,7 @@ public sealed class CombatManager
         }
 
         state.ConsecutivePasses = 0;
-        events.Add(new AttackersDeclaredEvent(action.PlayerId, action.AttackerToDefenderMap));
+        events.Add(new AttackersDeclaredEvent(action.PlayerId, declaredMap));
     }
 
     public void DeclareBlockers(GameState state, DeclareBlockersAction action, List<GameEvent> events)

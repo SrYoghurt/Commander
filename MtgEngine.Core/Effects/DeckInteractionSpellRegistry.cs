@@ -69,20 +69,55 @@ internal static class DeckInteractionSpellRegistry
         map["Malakir Rebirth // Malakir Mire"] = malakir;
         map["Malakir Rebirth"] = malakir;
 
-        var valakut = NoTarget((s, i, e) =>
-        {
-            var player = s.GetPlayer(i.ControllerId);
-            var tucked = 0;
-            foreach (var cardId in player.Hand.ToArray())
-            {
-                s.MoveCardToBottomOfLibrary(cardId);
-                e.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Library));
-                tucked++;
-            }
-            ResourceEffectHandlers.DrawCards(s, i.ControllerId, tucked + 1, 0, e);
-        });
+        var valakut = NoTarget((s, i, e) => CardChoiceManager.Queue(
+            s, i.ControllerId, "Valakut Awakening", "Elige las cartas de tu mano para poner al fondo de la biblioteca (robarás esa cantidad + 1)",
+            Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
+            CardChoiceOperation.PutOnBottomOfLibrary, 0, int.MaxValue, e,
+            CardChoiceContinuations.DrawChosenPlusOneFor(i.ControllerId)));
         map["Valakut Awakening // Valakut Stoneforge"] = valakut;
         map["Valakut Awakening"] = valakut;
+
+        map["Act on Impulse"] = NoTarget((s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 3, ExilePlayExpiry.EndOfCurrentTurn, e));
+        map["Wrenn's Resolve"] = NoTarget((s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 2, ExilePlayExpiry.EndOfAllowedPlayerNextTurn, e));
+        map["Light Up the Stage"] = NoTarget((s, i, e) => PermanentLifecycleHelper.ExileTopPlayable(s, i.ControllerId, 2, ExilePlayExpiry.EndOfAllowedPlayerNextTurn, e));
+
+        map["Peel from Reality"] = new(TargetKind.None, string.Empty, (s, i, e) =>
+        {
+            foreach (var tid in i.TargetIds)
+            {
+                if (!s.Cards.TryGetValue(tid, out var c) || c.CurrentZone != Zone.Battlefield) continue;
+                s.MoveCardZone(tid, Zone.Hand);
+                e.Add(new ZoneChangedEvent(tid, Zone.Battlefield, Zone.Hand));
+            }
+        }, TargetSlots:
+        [
+            new(TargetKind.ControlledCreature, "Elige una criatura que controles"),
+            new(TargetKind.Creature, "Elige una criatura que no controles", SpellCastRules.RequireOpponentControl)
+        ]);
+
+        map["Pest Infestation"] = new(TargetKind.None, string.Empty, (s, i, e) =>
+        {
+            foreach (var tid in i.TargetIds)
+                InteractionEffectHandlers.DestroyTarget(s, i with { TargetIds = [tid] }, false, false, 0, e);
+            for (var k = 0; k < i.XValue * 2; k++)
+                ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Pest", 1, 1, e, "Creature Token — Pest");
+        }, TargetSlots: [new(TargetKind.ArtifactOrEnchantment, "Elige hasta X artefactos/encantamientos", UpToX: true)]);
+
+        map["Pile On"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", (s, i, e) =>
+        {
+            InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e);
+            CardChoiceManager.QueueSurveil(s, i.ControllerId, "Pile On", 2, e);
+        });
+
+        map["Lethal Scheme"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", (s, i, e) =>
+        {
+            InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e);
+            foreach (var creatureId in i.ConvokedCreatureIds)
+            {
+                if (s.Cards.TryGetValue(creatureId, out var c) && c.CurrentZone == Zone.Battlefield)
+                    Mana.ConvokeRules.ResolveConnive(s, i.ControllerId, creatureId, "Lethal Scheme", e);
+            }
+        });
     }
 
     private static SpellEffectDefinition NoTarget(Action<GameState, StackItem, List<GameEvent>> resolve) =>

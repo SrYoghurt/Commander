@@ -38,6 +38,8 @@ public sealed class StackAndCommanderTaxTests
         Assert.Equal(Zone.Graveyard, engine.State.GetCard(instantId).CurrentZone);
         Assert.Equal(Zone.Stack, engine.State.GetCard(creatureId).CurrentZone);
         Assert.Equal(0, engine.State.PriorityPlayerIndex);
+        var optScry = Assert.Single(engine.State.PendingCardChoices);
+        Run(engine, new ResolveCardChoiceAction(optScry.PlayerId, optScry.ChoiceId, []));
 
         // Luego la criatura entra al campo con mareo de invocación
         var secondResolution = ResolveTopOfStack(engine);

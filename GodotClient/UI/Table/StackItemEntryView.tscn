@@ -34,13 +34,14 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="ArtFrame" type="PanelContainer" parent="Margin/Row"]
-custom_minimum_size = Vector2(46, 64)
+custom_minimum_size = Vector2(42, 58)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_art")
 
 [node name="ArtTexture" type="TextureRect" parent="Margin/Row/ArtFrame"]
+texture_filter = 6
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
@@ -78,6 +79,8 @@ theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
 theme_override_font_sizes/font_size = 10
 text = "J1"
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="CardNameLabel" type="Label" parent="Margin/Row/InfoVBox"]
 layout_mode = 2

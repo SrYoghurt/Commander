@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Effects;
 using MtgEngine.Core.Mana;
 using MtgEngine.Core.State;
@@ -27,15 +29,22 @@ public static class TableTargetFilter
         if (card.CurrentZone != Zone.Battlefield) return false;
         return kind switch
         {
-            TargetKind.Creature or TargetKind.CreatureOrPlayer => HasType(card, "Creature"),
+            TargetKind.Creature => HasType(card, "Creature"),
+            TargetKind.CreatureOrPlayer or TargetKind.CreatureOrPlaneswalker => HasType(card, "Creature") || HasType(card, "Planeswalker"),
+            TargetKind.Planeswalker => HasType(card, "Planeswalker"),
             TargetKind.ControlledCreature => card.ControllerId == viewerPlayerId && HasType(card, "Creature"),
             TargetKind.Land => HasType(card, "Land"),
             TargetKind.ControlledLand => card.ControllerId == viewerPlayerId && HasType(card, "Land"),
             TargetKind.NonbasicLand => HasType(card, "Land") && !HasType(card, "Basic"),
+            TargetKind.OpponentNonbasicLand => card.ControllerId != viewerPlayerId
+                && HasType(card, "Land") && !HasType(card, "Basic"),
             TargetKind.Permanent => true,
             TargetKind.NonlandPermanent => !HasType(card, "Land"),
             TargetKind.Artifact => HasType(card, "Artifact"),
             TargetKind.ArtifactOrEnchantment => HasType(card, "Artifact") || HasType(card, "Enchantment"),
+            TargetKind.NoncreatureArtifactOrEnchantment => !HasType(card, "Creature")
+                && (HasType(card, "Artifact") || HasType(card, "Enchantment")),
+            TargetKind.ControlledToken => card.IsToken && card.ControllerId == viewerPlayerId,
             TargetKind.CreatureOrEnchantment => HasType(card, "Creature") || HasType(card, "Enchantment"),
             _ => false
         };
@@ -45,11 +54,15 @@ public static class TableTargetFilter
         (card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && !HasType(card, "Land"))
         || (card.CurrentZone == Zone.Command && card.OwnerId == viewerPlayerId && card.IsCommander);
 
+    public static bool IsPlayableExileCard(PlayerViewState state, CardView card) =>
+        card.CurrentZone == Zone.Exile
+        && state.ViewerPlayableExile.Any(exiled => exiled.InstanceId == card.InstanceId);
+
     public static string BuildTargetPromptText(string name, TargetKind kind) => kind switch
     {
         TargetKind.SpellOnStack => $"Elige hechizo en la pila para {name}:",
         TargetKind.Player => $"Elige jugador objetivo para {name}:",
-        TargetKind.CreatureOrPlayer => $"Clic en criatura o elige jugador para {name}:",
+        TargetKind.CreatureOrPlayer => $"Clic en criatura/planeswalker o elige jugador para {name}:",
         TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard => $"Elige carta del cementerio para {name}:",
         _ => $"Haz clic en el objetivo en mesa para {name}:"
     };
@@ -76,16 +89,37 @@ public static class TableTargetFilter
         _ => false
     };
 
+    public static bool IsValidSpellCostCard(CardView card, PendingSpellCastPrompt prompt, int viewerPlayerId) => prompt.CastOption switch
+    {
+        CastOptionKind.Escape => card.CurrentZone == Zone.Graveyard && card.OwnerId == viewerPlayerId
+            && card.InstanceId != prompt.Card.InstanceId
+            && !(prompt.ChosenExileCostCardIds?.Contains(card.InstanceId) ?? false),
+        CastOptionKind.Retrace => card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && HasType(card, "Land"),
+        CastOptionKind.ExplorationBroodship => card.CurrentZone == Zone.Battlefield
+            && card.ControllerId == viewerPlayerId && HasType(card, "Land"),
+        _ => IsValidAdditionalCostCard(card, prompt.Card, viewerPlayerId)
+    };
+
     public static string BuildAbilityCostPromptText(PendingAbilityDiscardPrompt prompt)
     {
+        if (prompt.Ability.ForageCost)
+            return $"{prompt.Card.Name}: elige un Food o tres cartas de tu cementerio para Forage. Luego confirma el coste.";
         if (!string.IsNullOrWhiteSpace(prompt.Ability.SacrificeControlledType))
-            return $"{prompt.Card.Name}: elige {prompt.Ability.SacrificeControlledType} para sacrificar:";
+        {
+            var remaining = prompt.Ability.SacrificeControlledCount - prompt.ChosenCardIds.Count;
+            return $"{prompt.Card.Name}: elige {remaining} {prompt.Ability.SacrificeControlledType} para sacrificar:";
+        }
         var rem = prompt.Ability.DiscardFromHandCount - prompt.ChosenCardIds.Count;
         return $"{prompt.Card.Name}: elige {rem} {(prompt.Ability.DiscardLandOnly ? "tierra(s)" : "carta(s)")} para descartar:";
     }
 
     public static bool IsValidAbilityCostCard(CardView card, CardView source, ActivatedAbilityView ab, int viewerPlayerId)
     {
+        if (ab.ForageCost)
+            return card.CurrentZone == Zone.Battlefield
+                    && card.ControllerId == viewerPlayerId
+                    && HasType(card, "Food")
+                || card.CurrentZone == Zone.Graveyard && card.OwnerId == viewerPlayerId;
         if (!string.IsNullOrWhiteSpace(ab.SacrificeControlledType))
         {
             return card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerPlayerId

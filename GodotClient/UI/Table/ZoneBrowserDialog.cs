@@ -16,7 +16,7 @@ public partial class ZoneBrowserDialog : PanelContainer
     private Label _titleLabel = null!;
     private Label _graveyardLabel = null!;
     private Label _exileLabel = null!;
-    private HBoxContainer _playersTabRow = null!;
+    private HFlowContainer _playersTabRow = null!;
     private CardRowContainer _graveyardRow = null!;
     private CardRowContainer _exileRow = null!;
     private Button _closeButton = null!;
@@ -33,7 +33,7 @@ public partial class ZoneBrowserDialog : PanelContainer
         const string vb = "Margin/VBox";
         _titleLabel = GetNode<Label>($"{vb}/HeaderRow/TitleLabel");
         _closeButton = GetNode<Button>($"{vb}/HeaderRow/CloseButton");
-        _playersTabRow = GetNode<HBoxContainer>($"{vb}/PlayersTabRow");
+        _playersTabRow = GetNode<HFlowContainer>($"{vb}/PlayersTabRow");
         _graveyardLabel = GetNode<Label>($"{vb}/GraveyardLabel");
         _graveyardRow = GetNode<CardRowContainer>($"{vb}/GraveyardRow");
         _exileLabel = GetNode<Label>($"{vb}/ExileLabel");

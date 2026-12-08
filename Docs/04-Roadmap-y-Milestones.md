@@ -43,7 +43,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
   - Mano interactiva abajo con hover para ampliar la carta.
   - Campo propio amplio + 3 paneles compactos para oponentes con **botón de inspección/zoom rápido**.
   - Ventana de la Pila, barra de fases clickable (para paradas), panel de *Commander Damage / Tax* y Log lateral.
-  - Campo propio ordenado por tipo (`PlayerBattlefieldPanel`: atacantes arriba, criaturas en medio, tierras abajo a la izquierda y encantamientos/artefactos abajo a la derecha), animación de giro (`Tween`), imágenes/fallback de tokens y cartas de doble cara (`DFC`/`MDFC`).
+  - Campo propio ordenado por tipo (`PlayerBattlefieldPanel`: criaturas —con atacantes resaltados—, tierras y permanentes de soporte); Auras y Equipos se muestran bajo el permanente anexado tanto en el campo local como en paneles de oponentes. Incluye animación de giro (`Tween`), imágenes/fallback de tokens y cartas de doble cara (`DFC`/`MDFC`).
   - Botones de **Pasar Prioridad**, **Terminar Turno**, **Pasar Turno Completo (F6)**, barra de **Mulligan Commander** y selector interactivo de **color de maná / objetivos**.
 - [x] Conectar `PlayerAction` (Cliente → Host por RPC) y `GameEvent` + `PlayerViewState` (Host → Clientes).
 - [x] Implementar panel de **Modo Árbitro** (ajustar vidas, tokens y mover zonas manualmente) + botón **Undo**.
@@ -56,7 +56,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 ## Fase 4: Catálogo Completo del Grupo — 8 a 12 Mazos (Semanas 13–20)
 **Meta:** Que cada amigo pueda elegir cualquiera de sus 2–3 mazos frecuentes.
 
-- [ ] Incorporar las cartas únicas de los mazos 5 al 12 (reutilizando habilidades/efectos ya construidos).
+- [ ] Auditar e incorporar las cartas únicas de los nueve mazos actuales (reutilizando habilidades/efectos ya construidos): la clasificación reproducible ya asigna categoría a los 671 nombres distintos (793 entradas únicas sumadas por lista): 34 efectos específicos probados, 16 soportes genéricos, 330 referencias literales en código sin prueba categorizada y 291 sin soporte identificado. Esto no equivale a cobertura funcional; faltan pruebas de resolución para muchas cartas.
 - [ ] Agregar soporte para tutores *(completado: `LibrarySearchManager` + `LibrarySearchDialog` con filtro por criterio / mazo completo y rulings de tierras)*, *modal spells* *(1 modo + selector `{X}` completado)* y costes alternativos/adicionales (*Kicker*, *Overload*, *Flashback*, etc. según aparezcan en sus mazos).
 - [ ] Agregar soporte de efectos continuos complejos conforme aparezcan en sus listas.
 - [ ] Guardar mazos favoritos y estadísticas básicas de partidas locales (quién ganó, con qué comandante, duración).

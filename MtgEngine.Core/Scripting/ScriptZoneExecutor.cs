@@ -37,6 +37,7 @@ internal static class ScriptZoneExecutor
         var targetSpell = state.Stack.FirstOrDefault(s => s.StackItemId == item.TargetIds[0]);
         if (targetSpell is null || !targetSpell.IsSpell) return;
         state.Stack.Remove(targetSpell);
+        if (targetSpell.IsCopy) return;
         state.MoveCardZone(targetSpell.SourceInstanceId, Zone.Hand);
         events.Add(new ZoneChangedEvent(targetSpell.SourceInstanceId, Zone.Stack, Zone.Hand));
     }
@@ -60,19 +61,6 @@ internal static class ScriptZoneExecutor
         }
     }
 
-    public static void ExecutePutLandFromHand(GameState state, StackItem item, bool entersTapped, List<GameEvent> events)
-    {
-        var player = state.GetPlayer(item.ControllerId);
-        var landId = player.Hand.FirstOrDefault(id => CardTypeHelper.IsLand(state.GetCard(id).Definition));
-        if (landId == 0) return;
-        var land = state.GetCard(landId);
-        state.MoveCardZone(landId, Zone.Battlefield);
-        land.ControllerId = item.ControllerId;
-        land.IsTapped = entersTapped;
-        events.Add(new ZoneChangedEvent(landId, Zone.Hand, Zone.Battlefield));
-        events.Add(new PermanentEnteredBattlefieldEvent(landId, land.Definition.Name, item.ControllerId, entersTapped));
-    }
-
     public static void ExecuteCopyPermanent(GameState state, StackItem item, ScriptStep step, List<GameEvent> events)
     {
         var target = ScriptPermanentExecutor.ResolveBattlefieldTarget(state, item, step, fallbackSelf: true);
@@ -93,7 +81,7 @@ internal static class ScriptZoneExecutor
         var copies = Math.Max(1, ScriptPermanentExecutor.ResolveAmount(state, item, step));
         for (var i = 0; i < copies; i++)
         {
-            var copy = original with { StackItemId = state.AllocateStackItemId(), ControllerId = item.ControllerId };
+            var copy = original with { StackItemId = state.AllocateStackItemId(), ControllerId = item.ControllerId, IsCopy = true };
             state.Stack.Add(copy);
             events.Add(new SpellPutOnStackEvent(copy.StackItemId, copy.SourceInstanceId, copy.ControllerId, copy.TargetIds));
         }
@@ -119,17 +107,6 @@ internal static class ScriptZoneExecutor
 
         if (found is not null) MoveFoundCard(state, item.ControllerId, found, step.SearchDestination, events);
         foreach (var id in missed) player.Library.Insert(0, id);
-    }
-
-    public static void ExecuteSurveil(GameState state, int playerId, int count, List<GameEvent> events)
-    {
-        var player = state.GetPlayer(playerId);
-        for (var i = 0; i < count && player.Library.Count > 0; i++)
-        {
-            var topId = player.Library[^1];
-            state.MoveCardZone(topId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(topId, Zone.Library, Zone.Graveyard));
-        }
     }
 
     private static void MoveFoundCard(GameState state, int controllerId, CardInstance found, LibrarySearchDestination dest, List<GameEvent> events)

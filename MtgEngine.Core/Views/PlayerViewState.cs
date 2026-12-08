@@ -1,3 +1,4 @@
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Views;
@@ -55,7 +56,12 @@ public sealed record PlayerViewState
     public string? WaitingForLibrarySearchPlayerName { get; init; }
     public PendingCardChoiceView? PendingCardChoice { get; init; }
     public string? WaitingForCardChoicePlayerName { get; init; }
+    public PendingOptionChoiceView? PendingOptionChoice { get; init; }
+    public string? WaitingForOptionChoicePlayerName { get; init; }
+    public PendingTargetChoiceView? PendingTargetChoice { get; init; }
+    public string? WaitingForTargetChoicePlayerName { get; init; }
     public CardView? ViewerTopLibraryCard { get; init; }
+    public IReadOnlyList<CardView> ViewerPlayableExile { get; init; } = [];
     public int UndoCount { get; init; }
 }
 
@@ -85,3 +91,21 @@ public sealed record PendingCardChoiceView(
     int MinSelect,
     int MaxSelect,
     IReadOnlyList<CardView> Options);
+
+public sealed record PendingOptionChoiceView(
+    int ChoiceId,
+    string SourceName,
+    string PromptText,
+    IReadOnlyList<string> Options);
+
+/// <summary>
+/// Vista filtrada de una elección de objetivo (jugador o criatura) enviada solo a quien decide.
+/// </summary>
+public sealed record PendingTargetChoiceView(
+    int ChoiceId,
+    string SourceName,
+    string PromptText,
+    TargetKind TargetKind,
+    bool IsOptional,
+    IReadOnlyList<int> EligiblePlayerIds,
+    IReadOnlyList<int> EligibleCardIds);

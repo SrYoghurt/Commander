@@ -13,6 +13,39 @@
 [ext_resource type="PackedScene" path="res://UI/Table/PlayerBattlefieldPanel.tscn" id="11_bfpanel"]
 [ext_resource type="PackedScene" path="res://UI/Table/LibrarySearchDialog.tscn" id="12_search"]
 [ext_resource type="Script" path="res://UI/Table/ManaPoolBar.cs" id="13_mana"]
+[ext_resource type="Script" path="res://UI/Table/SidePanelToggleButton.cs" id="14_toggle"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle"]
+bg_color = Color(0.10, 0.13, 0.19, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.30, 0.42, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 1.0
+content_margin_top = 2.0
+content_margin_right = 1.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle_hover"]
+bg_color = Color(0.16, 0.21, 0.31, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.56, 0.78, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 1.0
+content_margin_top = 2.0
+content_margin_right = 1.0
+content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats"]
 bg_color = Color(0.09, 0.12, 0.18, 0.96)
@@ -25,10 +58,10 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-content_margin_left = 10.0
-content_margin_top = 5.0
-content_margin_right = 10.0
-content_margin_bottom = 5.0
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cmd"]
 bg_color = Color(0.11, 0.10, 0.14, 0.92)
@@ -41,10 +74,10 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-content_margin_left = 6.0
-content_margin_top = 4.0
-content_margin_right = 6.0
-content_margin_bottom = 4.0
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 4.0
+content_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hand"]
 bg_color = Color(0.08, 0.10, 0.15, 0.95)
@@ -57,10 +90,10 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
 
 [node name="TableView" type="Control"]
 layout_mode = 3
@@ -87,19 +120,37 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="CardInspectorPanel" parent="MainHBox" instance=ExtResource("2_insp")]
 layout_mode = 2
 
+[node name="LeftPanelToggle" type="Button" parent="MainHBox"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.96, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_toggle")
+theme_override_styles/hover = SubResource("StyleBoxFlat_toggle_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_toggle_hover")
+text = "◀"
+script = ExtResource("14_toggle")
+TargetPanelPath = NodePath("../CardInspectorPanel")
+CollapseLeft = true
+PanelDisplayName = "Inspector de Carta"
+
 [node name="CenterVBox" type="VBoxContainer" parent="MainHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="OpponentsRow" type="HBoxContainer" parent="MainHBox/CenterVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="Opponent0" parent="MainHBox/CenterVBox/OpponentsRow" instance=ExtResource("3_opp")]
 layout_mode = 2
@@ -128,14 +179,19 @@ script = ExtResource("8_cmdr")
 [node name="PromptLabel" type="Label" parent="MainHBox/CenterVBox/CommanderPromptBar"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
 text = "Tu comandante cambió de zona."
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="MoveCmdButton" type="Button" parent="MainHBox/CenterVBox/CommanderPromptBar"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Enviar a Command Zone"
 
 [node name="KeepZoneButton" type="Button" parent="MainHBox/CenterVBox/CommanderPromptBar"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Dejar ahí"
 
 [node name="LocalStatsPanel" type="PanelContainer" parent="MainHBox/CenterVBox"]
@@ -144,15 +200,16 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_stats")
 
 [node name="LocalStatsRow" type="HBoxContainer" parent="MainHBox/CenterVBox/LocalStatsPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="LocalStatsLabel" type="Label" parent="MainHBox/CenterVBox/LocalStatsPanel/LocalStatsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.92, 0.95, 0.99, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Jugador • 40 HP"
 clip_text = true
+text_overrun_behavior = 3
 
 [node name="ManaPoolBar" type="HBoxContainer" parent="MainHBox/CenterVBox/LocalStatsPanel/LocalStatsRow"]
 layout_mode = 2
@@ -160,29 +217,31 @@ script = ExtResource("13_mana")
 
 [node name="MyGraveyardButton" type="Button" parent="MainHBox/CenterVBox/LocalStatsPanel/LocalStatsRow"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Cementerio (0)"
+theme_override_font_sizes/font_size = 11
+text = "Cementerio y Exilio"
 
 [node name="BoardSplit" type="HBoxContainer" parent="MainHBox/CenterVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="CommandZonePanel" type="PanelContainer" parent="MainHBox/CenterVBox/BoardSplit"]
-custom_minimum_size = Vector2(126, 0)
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_cmd")
 
 [node name="VBox" type="VBoxContainer" parent="MainHBox/CenterVBox/BoardSplit/CommandZonePanel"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
 [node name="CommandLabel" type="Label" parent="MainHBox/CenterVBox/BoardSplit/CommandZonePanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.78, 0.36, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "Command Zone"
 horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="CommandZoneRow" parent="MainHBox/CenterVBox/BoardSplit/CommandZonePanel/VBox" instance=ExtResource("6_row")]
 layout_mode = 2
@@ -193,23 +252,41 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="HandPanel" type="PanelContainer" parent="MainHBox/CenterVBox"]
-custom_minimum_size = Vector2(0, 152)
+custom_minimum_size = Vector2(0, 164)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_hand")
 
 [node name="VBox" type="VBoxContainer" parent="MainHBox/CenterVBox/HandPanel"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 
 [node name="HandLabel" type="Label" parent="MainHBox/CenterVBox/HandPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.70, 0.78, 0.90, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "Tu Mano"
 
 [node name="HandRow" parent="MainHBox/CenterVBox/HandPanel/VBox" instance=ExtResource("6_row")]
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="RightPanelToggle" type="Button" parent="MainHBox"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.96, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_toggle")
+theme_override_styles/hover = SubResource("StyleBoxFlat_toggle_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_toggle_hover")
+text = "▶"
+script = ExtResource("14_toggle")
+TargetPanelPath = NodePath("../TableSidebarPanel")
+CollapseLeft = false
+PanelDisplayName = "Pila y Registro"
 
 [node name="TableSidebarPanel" parent="MainHBox" instance=ExtResource("5_side")]
 layout_mode = 2

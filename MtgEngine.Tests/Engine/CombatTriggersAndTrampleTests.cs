@@ -101,4 +101,32 @@ public sealed class CombatTriggersAndTrampleTests
         var treasures = match.State.Battlefield.Count(id => match.State.GetCard(id).Definition.Name == "Treasure");
         Assert.Equal(3, treasures); // 1 de Ragavan + 2 de Prosperous Bandit
     }
+
+    [Fact]
+    public void TrampleDeathtouchMultipleBlockers_WithCityOnFire_ShouldAssign1LethalEachAndTripleAllDamage()
+    {
+        var match = CombatMatch.Create("5", "5", "Trample", "Deathtouch");
+        match.State.CreateCardInstance(TestCards.Spell("cf", "City on Fire", "{5}{R}{R}{R}", "Enchantment"), 0, Zone.Battlefield);
+        var b1 = match.AddCreature(TestCards.Creature("b1", "Giant Spider", "2", "5"), 1);
+        var b2 = match.AddCreature(TestCards.Creature("b2", "Hill Giant", "4", "4"), 1);
+
+        match.DeclareAttackAndOpenBlocks(new Dictionary<int, int> { [match.CommanderId] = 1 });
+        Run(match.Engine, new DeclareBlockersAction(1, new Dictionary<int, int>
+        {
+            [b1] = match.CommanderId,
+            [b2] = match.CommanderId
+        }));
+
+        var events = AdvanceToStep(match.Engine, TurnStep.CombatDamage);
+        var hits = events.OfType<DamageDealtEvent>().ToList();
+
+        // CR 510.1c / 702.19b / 616.1: asigna 1 letal (Deathtouch) a cada bloqueador y arrolla 3 al defensor; City on Fire triplica cada asignación
+        Assert.Single(hits, new DamageDealtEvent(match.CommanderId, b1, 3, IsCombatDamage: true, IsCommanderDamage: false));
+        Assert.Single(hits, new DamageDealtEvent(match.CommanderId, b2, 3, IsCombatDamage: true, IsCommanderDamage: false));
+        Assert.Single(hits, new DamageDealtEvent(match.CommanderId, 1, 9, IsCombatDamage: true, IsCommanderDamage: true));
+        Assert.Equal(Zone.Graveyard, match.State.GetCard(b1).CurrentZone);
+        Assert.Equal(Zone.Graveyard, match.State.GetCard(b2).CurrentZone);
+        Assert.Equal(31, match.State.Players[1].Life);
+        Assert.Equal(9, match.State.Players[1].CommanderDamageReceived[match.CommanderId]);
+    }
 }

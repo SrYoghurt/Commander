@@ -66,15 +66,39 @@ public sealed class CombatDamageResolver
 
         if (!wasBlocked)
         {
-            DealCombatDamageToPlayer(state, attacker, defenderId, power, events);
+            DealCombatDamageToDefender(state, attacker, defenderId, power, events);
             return;
         }
 
         var remaining = AssignDamageToBlockers(state, attacker, power, blockerIds, events);
         if (remaining > 0 && CardCharacteristicEvaluator.HasKeyword(state, attacker, "Trample"))
         {
-            DealCombatDamageToPlayer(state, attacker, defenderId, remaining, events);
+            DealCombatDamageToDefender(state, attacker, defenderId, remaining, events);
         }
+    }
+
+    private static void DealCombatDamageToDefender(
+        GameState state, CardInstance attacker, int defenderId, int amount, List<GameEvent> events)
+    {
+        if (state.Combat.AttackerToPlaneswalker.TryGetValue(attacker.InstanceId, out var pwId))
+        {
+            DealCombatDamageToPlaneswalker(state, attacker, pwId, amount, events);
+            return;
+        }
+
+        DealCombatDamageToPlayer(state, attacker, defenderId, amount, events);
+    }
+
+    private static void DealCombatDamageToPlaneswalker(
+        GameState state, CardInstance attacker, int pwId, int amount, List<GameEvent> events)
+    {
+        if (!state.Cards.TryGetValue(pwId, out var pw) || pw.CurrentZone != Zone.Battlefield || !CardFaceHelper.IsPlaneswalker(pw))
+            return;
+        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, pw.ControllerId, amount, isCombatDamage: true);
+        if (finalAmount <= 0) return;
+        pw.Counters[CounterType.Loyalty] = Math.Max(0, pw.Counters.GetValueOrDefault(CounterType.Loyalty, 0) - finalAmount);
+        events.Add(new DamageDealtEvent(attacker.InstanceId, pw.InstanceId, finalAmount, IsCombatDamage: true, IsCommanderDamage: false));
+        ApplyLifelinkIfPresent(state, attacker, finalAmount, events);
     }
 
     private static int AssignDamageToBlockers(
@@ -172,8 +196,9 @@ public sealed class CombatDamageResolver
         int amount,
         List<GameEvent> events)
     {
-        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defenderId, amount, isCombatDamage: true);
         var defender = state.GetPlayer(defenderId);
+        if (defender.HasProtectionFromEverythingUntilNextTurn) return;
+        var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defenderId, amount, isCombatDamage: true, targetIsPlayer: true);
         var oldLife = defender.Life;
         defender.Life -= finalAmount;
         if (finalAmount > 0) defender.LifeLostThisTurn += finalAmount;
@@ -189,15 +214,8 @@ public sealed class CombatDamageResolver
 
     private static void ApplyLifelinkIfPresent(GameState state, CardInstance source, int amount, List<GameEvent> events)
     {
-        if (amount <= 0 || !CardCharacteristicEvaluator.HasKeyword(state, source, "Lifelink"))
-        {
-            return;
-        }
-
-        var controller = state.GetPlayer(source.ControllerId);
-        var oldLife = controller.Life;
-        controller.Life += amount;
-        events.Add(new LifeChangedEvent(controller.PlayerId, oldLife, controller.Life));
+        if (amount <= 0 || !CardCharacteristicEvaluator.HasKeyword(state, source, "Lifelink")) return;
+        Effects.ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(source.ControllerId), amount, events);
     }
 
     private static bool AnyCombatCreatureHasFirstOrDoubleStrike(GameState state) =>

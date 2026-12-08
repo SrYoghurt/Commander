@@ -62,8 +62,24 @@ internal static class LandAndManaActionExecutor
             events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
         }
 
+        if (state.HighTideCountThisTurn > 0
+            && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card).Any(st => st.Equals("Island", StringComparison.OrdinalIgnoreCase)))
+        {
+            player.ManaPool.Add(ManaColor.Blue, state.HighTideCountThisTurn);
+            events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Blue, state.HighTideCountThisTurn));
+        }
+
+        foreach (var attId in card.Attachments)
+        {
+            if (state.Cards.TryGetValue(attId, out var att) && att.CurrentZone == Zone.Battlefield
+                && att.Definition.Name.Equals("Utopia Sprawl", StringComparison.OrdinalIgnoreCase))
+                ResourceEffectHandlers.AddMana(state, player.PlayerId, ManaColor.Green, 1, events);
+        }
+
         if (selfDamage <= 0) return;
-        ResourceEffectHandlers.AdjustLife(player, -selfDamage, events);
-        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, selfDamage, false, false));
+        var finalDamage = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, card, player.PlayerId, selfDamage, isCombatDamage: false, targetIsPlayer: true);
+        if (finalDamage <= 0) return;
+        ResourceEffectHandlers.AdjustLife(player, -finalDamage, events);
+        events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, finalDamage, false, false));
     }
 }

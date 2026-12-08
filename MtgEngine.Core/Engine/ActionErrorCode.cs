@@ -18,6 +18,8 @@ public enum ActionErrorCode
     UnsupportedAction = 15,
     NothingToUndo = 16,
     PendingCardChoice = 17,
+    PendingTargetChoice = 18,
+    PendingOptionChoice = 19,
 
     // Turno y timing
     NotActivePlayer = 20,
@@ -51,5 +53,7 @@ public enum ActionErrorCode
     InvalidMulliganAction = 54,
     InvalidLibrarySearch = 55,
     InvalidRefereeAction = 56,
-    InvalidCardChoice = 57
+    InvalidCardChoice = 57,
+    InvalidTargetChoice = 58,
+    InvalidOptionChoice = 59
 }

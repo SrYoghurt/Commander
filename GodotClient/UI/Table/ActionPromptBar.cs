@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GodotClient.Services;
 using MtgEngine.Core.Actions;
@@ -13,8 +14,10 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class ActionPromptBar : PanelContainer
 {
+    private const int MaxOptionChars = 54;
     private readonly List<(Button Button, Action Handler)> _dynamicButtons = [];
     private Label _promptLabel = null!;
+    private ScrollContainer _optionsScroll = null!;
     private HFlowContainer _optionsRow = null!;
     private Button _cancelButton = null!;
 
@@ -23,9 +26,10 @@ public partial class ActionPromptBar : PanelContainer
 
     public override void _Ready()
     {
-        _promptLabel = GetNode<Label>("Margin/HBox/PromptLabel");
-        _optionsRow = GetNode<HFlowContainer>("Margin/HBox/OptionsRow");
-        _cancelButton = GetNode<Button>("Margin/HBox/CancelButton");
+        _promptLabel = GetNode<Label>("Margin/VBox/HeaderRow/PromptLabel");
+        _optionsScroll = GetNode<ScrollContainer>("Margin/VBox/OptionsScroll");
+        _optionsRow = GetNode<HFlowContainer>("Margin/VBox/OptionsScroll/OptionsRow");
+        _cancelButton = GetNode<Button>("Margin/VBox/HeaderRow/CancelButton");
         _cancelButton.Pressed += OnCancelPressed;
     }
 
@@ -40,32 +44,67 @@ public partial class ActionPromptBar : PanelContainer
         ClearOptionButtons();
         if (state.PendingLibrarySearch is null && !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName))
         {
-            Visible = true;
-            _cancelButton.Visible = false;
-            _promptLabel.Text = $"Esperando a que {state.WaitingForLibrarySearchPlayerName} busque en su biblioteca...";
+            ShowWaitingMessage($"Esperando a que {state.WaitingForLibrarySearchPlayerName} busque en su biblioteca...");
+            return;
+        }
+        if (state.PendingCardChoice is null && !string.IsNullOrWhiteSpace(state.WaitingForCardChoicePlayerName))
+        {
+            ShowWaitingMessage($"Esperando a que {state.WaitingForCardChoicePlayerName} elija cartas...");
+            return;
+        }
+        if (state.PendingOptionChoice is { } optionChoice)
+        {
+            ShowPromptContent(PendingOptionPromptBuilder.Build(state, optionChoice), allowCancel: false);
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(state.WaitingForOptionChoicePlayerName))
+        {
+            ShowWaitingMessage($"Esperando a que {state.WaitingForOptionChoicePlayerName} elija una opción...");
+            return;
+        }
+        if (state.PendingTargetChoice is { } targetChoice)
+        {
+            ShowPromptContent(PendingTargetPromptBuilder.Build(state, targetChoice), allowCancel: false);
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(state.WaitingForTargetChoicePlayerName))
+        {
+            ShowWaitingMessage($"Esperando a que {state.WaitingForTargetChoicePlayerName} elija un objetivo...");
             return;
         }
 
-        _cancelButton.Visible = true;
         Visible = ps.HasPendingPrompt;
         if (!ps.HasPendingPrompt) return;
+        ShowPromptContent(ActionPromptOptionBuilder.Build(state, ps), allowCancel: true);
+    }
 
-        var content = ActionPromptOptionBuilder.Build(state, ps);
+    private void ShowWaitingMessage(string text)
+    {
+        Visible = true;
+        _cancelButton.Visible = false;
+        _promptLabel.Text = text;
+        _optionsScroll.Visible = false;
+    }
+
+    private void ShowPromptContent(ActionPromptContent content, bool allowCancel)
+    {
+        Visible = true;
+        _cancelButton.Visible = allowCancel;
         _promptLabel.Text = content.Title;
-        foreach (var option in content.Options)
-        {
-            AddOptionButton(option);
-        }
+        foreach (var option in content.Options) AddOptionButton(option);
+
+        var count = content.Options.Count;
+        _optionsScroll.Visible = count > 0;
+        _optionsScroll.ScrollVertical = 0;
+        if (count > 0) _optionsScroll.CustomMinimumSize = new Vector2(0, count > 4 ? 50 : 28);
     }
 
     private void AddOptionButton(PromptOption option)
     {
-        var button = new Button { Text = option.Text, Disabled = option.Disabled };
-        button.AddThemeFontSizeOverride("font_size", 12);
-        if (option.AccentMana is ManaColor manaColor)
-        {
-            ApplyManaButtonStyle(button, manaColor);
-        }
+        var displayText = option.Text.Length > MaxOptionChars ? $"{option.Text[..(MaxOptionChars - 1)]}…" : option.Text;
+        var button = new Button { Text = displayText, TooltipText = option.Text, Disabled = option.Disabled };
+        button.AddThemeFontSizeOverride("font_size", 11);
+        if (option.AccentMana is ManaColor manaColor) ApplyManaButtonStyle(button, manaColor);
 
         Action handler = () => OptionTriggered?.Invoke(option.Execute());
         button.Pressed += handler;

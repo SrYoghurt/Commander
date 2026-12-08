@@ -1,3 +1,4 @@
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.State;
 
@@ -6,7 +7,7 @@ namespace MtgEngine.Core.Effects;
 /// <summary>
 /// Validador puro (CQS) de objetivos legales para hechizos en lanzamiento y resolución.
 /// </summary>
-public static class SpellTargetValidator
+public static partial class SpellTargetValidator
 {
     public static string? Validate(
         GameState state,
@@ -33,52 +34,87 @@ public static class SpellTargetValidator
         int casterPlayerId,
         string cardName,
         IReadOnlyList<int>? targetIds,
-        IReadOnlyList<int>? selectedModes = null)
+        IReadOnlyList<int>? selectedModes = null,
+        int xValue = 0,
+        CastOptionKind castOption = CastOptionKind.Normal)
     {
         var def = SpellEffectRegistry.GetDefinition(cardName);
+        if (castOption == CastOptionKind.Overload) return null;
+
+        if (castOption == CastOptionKind.Gift && def?.GiftTargetSlots is { Count: > 0 } giftSlots)
+            return ValidateTargetSlots(state, casterPlayerId, cardName, giftSlots, targetIds, xValue);
+
+        if (def?.TargetSlots is { Count: > 0 } slots)
+            return ValidateTargetSlots(state, casterPlayerId, cardName, slots, targetIds, xValue);
+
         if (def?.Modes is { Count: > 0 } modes)
-        {
-            if (selectedModes is null || selectedModes.Count != 1 || selectedModes[0] < 0 || selectedModes[0] >= modes.Count)
-            {
-                return $"{cardName} requiere elegir un modo válido.";
-            }
+            return ValidateModalTargets(state, casterPlayerId, cardName, def, modes, targetIds, selectedModes);
 
-            var mode = modes[selectedModes[0]];
-            var modeErr = Validate(state, casterPlayerId, mode.TargetKind, cardName, targetIds);
-            return modeErr is null && mode.ExtraTargetCheck is not null && targetIds is { Count: > 0 }
-                ? mode.ExtraTargetCheck(state, casterPlayerId, targetIds[0])
-                : modeErr;
-        }
-
-        var kind = def?.TargetKind ?? TargetKind.None;
+        var kind = castOption == CastOptionKind.Kicker && def?.KickedTargetKind is TargetKind kickedKind
+            ? kickedKind
+            : def?.TargetKind ?? TargetKind.None;
         var error = Validate(state, casterPlayerId, kind, cardName, targetIds);
         if (error is not null || def?.ExtraTargetCheck is null || targetIds is null || targetIds.Count == 0)
-        {
             return error;
-        }
 
         return def.ExtraTargetCheck(state, casterPlayerId, targetIds[0]);
     }
 
+    private static string? ValidateModalTargets(
+        GameState state, int casterId, string cardName, SpellEffectDefinition def,
+        IReadOnlyList<SpellModeDefinition> modes, IReadOnlyList<int>? targetIds, IReadOnlyList<int>? selectedModes)
+    {
+        var modeCheck = SpellCastRules.ValidateSelectedModes(def, cardName, selectedModes);
+        if (modeCheck is not null) return modeCheck;
+
+        var targetModes = selectedModes!.Select(idx => modes[idx]).Where(m => m.TargetKind != TargetKind.None).ToArray();
+        if (targetModes.Length == 0) return null;
+        if (targetIds is null || targetIds.Count < targetModes.Length)
+            return $"{cardName} requiere seleccionar {targetModes.Length} objetivo(s) para los modos elegidos.";
+
+        for (var i = 0; i < targetModes.Length; i++)
+        {
+            var err = ValidateSingleTarget(state, casterId, targetModes[i].TargetKind, targetIds[i]);
+            if (err is not null) return err;
+            var extraErr = targetModes[i].ExtraTargetCheck?.Invoke(state, casterId, targetIds[i]);
+            if (extraErr is not null) return extraErr;
+        }
+        return null;
+    }
+
+    private static string? ValidateTargetSlots(
+        GameState state, int casterId, string cardName,
+        IReadOnlyList<TargetSlotDefinition> slots, IReadOnlyList<int>? targetIds, int xValue)
+    {
+        var targets = targetIds ?? [];
+        if (slots.Count == 1 && slots[0].UpToX)
+        {
+            if (targets.Count > xValue) return $"{cardName} permite hasta {xValue} objetivo(s).";
+            if (targets.Distinct().Count() != targets.Count) return $"{cardName} no puede repetir el mismo objetivo.";
+            foreach (var tid in targets)
+            {
+                var err = ValidateSingleTarget(state, casterId, slots[0].Kind, tid)
+                    ?? slots[0].ExtraCheck?.Invoke(state, casterId, tid);
+                if (err is not null) return err;
+            }
+            return null;
+        }
+
+        if (targets.Count != slots.Count)
+            return $"{cardName} requiere exactamente {slots.Count} objetivos.";
+        if (slots.Count > 1 && slots.All(s => s.Kind == slots[0].Kind) && targets.Distinct().Count() != targets.Count)
+            return $"{cardName} requiere objetivos distintos.";
+        for (var i = 0; i < slots.Count; i++)
+        {
+            var err = ValidateSingleTarget(state, casterId, slots[i].Kind, targets[i])
+                ?? slots[i].ExtraCheck?.Invoke(state, casterId, targets[i]);
+            if (err is not null) return err;
+        }
+        return null;
+    }
+
     public static bool IsTargetStillLegal(GameState state, int casterPlayerId, TargetKind kind, int targetId) =>
         ValidateSingleTarget(state, casterPlayerId, kind, targetId) is null;
-
-    /// <summary>
-    /// Cuenta cuántos objetivos legales existen actualmente para el tipo indicado (consulta pura CQS).
-    /// Útil para acotar valores de {X} en hechizos con "X target ..." sin bloquear al jugador.
-    /// </summary>
-    public static int CountLegalTargets(GameState state, int casterPlayerId, TargetKind kind)
-    {
-        if (kind == TargetKind.None) return 0;
-        if (kind == TargetKind.SpellOnStack) return state.Stack.Count;
-        if (kind == TargetKind.Player) return state.Players.Count(p => !p.HasLost);
-
-        var count = kind == TargetKind.CreatureOrPlayer ? state.Players.Count(p => !p.HasLost) : 0;
-        var candidates = kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard
-            ? state.Players.SelectMany(p => p.Graveyard)
-            : state.Battlefield;
-        return count + candidates.Count(id => ValidateSingleTarget(state, casterPlayerId, kind, id) is null);
-    }
 
     private static string? ValidateSingleTarget(GameState state, int casterPlayerId, TargetKind kind, int targetId)
     {
@@ -125,9 +161,10 @@ public static class SpellTargetValidator
     private static string? ValidatePlayerTarget(GameState state, int targetId)
     {
         var player = state.Players.FirstOrDefault(p => p.PlayerId == targetId);
-        return player is not null && !player.HasLost
-            ? null
-            : "El jugador objetivo no es válido.";
+        if (player is null || player.HasLost) return "El jugador objetivo no es válido.";
+        return player.HasProtectionFromEverythingUntilNextTurn
+            ? "El jugador objetivo tiene protección contra todo hasta su próximo turno."
+            : null;
     }
 
     private static string? ValidateCreatureOrPlayerTarget(GameState state, int casterPlayerId, int targetId)
@@ -137,7 +174,7 @@ public static class SpellTargetValidator
             return null;
         }
 
-        return ValidateBattlefieldTarget(state, casterPlayerId, TargetKind.Creature, targetId);
+        return ValidateBattlefieldTarget(state, casterPlayerId, TargetKind.CreatureOrPlaneswalker, targetId);
     }
 
     private static string? ValidateBattlefieldTarget(
@@ -167,22 +204,33 @@ public static class SpellTargetValidator
             return $"Debes controlar a {activeName} en el campo de batalla.";
         }
 
-        return MatchesPermanentKind(state, card, kind)
+        return MatchesPermanentKind(state, card, kind, casterPlayerId)
             ? null
             : $"El objetivo {activeName} no coincide con el tipo requerido ({kind}).";
     }
 
-    private static bool MatchesPermanentKind(GameState state, CardInstance card, TargetKind kind) => kind switch
+    private static bool MatchesPermanentKind(GameState state, CardInstance card, TargetKind kind, int casterPlayerId) => kind switch
     {
         TargetKind.Creature or TargetKind.ControlledCreature => CardCharacteristicEvaluator.IsCreature(state, card),
         TargetKind.Permanent => true,
         TargetKind.NonlandPermanent => !CardFaceHelper.IsLand(card),
-        TargetKind.Artifact => CardFaceHelper.HasType(card, "Artifact"),
-        TargetKind.ArtifactOrEnchantment => CardFaceHelper.HasType(card, "Artifact") || CardFaceHelper.HasType(card, "Enchantment"),
-        TargetKind.CreatureOrEnchantment => CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.HasType(card, "Enchantment"),
+        TargetKind.Artifact => HasEffectiveType(state, card, "Artifact"),
+        TargetKind.ArtifactOrEnchantment => HasEffectiveType(state, card, "Artifact") || HasEffectiveType(state, card, "Enchantment"),
+        TargetKind.NoncreatureArtifactOrEnchantment => !CardCharacteristicEvaluator.IsCreature(state, card)
+            && (HasEffectiveType(state, card, "Artifact") || HasEffectiveType(state, card, "Enchantment")),
+        TargetKind.ControlledToken => card.IsToken && card.ControllerId == casterPlayerId,
+        TargetKind.CreatureOrEnchantment => CardCharacteristicEvaluator.IsCreature(state, card) || HasEffectiveType(state, card, "Enchantment"),
+        TargetKind.Planeswalker => CardFaceHelper.IsPlaneswalker(card),
+        TargetKind.CreatureOrPlaneswalker => CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.IsPlaneswalker(card),
         TargetKind.Land or TargetKind.ControlledLand => CardFaceHelper.IsLand(card),
         TargetKind.NonbasicLand => CardFaceHelper.IsLand(card)
             && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
+        TargetKind.OpponentNonbasicLand => card.ControllerId != casterPlayerId
+            && CardFaceHelper.IsLand(card)
+            && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
         _ => false
     };
+
+    private static bool HasEffectiveType(GameState state, CardInstance card, string type) =>
+        LayerEvaluator.Evaluate(state, card).Types.Any(cardType => cardType.Equals(type, StringComparison.OrdinalIgnoreCase));
 }

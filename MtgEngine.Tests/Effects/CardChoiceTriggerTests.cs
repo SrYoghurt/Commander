@@ -137,7 +137,7 @@ public sealed class CardChoiceTriggerTests
         ResolveWindgracePlusTwo(state);
 
         Assert.Empty(state.PendingCardChoices);
-        Assert.Equal(1, state.Players[0].Hand.Count);
+        Assert.Single(state.Players[0].Hand);
         Assert.Equal(libraryBefore - 1, state.Players[0].Library.Count);
     }
 

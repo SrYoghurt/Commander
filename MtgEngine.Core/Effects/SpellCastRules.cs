@@ -14,7 +14,7 @@ public static class SpellCastRules
             : $"Debes controlar al menos {count} tierra(s) para sacrificar como coste adicional.";
 
     public static string? RequireControlledCreature(GameState state, int casterId) =>
-        state.Battlefield.Any(id => state.GetCard(id).ControllerId == casterId && CardFaceHelper.IsCreature(state.GetCard(id)))
+        state.Battlefield.Any(id => state.GetCard(id).ControllerId == casterId && CardCharacteristicEvaluator.IsCreature(state, state.GetCard(id)))
             ? null
             : "Debes controlar una criatura para sacrificar como coste adicional.";
 
@@ -41,11 +41,11 @@ public static class SpellCastRules
             SpellAdditionalCostKind.DiscardCard => IsHandDiscardCandidate(costCard, casterId, spellInstanceId)
                 ? null : "Debes elegir otra carta de tu mano para descartar.",
             SpellAdditionalCostKind.SacrificeArtifactOrDiscardCard => IsHandDiscardCandidate(costCard, casterId, spellInstanceId)
-                || IsControlledPermanentType(costCard, casterId, "Artifact")
+                || IsControlledPermanentType(state, costCard, casterId, "Artifact")
                 ? null : "Debes elegir otra carta de tu mano para descartar o un artefacto que controles para sacrificar.",
-            SpellAdditionalCostKind.SacrificeLand => IsControlledPermanentType(costCard, casterId, "Land")
+            SpellAdditionalCostKind.SacrificeLand => IsControlledPermanentType(state, costCard, casterId, "Land")
                 ? null : "Debes elegir una tierra que controles para sacrificar.",
-            SpellAdditionalCostKind.SacrificeCreature => IsControlledPermanentType(costCard, casterId, "Creature")
+            SpellAdditionalCostKind.SacrificeCreature => IsControlledPermanentType(state, costCard, casterId, "Creature")
                 ? null : "Debes elegir una criatura que controles para sacrificar.",
             _ => null
         };
@@ -54,9 +54,11 @@ public static class SpellCastRules
     private static bool IsHandDiscardCandidate(CardInstance costCard, int casterId, int spellInstanceId) =>
         costCard.OwnerId == casterId && costCard.CurrentZone == Zone.Hand && costCard.InstanceId != spellInstanceId;
 
-    private static bool IsControlledPermanentType(CardInstance costCard, int casterId, string typeName) =>
+    private static bool IsControlledPermanentType(GameState state, CardInstance costCard, int casterId, string typeName) =>
         costCard.ControllerId == casterId && costCard.CurrentZone == Zone.Battlefield
-        && CardFaceHelper.HasType(costCard, typeName);
+        && (typeName.Equals("Creature", StringComparison.OrdinalIgnoreCase)
+            ? CardCharacteristicEvaluator.IsCreature(state, costCard)
+            : CardFaceHelper.HasType(costCard, typeName));
 
     public static string? RequireMaxManaValue(GameState state, int targetId, decimal maxMv) =>
         state.GetCard(targetId).Definition.ManaValue <= maxMv
@@ -67,6 +69,16 @@ public static class SpellCastRules
         state.GetCard(targetId).ControllerId != casterId
             ? null
             : "El objetivo debe estar bajo el control de un oponente.";
+
+    public static string? RequireArtifactCreatureOrPlaneswalker(GameState state, int targetId)
+    {
+        var card = state.GetCard(targetId);
+        return CardFaceHelper.HasType(card, "Artifact")
+            || CardCharacteristicEvaluator.IsCreature(state, card)
+            || CardFaceHelper.HasType(card, "Planeswalker")
+            ? null
+            : "El objetivo debe ser un artefacto, criatura o planeswalker.";
+    }
 
     public static string? RequireNoncreatureSpellOnStack(GameState state, int targetStackId)
     {
@@ -97,8 +109,12 @@ public static class SpellCastRules
     {
         if (spellDef?.Modes is not { Count: > 0 } modes)
             return selectedModes is { Count: > 0 } ? $"{cardName} no es un hechizo modal." : null;
-        if (selectedModes is null || selectedModes.Count != 1 || selectedModes[0] < 0 || selectedModes[0] >= modes.Count)
-            return $"{cardName} requiere elegir un modo válido.";
+        if (selectedModes is null || selectedModes.Count == 0)
+            return $"{cardName} requiere elegir al menos un modo válido.";
+        if (!spellDef.AllowMultipleModes && selectedModes.Count != 1)
+            return $"{cardName} requiere elegir exactamente 1 modo.";
+        if (selectedModes.Distinct().Count() != selectedModes.Count || selectedModes.Any(m => m < 0 || m >= modes.Count))
+            return $"{cardName} tiene modos duplicados o fuera de rango.";
         return null;
     }
 

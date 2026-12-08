@@ -170,7 +170,12 @@ public sealed class DoubleFacedAndTokenTests
             state.Players[0].ManaPool.Add(ManaColor.Blue, 1);
             Assert.True(engine.ExecuteAction(new CastSpellAction(0, optId)).IsSuccess);
             PassRound(engine); // trigger Charge
-            PassRound(engine); // Opt
+            PassRound(engine); // Opt -> Scry 1
+            if (state.PendingCardChoices.Count > 0)
+            {
+                var scry = state.PendingCardChoices[0];
+                Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(scry.PlayerId, scry.ChoiceId, [])).IsSuccess);
+            }
         }
 
         var amuletCard = state.GetCard(amuletId);

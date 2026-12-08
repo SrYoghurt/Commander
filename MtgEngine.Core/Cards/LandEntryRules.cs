@@ -31,11 +31,9 @@ public static class LandEntryRules
         foreach (var permId in state.Battlefield)
         {
             var perm = state.GetCard(permId);
-            if (perm.ControllerId == player.PlayerId
-                && ExtraLandDropBonuses.TryGetValue(perm.Definition.Name, out var bonus))
-            {
-                extra += bonus;
-            }
+            if (perm.ControllerId != player.PlayerId) continue;
+            if (ExtraLandDropBonuses.TryGetValue(perm.Definition.Name, out var bonus)) extra += bonus;
+            extra += Effects.StationRules.GetExtraLandDropBonus(perm);
         }
 
         return player.MaxLandsPerTurn + player.BonusLandsThisTurn + extra;

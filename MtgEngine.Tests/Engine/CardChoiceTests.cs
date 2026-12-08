@@ -123,6 +123,21 @@ public sealed class CardChoiceTests
         Assert.Equal(Zone.Graveyard, engine.State.GetCard(chosen).CurrentZone);
     }
 
+    [Fact]
+    public void Concede_ShouldClearPendingCardChoicesForTheConcedingPlayer()
+    {
+        var (engine, state) = CreateMatch();
+        AddCard(state, "Forest", "Land", 0, Zone.Graveyard);
+        AddCard(state, "Swamp", "Land", 0, Zone.Graveyard);
+        QueueLoam(state);
+        Assert.Single(state.PendingCardChoices);
+
+        var result = engine.ExecuteAction(new ConcedeAction(0));
+
+        Assert.True(result.IsSuccess, result.ErrorReason);
+        Assert.Empty(state.PendingCardChoices);
+    }
+
     private static void QueueLoam(GameState state) =>
         CardChoiceManager.Queue(
             state, 0, "Life from the Loam", "Elige hasta 3 tierras", Zone.Graveyard,

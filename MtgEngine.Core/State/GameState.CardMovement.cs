@@ -1,0 +1,117 @@
+using MtgEngine.Core.Cards;
+
+namespace MtgEngine.Core.State;
+
+public sealed partial class GameState
+{
+    public void MoveCardZone(int instanceId, Zone destination)
+    {
+        var card = GetCard(instanceId);
+        var previousZone = card.CurrentZone;
+        if (previousZone == destination) return;
+        RemoveFromZoneCollection(card);
+        if (previousZone == Zone.Exile) { card.ExilePlayPermission = null; card.AttachedToId = null; }
+        if (previousZone == Zone.Exile)
+            foreach (var brewmaster in _cards.Values)
+                brewmaster.HazelBrewmasterExiledCreatureIds.Remove(instanceId);
+        if (previousZone == Zone.Battlefield)
+        {
+            card.LastBattlefieldAttachmentIds.Clear();
+            card.LastBattlefieldAttachmentIds.AddRange(card.Attachments);
+            if (destination == Zone.Graveyard && CardFaceHelper.IsCreature(card))
+            {
+                CreaturesDiedThisTurnCount++;
+                if (card.ReturnToBattlefieldTappedOnDie && !card.IsToken && !PendingDieReturnIds.Contains(card.InstanceId))
+                    PendingDieReturnIds.Add(card.InstanceId);
+            }
+            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
+                PendingForcedSacrificeIds.Add(animateHostId);
+            GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
+            ResetOnLeavingBattlefield(card);
+        }
+        else if (destination == Zone.Battlefield)
+        {
+            card.LastBattlefieldAttachmentIds.Clear();
+        }
+
+        card.CurrentZone = destination;
+        card.CommanderReplacementResolvedInCurrentZone = false;
+        AddToZoneCollection(card, destination);
+    }
+
+    public void MoveCardToBottomOfLibrary(int instanceId)
+    {
+        var card = GetCard(instanceId);
+        var previousZone = card.CurrentZone;
+        if (previousZone == Zone.Battlefield)
+        {
+            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
+                PendingForcedSacrificeIds.Add(animateHostId);
+            GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
+            ResetOnLeavingBattlefield(card);
+        }
+
+        RemoveFromZoneCollection(card);
+        card.CurrentZone = Zone.Library;
+        card.CommanderReplacementResolvedInCurrentZone = false;
+        GetPlayer(card.OwnerId).Library.Insert(0, card.InstanceId);
+    }
+
+    private void ResetOnLeavingBattlefield(CardInstance card)
+    {
+        card.IsTapped = false;
+        card.DamageMarked = 0;
+        card.HasDeathtouchDamage = false;
+        card.HasSummoningSickness = false;
+        card.HasActivatedLoyaltyAbilityThisTurn = false;
+        card.HasActivatedOncePerTurnAbility = false;
+        card.IsTransformed = false;
+        card.ExileIfDiesThisTurn = false;
+        card.ReturnToBattlefieldTappedOnDie = false;
+        card.ReturnControlAtEndOfTurnToPlayerId = null;
+        card.UntilEndOfTurnPowerBonus = 0;
+        card.UntilEndOfTurnToughnessBonus = 0;
+        card.UntilEndOfTurnKeywords.Clear();
+        card.AnimationEffect = null;
+        card.KickedTimes = 0;
+        card.PromisedGiftRecipientPlayerId = null;
+        card.CantBlockThisTurn = false;
+        card.IsPrepared = false;
+        card.HazelBrewmasterExiledCreatureIds.Clear();
+        card.LeftDoorUnlocked = false;
+        card.RightDoorUnlocked = false;
+        card.ControllerId = card.OwnerId;
+        card.Counters.Clear();
+        DetachCardRelations(card);
+    }
+
+    private void DetachCardRelations(CardInstance card)
+    {
+        if (card.AttachedToId is int hostId && _cards.TryGetValue(hostId, out var host))
+            host.Attachments.Remove(card.InstanceId);
+
+        card.AttachedToId = null;
+        card.CopiedDefinition = null;
+        card.ChosenCreatureType = null;
+        foreach (var childId in card.Attachments)
+        {
+            if (_cards.TryGetValue(childId, out var child)) child.AttachedToId = null;
+        }
+
+        card.Attachments.Clear();
+    }
+
+    private void RemoveFromZoneCollection(CardInstance card)
+    {
+        if (card.CurrentZone == Zone.Battlefield) { _battlefield.Remove(card.InstanceId); return; }
+        if (card.CurrentZone == Zone.Stack) return;
+        GetPlayer(card.OwnerId).GetOwnedZoneList(card.CurrentZone)?.Remove(card.InstanceId);
+    }
+
+    private void AddToZoneCollection(CardInstance card, Zone destination)
+    {
+        if (destination == Zone.Battlefield) { _battlefield.Add(card.InstanceId); return; }
+        if (destination == Zone.Stack) return;
+        GetPlayer(card.OwnerId).GetOwnedZoneList(destination)?.Add(card.InstanceId);
+    }
+}

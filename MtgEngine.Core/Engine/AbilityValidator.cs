@@ -20,27 +20,41 @@ public static class AbilityValidator
             return "Debes controlar el permanente en el campo de batalla.";
         }
 
-        var ability = ActivatedAbilityRegistry.GetAbility(card, action.AbilityIndex);
+        var ability = ActivatedAbilityRegistry.GetAbility(state, card, action.AbilityIndex);
         if (ability is null)
         {
             return "El permanente no posee esa habilidad activada.";
         }
 
-        var costError = ValidateCosts(state, player, card, ability);
+        if (ability.ResolveManaChoices is not null)
+        {
+            var requiredChoices = Math.Max(0, ability.ManaChoiceCount?.Invoke(state, card) ?? 0);
+            if (action.ManaChoices is null || action.ManaChoices.Count != requiredChoices)
+                return $"Debes elegir exactamente {requiredChoices} colores de maná.";
+            if (action.ManaChoices.Any(color => !Enum.IsDefined(color) || color == ManaColor.Colorless))
+                return "El maná de esta habilidad debe ser de uno de los cinco colores.";
+        }
+
+        var costError = ValidateCosts(state, player, card, ability, action.XValue);
         if (costError is not null)
         {
             return costError;
         }
 
-        if (ability.DiscardFromHandCount > 0)
+        if (ability.ForageCost)
         {
-            var discardError = ValidateDiscardCostCards(state, player, ability, action.CostCardIds);
+            var forageError = AbilityCostCardValidator.ValidateForageCostCards(state, player, action.CostCardIds);
+            if (forageError is not null) return forageError;
+        }
+        else if (ability.DiscardFromHandCount > 0)
+        {
+            var discardError = AbilityCostCardValidator.ValidateDiscardCostCards(state, player, ability, action.CostCardIds);
             if (discardError is not null) return discardError;
         }
 
-        if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType))
+        if (!ability.ForageCost && !string.IsNullOrWhiteSpace(ability.SacrificeControlledType))
         {
-            var sacError = ValidateSacrificeCostCard(state, player, card, ability, action.CostCardIds);
+            var sacError = AbilityCostCardValidator.ValidateSacrificeCostCards(state, player, card, ability, action.CostCardIds);
             if (sacError is not null) return sacError;
         }
 
@@ -93,7 +107,8 @@ public static class AbilityValidator
         GameState state,
         PlayerState player,
         CardInstance card,
-        ActivatedAbilityDefinition ability)
+        ActivatedAbilityDefinition ability,
+        int xValue = 0)
     {
         if (ability.SorcerySpeedOnly && !ActionValidator.IsSorceryWindow(state, player.PlayerId))
         {
@@ -123,9 +138,12 @@ public static class AbilityValidator
             return "Esta habilidad solo puede activarse una vez por turno.";
         }
 
-        if (ability.LoyaltyDelta != 0 || CardFaceHelper.IsPlaneswalker(card))
+        if (ability.LoyaltyDelta != 0 || ability.IsVariableLoyaltyX || CardFaceHelper.IsPlaneswalker(card))
         {
-            var loyaltyError = ValidateLoyalty(card, ability.LoyaltyDelta);
+            var effectiveDelta = ability.IsVariableLoyaltyX ? -xValue : ability.LoyaltyDelta;
+            var loyaltyError = xValue < 0
+                ? "Valor de X inválido para esta habilidad."
+                : AbilityCostCardValidator.ValidateLoyalty(card, effectiveDelta);
             if (loyaltyError is not null)
             {
                 return loyaltyError;
@@ -149,60 +167,16 @@ public static class AbilityValidator
         }
 
         if (!string.IsNullOrWhiteSpace(ability.SacrificeControlledType)
-            && !state.Battlefield.Any(id => IsSacrificeCandidate(state.GetCard(id), player.PlayerId, card.InstanceId, ability)))
+            && state.Battlefield.Count(id => AbilityCostCardValidator.IsSacrificeCandidate(
+                state, state.GetCard(id), player.PlayerId, card.InstanceId, ability)) < ability.SacrificeControlledCount)
         {
-            return $"Debes controlar un permanente ({ability.SacrificeControlledType}) para sacrificar.";
+            return $"Debes controlar {ability.SacrificeControlledCount} permanente(s) ({ability.SacrificeControlledType}) para sacrificar.";
         }
+
+        if (ability.ForageCost && !AbilityCostCardValidator.HasForageCostAvailable(state, player))
+            return "Para forrajear necesitas un Food que controles o al menos tres cartas en tu cementerio.";
 
         return ability.ExtraValidator?.Invoke(state, card);
     }
 
-    private static string? ValidateSacrificeCostCard(
-        GameState state, PlayerState player, CardInstance sourceCard, ActivatedAbilityDefinition ability, IReadOnlyList<int>? costCardIds)
-    {
-        if (costCardIds is null || costCardIds.Count != 1)
-            return $"Debes elegir un permanente ({ability.SacrificeControlledType}) para sacrificar.";
-
-        return state.Cards.TryGetValue(costCardIds[0], out var target)
-            && IsSacrificeCandidate(target, player.PlayerId, sourceCard.InstanceId, ability)
-            ? null
-            : $"El permanente elegido no es un coste válido de sacrificio ({ability.SacrificeControlledType}).";
-    }
-
-    private static bool IsSacrificeCandidate(CardInstance candidate, int controllerId, int sourceId, ActivatedAbilityDefinition ability) =>
-        candidate.CurrentZone == Zone.Battlefield
-        && candidate.ControllerId == controllerId
-        && (!ability.SacrificeCannotBeSelf || candidate.InstanceId != sourceId)
-        && (CardTypeHelper.HasType(candidate.Definition, ability.SacrificeControlledType!)
-            || candidate.Definition.Subtypes.Any(st => st.Equals(ability.SacrificeControlledType, StringComparison.OrdinalIgnoreCase)));
-
-    private static string? ValidateDiscardCostCards(
-        GameState state, PlayerState player, ActivatedAbilityDefinition ability, IReadOnlyList<int>? costCardIds)
-    {
-        if (costCardIds is null || costCardIds.Count != ability.DiscardFromHandCount || costCardIds.Distinct().Count() != costCardIds.Count)
-            return $"Debes elegir exactamente {ability.DiscardFromHandCount} carta(s) de tu mano para descartar.";
-
-        foreach (var id in costCardIds)
-        {
-            if (!state.Cards.TryGetValue(id, out var c) || c.CurrentZone != Zone.Hand || c.OwnerId != player.PlayerId)
-                return "Las cartas descartadas deben pertenecer a tu mano.";
-            if (ability.DiscardLandOnly && !CardTypeHelper.IsLand(c.Definition))
-                return "Debes descartar una carta de tierra.";
-        }
-
-        return null;
-    }
-
-    private static string? ValidateLoyalty(CardInstance card, int loyaltyDelta)
-    {
-        if (card.HasActivatedLoyaltyAbilityThisTurn)
-        {
-            return "Ya activaste una habilidad de lealtad de este planeswalker este turno.";
-        }
-
-        var currentLoyalty = card.Counters.GetValueOrDefault(CounterType.Loyalty, 0);
-        return loyaltyDelta < 0 && currentLoyalty < -loyaltyDelta
-            ? "Lealtad insuficiente para activar esta habilidad."
-            : null;
-    }
 }

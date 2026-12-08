@@ -21,20 +21,20 @@ public static class InteractionEffectHandlers
         var player = state.Players.FirstOrDefault(p => p.PlayerId == targetId && !p.HasLost);
         if (player is not null)
         {
-            var finalPlayerDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, targetId, amount, isCombatDamage: false);
+            var finalPlayerDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, targetId, amount, isCombatDamage: false, targetIsPlayer: true);
             ResourceEffectHandlers.AdjustLife(player, -finalPlayerDmg, events);
             events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalPlayerDmg, IsCombatDamage: false, IsCommanderDamage: false));
             return;
         }
 
-        if (!state.Cards.TryGetValue(targetId, out var creature) || creature.CurrentZone != Zone.Battlefield)
-        {
-            return;
-        }
-
-        var finalCreatureDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, creature.ControllerId, amount, isCombatDamage: false);
-        creature.DamageMarked += finalCreatureDmg;
-        events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalCreatureDmg, IsCombatDamage: false, IsCommanderDamage: false));
+        if (!state.Cards.TryGetValue(targetId, out var target) || target.CurrentZone != Zone.Battlefield) return;
+        var finalTargetDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, target.ControllerId, amount, isCombatDamage: false);
+        if (finalTargetDmg <= 0) return;
+        if (CardFaceHelper.IsPlaneswalker(target))
+            target.Counters[CounterType.Loyalty] = Math.Max(0, target.Counters.GetValueOrDefault(CounterType.Loyalty, 0) - finalTargetDmg);
+        if (CardCharacteristicEvaluator.IsCreature(state, target))
+            target.DamageMarked += finalTargetDmg;
+        events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalTargetDmg, IsCombatDamage: false, IsCommanderDamage: false));
     }
 
     public static void DamageAllCreatures(
@@ -100,7 +100,7 @@ public static class InteractionEffectHandlers
 
         if (targetControllerLifeGain > 0)
         {
-            ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetController), targetControllerLifeGain, events);
+            ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(targetController), targetControllerLifeGain, events);
         }
 
         if (createBeastToken)
@@ -135,7 +135,7 @@ public static class InteractionEffectHandlers
 
         if (gainLifeEqualToPower && power > 0)
         {
-            ResourceEffectHandlers.AdjustLife(state.GetPlayer(targetController), power, events);
+            ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(targetController), power, events);
         }
 
         if (controllerSearchesBasicLand)
@@ -180,16 +180,9 @@ public static class InteractionEffectHandlers
         List<GameEvent> events,
         bool onlyIfBlue = false)
     {
-        if (item.TargetIds.Count == 0)
-        {
-            return;
-        }
-
+        if (item.TargetIds.Count == 0) return;
         var targetStackItem = state.Stack.FirstOrDefault(s => s.StackItemId == item.TargetIds[0]);
-        if (targetStackItem is null)
-        {
-            return;
-        }
+        if (targetStackItem is null) return;
 
         var targetCard = state.GetCard(targetStackItem.SourceInstanceId);
         if (onlyIfBlue && !IsBlueCard(targetCard.Definition))
@@ -197,16 +190,19 @@ public static class InteractionEffectHandlers
             return;
         }
 
-        if (targetCard.Definition.OracleText.Contains("can't be countered", StringComparison.OrdinalIgnoreCase))
+        if (targetCard.Definition.OracleText.Contains("can't be countered", StringComparison.OrdinalIgnoreCase)
+            || state.GetPlayer(targetStackItem.ControllerId).SpellsCannotBeCounteredThisTurn)
         {
             return;
         }
 
         state.Stack.Remove(targetStackItem);
-        if (targetStackItem.IsSpell)
+        events.Add(new SpellCounteredEvent(targetStackItem.StackItemId, item.ControllerId));
+        if (targetStackItem.IsSpell && !targetStackItem.IsCopy)
         {
-            state.MoveCardZone(targetStackItem.SourceInstanceId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(targetStackItem.SourceInstanceId, Zone.Stack, Zone.Graveyard));
+            var destination = targetStackItem.GetZoneWhenLeavingStack(Zone.Graveyard);
+            state.MoveCardZone(targetStackItem.SourceInstanceId, destination);
+            events.Add(new ZoneChangedEvent(targetStackItem.SourceInstanceId, Zone.Stack, destination));
         }
 
         for (var i = 0; i < treasureTokensForTargetController; i++)

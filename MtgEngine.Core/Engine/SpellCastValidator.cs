@@ -14,9 +14,9 @@ internal static class SpellCastValidator
 {
     public static ActionValidationError? Validate(GameState state, PlayerState player, CastSpellAction action)
     {
-        if (!state.Cards.TryGetValue(action.CardInstanceId, out var card) || card.OwnerId != player.PlayerId)
+        if (!state.Cards.TryGetValue(action.CardInstanceId, out var card))
         {
-            return new(ActionErrorCode.CardNotAvailable, "La carta no pertenece al jugador.");
+            return new(ActionErrorCode.CardNotAvailable, "La carta no existe en la partida.");
         }
 
         if (CardTypeHelper.IsLand(card.Definition))
@@ -29,6 +29,11 @@ internal static class SpellCastValidator
             return new(ActionErrorCode.CardNotAvailable, "La carta no está en una zona válida para lanzarla.");
         }
 
+        if (state.SpellsCantBeCastThisTurn)
+        {
+            return new(ActionErrorCode.CastRestrictionNotMet, "Los jugadores no pueden lanzar hechizos este turno.");
+        }
+
         if (StaticPermissionRules.IsRestrictedToOwnTurnCasting(state, player.PlayerId))
         {
             return new(ActionErrorCode.CastRestrictionNotMet, "Solo puedes lanzar hechizos durante tu propio turno.");
@@ -39,36 +44,59 @@ internal static class SpellCastValidator
             return new(ActionErrorCode.NotSorceryTiming, "Este hechizo solo puede lanzarse a velocidad de conjuro.");
         }
 
+        var optionError = From(ActionErrorCode.CastRestrictionNotMet,
+            SpellCastOptionResolver.ValidateCastOption(state, player, card, action));
+        var convokeError = From(ActionErrorCode.InvalidAdditionalCost,
+            ConvokeRules.ValidateSelection(state, player.PlayerId, card.Definition, action.ConvokeCreatureIds));
         var staticRestriction = From(ActionErrorCode.CastRestrictionNotMet,
             StaticPermissionRules.ValidateStaticCastRestriction(state, player.PlayerId, card.Definition));
-        return staticRestriction ?? ValidateSpellMana(state, player, card, action.XValue) ?? ValidateSpellRules(state, player, card, action);
+        return optionError ?? convokeError ?? staticRestriction ?? ValidateSpellMana(state, player, card, action) ?? ValidateSpellRules(state, player, card, action);
     }
 
-    private static ActionValidationError? ValidateSpellMana(GameState state, PlayerState player, CardInstance card, int xValue)
+    private static ActionValidationError? ValidateSpellMana(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
-        var cost = ManaCostParser.Parse(card.Definition.ManaCost);
-        if (xValue < 0 || (cost.XCount == 0 && xValue > 0))
-        {
+        var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
+        var cost = SpellCastOptionResolver.ResolveEffectiveCost(card, spellDef, action.CastOption, action.KickerCount, action.SelectedModes);
+        if (action.XValue < 0 || (cost.XCount == 0 && action.XValue > 0))
             return new(ActionErrorCode.InvalidXValue, "Valor de {X} inválido para este hechizo.");
+
+        if (card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { } ep)
+        {
+            if (ep.FreeCast) return null;
+            if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
         }
 
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
-        return ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, xValue, genericReduction, player.Life)
+        (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
+        var canPay = CanUseCreatureOnlyMana(card, action.CastOption)
+            ? ManaPaymentSolver.CanPay(player.ManaPool, player.CreatureSpellManaPool, cost,
+                additionalTax, action.XValue, genericReduction, player.Life)
+            : ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life);
+        return canPay
             ? null
             : new(ActionErrorCode.InsufficientMana, "Maná insuficiente para lanzar el hechizo.");
     }
+
+    private static bool CanUseCreatureOnlyMana(CardInstance card, CastOptionKind castOption) =>
+        castOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf)
+        && CardTypeHelper.IsCreature(card.Definition);
 
     private static ActionValidationError? ValidateSpellRules(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
         var name = card.Definition.Name;
         var spellDef = SpellEffectRegistry.GetDefinition(name);
-        var costKind = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None;
+        var costKind = action.CastOption == CastOptionKind.ExplorationBroodship
+            ? SpellAdditionalCostKind.SacrificeLand
+            : spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None;
+        var additionalCostError = action.CastOption == CastOptionKind.Retrace
+            ? null
+            : SpellCastRules.ValidateAdditionalCostCard(state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardId);
 
         return From(ActionErrorCode.InvalidModes, SpellCastRules.ValidateSelectedModes(spellDef, name, action.SelectedModes))
             ?? From(ActionErrorCode.CastRestrictionNotMet, spellDef?.ExtraCastCheck?.Invoke(state, player.PlayerId, card.InstanceId))
-            ?? From(ActionErrorCode.InvalidAdditionalCost, SpellCastRules.ValidateAdditionalCostCard(
-                state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardId))
-            ?? From(ActionErrorCode.InvalidTarget, SpellTargetValidator.Validate(
-                state, player.PlayerId, name, action.TargetIds, action.SelectedModes));
+            ?? From(ActionErrorCode.InvalidAdditionalCost, additionalCostError)
+            ?? From(ActionErrorCode.InvalidTarget, AuraRules.IsAura(card.Definition)
+                ? AuraRules.ValidateAuraCastTarget(state, player.PlayerId, card.Definition, action.TargetIds)
+                : SpellTargetValidator.Validate(state, player.PlayerId, name, action.TargetIds, action.SelectedModes, action.XValue, action.CastOption));
     }
 }

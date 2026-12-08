@@ -163,10 +163,16 @@ public sealed class CombatAndSbaTests
         var dupId = match.AddCreature(duplicateLegend, 0);
         var bigId = match.AddCreature(TestCards.Creature("big", "Colossal Dreadmaw", "5", "5"), 1);
 
-        match.DeclareAttackAndOpenBlocks(new Dictionary<int, int> { [match.CommanderId] = 1 });
-
-        // Regla de Leyenda ya mandó la copia duplicada al cementerio en la primera SBA
+        // Al iniciar el partido, SBA detecta duplicados legendarios y pide elegir cuál conservar
+        match.Engine.StartMatch();
+        var legendChoice = Assert.Single(match.State.PendingCardChoices);
+        Run(match.Engine, new ResolveCardChoiceAction(0, legendChoice.ChoiceId, [match.CommanderId]));
         Assert.Equal(Zone.Graveyard, match.State.GetCard(dupId).CurrentZone);
+
+        AdvanceToStep(match.Engine, TurnStep.DeclareAttackers);
+        Run(match.Engine, new DeclareAttackersAction(0, new Dictionary<int, int> { [match.CommanderId] = 1 }));
+        AdvanceToStep(match.Engine, TurnStep.DeclareBlockers);
+        Run(match.Engine, new PassPriorityAction(0));
 
         Run(match.Engine, new DeclareBlockersAction(1, new Dictionary<int, int> { [bigId] = match.CommanderId }));
         AdvanceToStep(match.Engine, TurnStep.CombatDamage);

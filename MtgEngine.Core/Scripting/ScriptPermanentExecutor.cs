@@ -56,15 +56,16 @@ internal static class ScriptPermanentExecutor
         var target = ResolveBattlefieldTarget(state, item, step);
         if (target is null) return;
 
-        var dyn = step.DynamicAmount == ScriptDynamicAmount.Fixed ? 0 : ResolveAmount(state, item, step);
-        target.UntilEndOfTurnPowerBonus += step.DynamicAmount == ScriptDynamicAmount.Fixed ? step.PowerDelta : dyn;
-        target.UntilEndOfTurnToughnessBonus += step.DynamicAmount == ScriptDynamicAmount.Fixed ? step.ToughnessDelta : dyn;
+        var dyn = step.DynamicAmount is ScriptDynamicAmount.Fixed or ScriptDynamicAmount.DoubleCurrentStats or ScriptDynamicAmount.DoubleCurrentPower
+            ? 0
+            : ResolveAmount(state, item, step);
+        ApplyPumpStats(state, target, step, dyn);
         foreach (var kw in step.Keywords) target.UntilEndOfTurnKeywords.Add(kw);
     }
 
     public static void ExecutePumpAll(GameState state, StackItem item, ScriptStep step)
     {
-        var dyn = step.DynamicAmount is ScriptDynamicAmount.Fixed or ScriptDynamicAmount.DoubleCurrentStats
+        var dyn = step.DynamicAmount is ScriptDynamicAmount.Fixed or ScriptDynamicAmount.DoubleCurrentStats or ScriptDynamicAmount.DoubleCurrentPower
             ? 0
             : ResolveAmount(state, item, step);
         foreach (var id in state.Battlefield)
@@ -73,19 +74,19 @@ internal static class ScriptPermanentExecutor
             if (!MatchesFilter(state, card, item.ControllerId, step.PermanentFilter)) continue;
             if (step.MinToughnessFilter > 0 && CardCharacteristicEvaluator.GetEffectiveToughness(state, card) < step.MinToughnessFilter) continue;
 
-            ApplyPumpAllStats(state, card, step, dyn);
+            ApplyPumpStats(state, card, step, dyn);
             foreach (var kw in step.Keywords) card.UntilEndOfTurnKeywords.Add(kw);
         }
     }
 
-    public static void ExecutePutCounter(GameState state, StackItem item, ScriptStep step)
+    public static void ExecutePutCounter(GameState state, StackItem item, ScriptStep step, List<GameEvent> events)
     {
         var target = ResolveBattlefieldTarget(state, item, step, fallbackSelf: true);
         if (target is null) return;
 
         var amount = Math.Max(0, ResolveAmount(state, item, step));
         if (amount == 0) return;
-        target.Counters[step.CounterType] = target.Counters.GetValueOrDefault(step.CounterType, 0) + amount;
+        PermanentLifecycleHelper.AddCounters(target, item.ControllerId, step.CounterType, amount, events);
     }
 
     public static void ExecuteTapOrUntap(GameState state, StackItem item, ScriptStep step, bool tap, List<GameEvent> events)
@@ -147,36 +148,17 @@ internal static class ScriptPermanentExecutor
         return id > 0 && state.Cards.TryGetValue(id, out var card) && card.CurrentZone == Zone.Battlefield ? card : null;
     }
 
-    public static StackItem ResolveEffectiveTargetItem(GameState state, StackItem item, ScriptStep step)
-    {
-        if (item.TriggerKey is null || step.TargetSelf || step.TargetTriggeredObject || step.TargetTriggeredPlayer || step.TargetKind == TargetKind.None)
-            return item;
-
-        var chosenId = PickDefaultTriggerTarget(state, item.ControllerId, item.SourceInstanceId, step.TargetKind);
-        return chosenId is int id ? item with { TargetIds = [id] } : item with { TargetIds = [] };
-    }
-
-    private static int? PickDefaultTriggerTarget(GameState state, int controllerId, int sourceId, TargetKind kind)
-    {
-        if (kind is TargetKind.CreatureOrPlayer or TargetKind.Player)
-            return state.Players.FirstOrDefault(p => p.PlayerId != controllerId && !p.HasLost)?.PlayerId;
-        if (kind == TargetKind.SpellOnStack)
-            return state.Stack.LastOrDefault(s => s.IsSpell)?.StackItemId;
-        if (kind == TargetKind.ControlledCreature)
-            return state.Battlefield.FirstOrDefault(id => id != sourceId && state.GetCard(id).ControllerId == controllerId && CardCharacteristicEvaluator.IsCreature(state, state.GetCard(id))) is var cid && cid > 0 ? cid : null;
-
-        var oppMatch = state.Battlefield.FirstOrDefault(id =>
-            state.GetCard(id).ControllerId != controllerId
-            && SpellTargetValidator.IsTargetStillLegal(state, controllerId, kind, id));
-        return oppMatch > 0 ? oppMatch : null;
-    }
-
-    private static void ApplyPumpAllStats(GameState state, CardInstance card, ScriptStep step, int dyn)
+    private static void ApplyPumpStats(GameState state, CardInstance card, ScriptStep step, int dyn)
     {
         if (step.DynamicAmount == ScriptDynamicAmount.DoubleCurrentStats)
         {
             card.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, card));
             card.UntilEndOfTurnToughnessBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectiveToughness(state, card));
+            return;
+        }
+        if (step.DynamicAmount == ScriptDynamicAmount.DoubleCurrentPower)
+        {
+            card.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, card));
             return;
         }
         card.UntilEndOfTurnPowerBonus += step.DynamicAmount == ScriptDynamicAmount.Fixed ? step.PowerDelta : dyn;

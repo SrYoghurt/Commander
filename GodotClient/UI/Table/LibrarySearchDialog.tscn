@@ -26,13 +26,15 @@ theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "Buscar en Biblioteca"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="PromptLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
 text = "Selecciona tus cartas."
 
 [node name="FilterEdit" type="LineEdit" parent="Margin/VBox"]
@@ -45,17 +47,18 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="CardsGrid" type="GridContainer" parent="Margin/VBox/CardsScroll"]
+[node name="CardsGrid" type="HFlowContainer" parent="Margin/VBox/CardsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
-columns = 6
 
 [node name="ShocklandCheck" type="CheckBox" parent="Margin/VBox"]
 visible = false
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Pagar 2 vidas por Shockland seleccionada (entra enderezada)"
+autowrap_mode = 3
 
 [node name="ButtonsRow" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
@@ -64,8 +67,10 @@ theme_override_constants/separation = 10
 [node name="SelectionSummaryLabel" type="Label" parent="Margin/VBox/ButtonsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Seleccionadas: 0"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="FailToFindButton" type="Button" parent="Margin/VBox/ButtonsRow"]
 layout_mode = 2

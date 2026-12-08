@@ -16,38 +16,39 @@ corner_radius_bottom_left = 6
 
 [node name="OpponentBoardPanel" type="PanelContainer"]
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 144)
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_opp")
 script = ExtResource("1_opp")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="HeaderRow" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="NameLabel" type="Label" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.92, 0.95, 0.99, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Oponente"
 clip_text = true
+text_overrun_behavior = 3
 
 [node name="LifeLabel" type="Label" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.48, 0.92, 0.62, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "40 HP"
 
 [node name="GraveyardButton" type="Button" parent="Margin/VBox/HeaderRow"]
@@ -63,13 +64,15 @@ text = "Zoom"
 [node name="StatsLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.66, 0.72, 0.82, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "Mano: 7 | Bib: 92 | Cem: 0"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="BoardScroll" type="ScrollContainer" parent="Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-vertical_scroll_mode = 0
+vertical_scroll_mode = 1
 
 [node name="CardsRow" type="HBoxContainer" parent="Margin/VBox/BoardScroll"]
 layout_mode = 2
