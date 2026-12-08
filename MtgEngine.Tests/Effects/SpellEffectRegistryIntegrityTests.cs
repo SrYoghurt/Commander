@@ -24,7 +24,8 @@ public sealed class SpellEffectRegistryIntegrityTests
         ("TutorSpellRegistry", "Register"),
         ("LibrarySearchSpellRegistry", "Register"),
         ("GiftSpellRegistry", "Register"),
-        ("StackManipulationSpellRegistry", "RegisterSpells")
+        ("StackManipulationSpellRegistry", "RegisterSpells"),
+        ("NewDeckSpellRegistry", "Register")
     ];
 
     [Fact]

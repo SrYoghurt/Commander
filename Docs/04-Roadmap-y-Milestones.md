@@ -56,7 +56,7 @@ Hoja de ruta práctica dividida en 5 fases. La meta es tener un **juego usable c
 ## Fase 4: Catálogo Completo del Grupo — 8 a 12 Mazos (Semanas 13–20)
 **Meta:** Que cada amigo pueda elegir cualquiera de sus 2–3 mazos frecuentes.
 
-- [ ] Auditar e incorporar las cartas únicas de los nueve mazos actuales (reutilizando habilidades/efectos ya construidos): la clasificación reproducible ya asigna categoría a los 671 nombres distintos (793 entradas únicas sumadas por lista): 34 efectos específicos probados, 16 soportes genéricos, 330 referencias literales en código sin prueba categorizada y 291 sin soporte identificado. Esto no equivale a cobertura funcional; faltan pruebas de resolución para muchas cartas.
+- [ ] Auditar e incorporar las cartas únicas de los once mazos actuales (reutilizando habilidades/efectos ya construidos): la clasificación reproducible cubre solo la línea base de nueve mazos (671 nombres distintos; 793 entradas únicas sumadas por lista). `Aminatou_control_B3.txt` y `Multiverse_Reforged.txt` ya están inventariados (97 y 100 nombres únicos), pero su auditoría funcional sigue pendiente; los seis efectos P-21 documentados en `Docs/DeckCoverageMatrix.md` son cobertura parcial, no soporte completo de esos mazos.
 - [ ] Agregar soporte para tutores *(completado: `LibrarySearchManager` + `LibrarySearchDialog` con filtro por criterio / mazo completo y rulings de tierras)*, *modal spells* *(1 modo + selector `{X}` completado)* y costes alternativos/adicionales (*Kicker*, *Overload*, *Flashback*, etc. según aparezcan en sus mazos).
 - [ ] Agregar soporte de efectos continuos complejos conforme aparezcan en sus listas.
 - [ ] Guardar mazos favoritos y estadísticas básicas de partidas locales (quién ganó, con qué comandante, duración).

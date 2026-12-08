@@ -46,7 +46,7 @@ public sealed class YgraDeckCoverageMatrixTests
     }
 
     [Fact]
-    public void Matrix_ShouldListAllNineDeckFilesWithoutClaimingUnmeasuredCoverage()
+    public void Matrix_ShouldListAllElevenDeckFilesWithoutClaimingUnmeasuredCoverage()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var decksDirectory = Path.Combine(root, "Data", "decks");
@@ -54,7 +54,7 @@ public sealed class YgraDeckCoverageMatrixTests
         var deckFiles = Directory.GetFiles(decksDirectory, "*.txt");
         var matrix = File.ReadAllText(matrixPath);
 
-        Assert.Equal(9, deckFiles.Length);
+        Assert.Equal(11, deckFiles.Length);
         Assert.All(deckFiles, deckPath =>
         {
             var fileName = Path.GetFileName(deckPath);
@@ -65,7 +65,7 @@ public sealed class YgraDeckCoverageMatrixTests
     }
 
     [Fact]
-    public void DeckCatalog_ShouldParseAndCountUniqueCardsAcrossAllNineFiles()
+    public void DeckCatalog_ShouldParseAndCountUniqueCardsAcrossAllElevenFiles()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var decksDirectory = Path.Combine(root, "Data", "decks");
@@ -81,20 +81,28 @@ public sealed class YgraDeckCoverageMatrixTests
             ["neko waifu.txt"] = 92,
             ["polilla.txt"] = 88,
             ["rootha_casino mage.txt"] = 87,
-            ["ygra_beatdown.txt"] = 86
+            ["ygra_beatdown.txt"] = 86,
+            ["Aminatou_control_B3.txt"] = 97,
+            ["Multiverse_Reforged.txt"] = 100
         };
 
-        Assert.Equal(9, inventories.Length);
+        Assert.Equal(11, inventories.Length);
         Assert.All(inventories, inventory => Assert.NotEmpty(inventory.Cards));
         foreach (var expected in expectedUniqueCounts)
             Assert.Equal(expected.Value, inventories.Single(inventory => inventory.Name.Equals(expected.Key, StringComparison.OrdinalIgnoreCase)).Cards.Count);
-        Assert.Equal(671, inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        var newDeckNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Aminatou_control_B3.txt", "Multiverse_Reforged.txt"
+        };
+        var existingNineDecks = inventories.Where(inventory => !newDeckNames.Contains(inventory.Name)).ToArray();
+        Assert.Equal(671, existingNineDecks.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(793, existingNineDecks.Sum(inventory => inventory.Cards.Count));
 
         foreach (var inventory in inventories)
             _output.WriteLine($"{inventory.Name}: {inventory.Cards.Count} cartas únicas");
 
         _output.WriteLine($"Total de nombres únicos sumados por mazo: {inventories.Sum(inventory => inventory.Cards.Count)}");
-        _output.WriteLine($"Total de cartas distintas en la unión de los nueve catálogos: {inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count()}");
+        _output.WriteLine($"Total de cartas distintas en la unión de los once catálogos: {inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count()}");
     }
 
     [Fact]
@@ -105,7 +113,13 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
         var deckFiles = Directory.GetFiles(decksDirectory, "*.txt").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).ToArray();
         var inventories = deckFiles.Select(path => (Name: Path.GetFileName(path), Cards: ReadUniqueCardNames(path))).ToArray();
-        var uniqueCards = inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var auditedDeckNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Bello The bard.txt", "chunli.txt", "Korvold.txt", "Kuja.txt", "lord_windgrace.txt",
+            "neko waifu.txt", "polilla.txt", "rootha_casino mage.txt", "ygra_beatdown.txt"
+        };
+        var auditedInventories = inventories.Where(inventory => auditedDeckNames.Contains(inventory.Name)).ToArray();
+        var uniqueCards = auditedInventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var explicitClassifications = ReadExplicitClassifications(matrixPath);
         var matrix = File.ReadAllText(matrixPath);
         var coreSource = string.Join("\n", Directory.GetFiles(Path.Combine(root, "MtgEngine.Core"), "*.cs", SearchOption.AllDirectories)
@@ -123,12 +137,13 @@ public sealed class YgraDeckCoverageMatrixTests
             StringComparer.OrdinalIgnoreCase);
         var documentedRows = new List<string>();
 
-        Assert.Equal(9, inventories.Length);
+        Assert.Equal(11, inventories.Length);
+        Assert.Equal(9, auditedInventories.Length);
         Assert.Equal(671, uniqueCards.Length);
         Assert.Equal(uniqueCards.Length, classifications.Count);
         Assert.All(explicitClassifications.Keys, card => Assert.Contains(uniqueCards, unique => NormalizeCardName(unique) == card));
 
-        foreach (var inventory in inventories)
+        foreach (var inventory in auditedInventories)
         {
             var counts = inventory.Cards
                 .GroupBy(card => classifications[card], StringComparer.Ordinal)
@@ -145,7 +160,7 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(uniqueCards.Length, totals.Values.Sum());
         foreach (var documentedRow in documentedRows)
             Assert.Contains(documentedRow, matrix, StringComparison.Ordinal);
-        Assert.Contains("| Unión de los nueve catálogos | 671 | 34 | 16 | 330 | 291 |", matrix, StringComparison.Ordinal);
+        Assert.Contains("| Unión de los nueve catálogos | 671 | 35 | 16 | 330 | 290 |", matrix, StringComparison.Ordinal);
         _output.WriteLine($"Unión de catálogos ({uniqueCards.Length} nombres distintos): "
             + string.Join("; ", Categories.Select(category => $"{category}: {totals.GetValueOrDefault(category)}")));
         _output.WriteLine("Las coincidencias literales del código solo cuentan como definición, nunca como efecto probado; "
