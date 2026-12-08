@@ -16,7 +16,8 @@ public static class CardChoiceManager
     public static void Queue(
         GameState state, int chooserId, string sourceName, string promptText,
         Zone sourceZone, CardChoiceScope scope, CardChoiceFilter filter, CardChoiceOperation operation,
-        int minSelect, int maxSelect, List<GameEvent> events, CardChoiceContinuation? then = null)
+        int minSelect, int maxSelect, List<GameEvent> events, CardChoiceContinuation? then = null,
+        PlayFromExilePermission? grantedExilePlayPermission = null)
     {
         EnsureOperationMatchesZone(operation, sourceZone);
         var eligible = CardChoiceFilterEvaluator.GetEligibleCardIds(state, chooserId, sourceZone, scope, filter);
@@ -29,7 +30,7 @@ public static class CardChoiceManager
 
         var choice = new PendingCardChoice(
             state.AllocateChoiceId(), chooserId, sourceName, promptText, sourceZone, scope, filter, operation,
-            Math.Clamp(minSelect, 0, effectiveMax), effectiveMax, eligible, then);
+            Math.Clamp(minSelect, 0, effectiveMax), effectiveMax, eligible, then, grantedExilePlayPermission);
 
         if (choice.MinSelect == eligible.Count)
         {
@@ -124,6 +125,10 @@ public static class CardChoiceManager
                     break;
                 case CardChoiceOperation.SelectOnly:
                     break;
+                case CardChoiceOperation.GrantExilePlayPermission:
+                    if (choice.GrantedExilePlayPermission is { } permission)
+                        state.GetCard(cardId).ExilePlayPermission = permission;
+                    break;
                 default:
                     MoveCard(state, cardId, DestinationFor(choice.Operation), events);
                     break;
@@ -186,6 +191,7 @@ public static class CardChoiceManager
             CardChoiceOperation.ReturnToBattlefield or CardChoiceOperation.ReturnToBattlefieldTapped => sourceZone is Zone.Graveyard or Zone.Hand,
             CardChoiceOperation.Discard or CardChoiceOperation.PutOnTopOfLibrary => sourceZone == Zone.Hand,
             CardChoiceOperation.PutOnBottomOfLibrary or CardChoiceOperation.PutIntoGraveyard => sourceZone is Zone.Hand or Zone.Library,
+            CardChoiceOperation.GrantExilePlayPermission => sourceZone == Zone.Exile,
             _ => true
         };
 

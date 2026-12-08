@@ -29,6 +29,7 @@ public sealed record PendingSpellCastPrompt(
     int DraftXValue = 0,
     CastOptionKind CastOption = CastOptionKind.Normal,
     IReadOnlyList<int>? ChosenExileCostCardIds = null,
+    IReadOnlyList<int>? ChosenAlternativeCostCardIds = null,
     int? ChosenKickerCount = null,
     int DraftKickerCount = 0,
     bool CastOptionChosen = false,

@@ -82,6 +82,8 @@ public sealed class TableSpellCastFlow
     {
         CastOptionKind.Escape => 3,
         CastOptionKind.Retrace => 1,
+        CastOptionKind.Alternative => prompt.Card.AlternativeCost is { CardPaymentKind: not SpellAlternativeCostCardPaymentKind.None } cost
+            ? cost.RequiredCardCount : 0,
         _ => GetRequiredAdditionalCost(prompt) == SpellAdditionalCostKind.None ? 0 : 1
     };
 
@@ -91,6 +93,8 @@ public sealed class TableSpellCastFlow
 
     private static int GetSelectedCostCardCount(PendingSpellCastPrompt prompt) => prompt.CastOption == CastOptionKind.Escape
         ? prompt.ChosenExileCostCardIds?.Count ?? 0
+        : prompt.CastOption == CastOptionKind.Alternative && prompt.Card.AlternativeCost?.RequiredCardCount > 1
+            ? prompt.ChosenAlternativeCostCardIds?.Count ?? 0
         : prompt.ChosenCostCardId is null ? 0 : 1;
 
     private static CardView? FindCastableCard(PlayerViewState state, int instanceId, CastOptionKind castOption) =>

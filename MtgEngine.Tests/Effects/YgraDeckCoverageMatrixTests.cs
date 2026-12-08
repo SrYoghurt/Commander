@@ -46,7 +46,7 @@ public sealed class YgraDeckCoverageMatrixTests
     }
 
     [Fact]
-    public void Matrix_ShouldListAllElevenDeckFilesWithoutClaimingUnmeasuredCoverage()
+    public void Matrix_ShouldListAllTwelveDeckFilesWithoutClaimingUnmeasuredCoverage()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var decksDirectory = Path.Combine(root, "Data", "decks");
@@ -54,7 +54,7 @@ public sealed class YgraDeckCoverageMatrixTests
         var deckFiles = Directory.GetFiles(decksDirectory, "*.txt");
         var matrix = File.ReadAllText(matrixPath);
 
-        Assert.Equal(11, deckFiles.Length);
+        Assert.Equal(12, deckFiles.Length);
         Assert.All(deckFiles, deckPath =>
         {
             var fileName = Path.GetFileName(deckPath);
@@ -65,7 +65,7 @@ public sealed class YgraDeckCoverageMatrixTests
     }
 
     [Fact]
-    public void DeckCatalog_ShouldParseAndCountUniqueCardsAcrossAllElevenFiles()
+    public void DeckCatalog_ShouldParseAndCountUniqueCardsAcrossAllTwelveFiles()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var decksDirectory = Path.Combine(root, "Data", "decks");
@@ -83,16 +83,17 @@ public sealed class YgraDeckCoverageMatrixTests
             ["rootha_casino mage.txt"] = 87,
             ["ygra_beatdown.txt"] = 86,
             ["Aminatou_control_B3.txt"] = 97,
-            ["Multiverse_Reforged.txt"] = 100
+            ["Multiverse_Reforged.txt"] = 100,
+            ["prosper.txt"] = 88
         };
 
-        Assert.Equal(11, inventories.Length);
+        Assert.Equal(12, inventories.Length);
         Assert.All(inventories, inventory => Assert.NotEmpty(inventory.Cards));
         foreach (var expected in expectedUniqueCounts)
             Assert.Equal(expected.Value, inventories.Single(inventory => inventory.Name.Equals(expected.Key, StringComparison.OrdinalIgnoreCase)).Cards.Count);
         var newDeckNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "Aminatou_control_B3.txt", "Multiverse_Reforged.txt"
+            "Aminatou_control_B3.txt", "Multiverse_Reforged.txt", "prosper.txt"
         };
         var existingNineDecks = inventories.Where(inventory => !newDeckNames.Contains(inventory.Name)).ToArray();
         Assert.Equal(671, existingNineDecks.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -102,7 +103,7 @@ public sealed class YgraDeckCoverageMatrixTests
             _output.WriteLine($"{inventory.Name}: {inventory.Cards.Count} cartas únicas");
 
         _output.WriteLine($"Total de nombres únicos sumados por mazo: {inventories.Sum(inventory => inventory.Cards.Count)}");
-        _output.WriteLine($"Total de cartas distintas en la unión de los once catálogos: {inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count()}");
+        _output.WriteLine($"Total de cartas distintas en la unión de los doce catálogos: {inventories.SelectMany(inventory => inventory.Cards).Distinct(StringComparer.OrdinalIgnoreCase).Count()}");
     }
 
     [Fact]
@@ -137,11 +138,12 @@ public sealed class YgraDeckCoverageMatrixTests
             StringComparer.OrdinalIgnoreCase);
         var documentedRows = new List<string>();
 
-        Assert.Equal(11, inventories.Length);
+        Assert.Equal(12, inventories.Length);
         Assert.Equal(9, auditedInventories.Length);
         Assert.Equal(671, uniqueCards.Length);
         Assert.Equal(uniqueCards.Length, classifications.Count);
-        Assert.All(explicitClassifications.Keys, card => Assert.Contains(uniqueCards, unique => NormalizeCardName(unique) == card));
+        var catalogCards = inventories.SelectMany(inventory => inventory.Cards).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.All(explicitClassifications.Keys, card => Assert.Contains(catalogCards, unique => NormalizeCardName(unique) == card));
 
         foreach (var inventory in auditedInventories)
         {
@@ -178,8 +180,8 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixLines = File.ReadAllLines(matrixPath);
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Aminatou_control_B3.txt"] = (97, 21, 22, 5, 49),
-            ["Multiverse_Reforged.txt"] = (100, 13, 24, 7, 56)
+            ["Aminatou_control_B3.txt"] = (97, 28, 22, 5, 42),
+            ["Multiverse_Reforged.txt"] = (100, 14, 24, 7, 55)
         };
 
         foreach (var expected in expectedCounts)
@@ -197,8 +199,8 @@ public sealed class YgraDeckCoverageMatrixTests
             Assert.Equal(expected.Value.Definitions, counts.GetValueOrDefault(Categories[2]));
             Assert.Equal(expected.Value.Unidentified, counts.GetValueOrDefault(Categories[3]));
             var implementedCards = expected.Key.Equals("Aminatou_control_B3.txt", StringComparison.OrdinalIgnoreCase)
-                ? new[] { "Buried Alive", "Erode" }
-                : new[] { "Loyal Tutor", "Ugin, Eye of the Storms" };
+                ? new[] { "Buried Alive", "Deadly Rollick", "Erode", "Flare of Denial", "Force of Despair", "Force of Negation", "Force of Will", "Mindbreak Trap", "Snuff Out" }
+                : new[] { "Deadly Rollick", "Loyal Tutor", "Ugin, Eye of the Storms" };
             Assert.All(implementedCards, card => Assert.Equal(Categories[0], classifications[card]));
             _output.WriteLine($"{expected.Key}: {cards.Count} únicas; "
                 + string.Join("; ", Categories.Select(category => $"{category}: {counts.GetValueOrDefault(category)}")));
@@ -210,6 +212,78 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(167, newDeckCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
+    [Fact]
+    public void P24_ProsperAudit_ShouldDocumentAllCardsWithVerifiedEvidenceSoFar()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var deckPath = Path.Combine(root, "Data", "decks", "prosper.txt");
+        var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
+        var cards = ReadUniqueCardNames(deckPath);
+        var matrixLines = File.ReadAllLines(matrixPath);
+        var previouslyDocumentedCards = new[]
+        {
+            "Prosper, Tome-Bound", "Wishclaw Talisman", "Apex of Power", "Commune with Lava",
+            "Galvanic Relay", "Glimpse the Impossible", "Ignite the Future", "Inspired Tinkering",
+            "March of Reckless Joy", "Reckless Impulse", "Bloodstained Mire", "Blood Crypt", "Bojuka Bog",
+            "Command Tower", "Culling the Weak", "Dark Ritual", "Entomb", "Exsanguinate", "Infernal Plunge",
+            "Light Up the Stage", "Lightning Bolt", "Lotus Petal", "Malakir Rebirth // Malakir Mire",
+            "Mayhem Devil", "Rakdos Charm", "Reanimate", "Storm-Kiln Artist", "Underworld Breach"
+        };
+        var sectionStart = Array.FindIndex(matrixLines, line => line.StartsWith("## Prosper — avance parcial P-24", StringComparison.Ordinal));
+        Assert.True(sectionStart >= 0, "Falta la sección de Prosper P-24 en la matriz.");
+        var sectionLines = matrixLines.Skip(sectionStart + 1)
+            .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal));
+        var documentedCards = sectionLines
+            .Where(line => line.StartsWith('|'))
+            .Select(line => line.Split('|').Select(cell => cell.Trim().Trim('`')).ToArray())
+            .Where(cells => cells.Length >= 4 && cells[2] == Categories[0])
+            .Select(cells => cells[1])
+            .ToArray();
+
+        var newlyVerifiedCards = new[] { "Aetherflux Reservoir", "Gut Shot", "Ragavan, Nimble Pilferer", "Snuff Out", "Sol Ring", "Urborg, Tomb of Yawgmoth", "Xorn" };
+        var expectedVerifiedCards = previouslyDocumentedCards.Concat(newlyVerifiedCards).ToArray();
+        var remainingClassifications = ReadNewDeckClassifications(matrixLines, "prosper.txt");
+
+        Assert.Equal(88, cards.Count);
+        Assert.Equal(35, expectedVerifiedCards.Length);
+        Assert.Equal(35, documentedCards.Length);
+        Assert.Equal(35, documentedCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.True(expectedVerifiedCards.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(documentedCards));
+        Assert.Equal(60, remainingClassifications.Count);
+        Assert.Equal(7, remainingClassifications.Values.Count(status => status == Categories[0]));
+        Assert.Equal(12, remainingClassifications.Values.Count(status => status == Categories[1]));
+        Assert.Equal(3, remainingClassifications.Values.Count(status => status == Categories[2]));
+        Assert.Equal(38, remainingClassifications.Values.Count(status => status == Categories[3]));
+        Assert.True(cards.Except(previouslyDocumentedCards, StringComparer.OrdinalIgnoreCase)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(remainingClassifications.Keys));
+        Assert.All(expectedVerifiedCards, card =>
+        {
+            Assert.Contains(cards, name => NormalizeCardName(name) == NormalizeCardName(card));
+        });
+    }
+
+    [Fact]
+    public void P25_AlternativeCostClassification_ShouldIncludeEveryDeckOccurrence()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
+        var matrixLines = File.ReadAllLines(matrixPath);
+        var existingDecks = ReadExplicitClassifications(matrixPath);
+        var aminatou = ReadNewDeckClassifications(matrixLines, "Aminatou_control_B3.txt");
+        var multiverse = ReadNewDeckClassifications(matrixLines, "Multiverse_Reforged.txt");
+        var prosper = ReadNewDeckClassifications(matrixLines, "prosper.txt");
+
+        Assert.Equal(Categories[0], existingDecks[NormalizeCardName("Gush")]);
+        Assert.Equal(Categories[0], existingDecks[NormalizeCardName("Snuff Out")]);
+        Assert.Equal(Categories[0], aminatou["Deadly Rollick"]);
+        Assert.Equal(Categories[0], aminatou["Force of Will"]);
+        Assert.Equal(Categories[0], aminatou["Mindbreak Trap"]);
+        Assert.Equal(Categories[0], aminatou["Snuff Out"]);
+        Assert.Equal(Categories[0], multiverse["Deadly Rollick"]);
+        Assert.Equal(Categories[0], prosper["Gut Shot"]);
+        Assert.Equal(Categories[0], prosper["Snuff Out"]);
+    }
+
     private static HashSet<string> ReadUniqueCardNames(string deckPath) => File.ReadLines(deckPath)
         .Select(line => Regex.Match(line.Trim(), @"^\d+\s*x?\s+(.+)$", RegexOptions.IgnoreCase))
         .Where(match => match.Success)
@@ -218,6 +292,7 @@ public sealed class YgraDeckCoverageMatrixTests
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static Dictionary<string, string> ReadExplicitClassifications(string matrixPath) => File.ReadLines(matrixPath)
+        .TakeWhile(line => !line.StartsWith("## Prosper", StringComparison.Ordinal))
         .Where(line => line.StartsWith('|'))
         .Select(line => line.Split('|').Select(cell => cell.Trim().Trim('`')).ToArray())
         .Where(cells => cells.Length >= 4

@@ -16,6 +16,15 @@ public static class TableSpellCastTargetExtensions
             return flow.TryBuildImmediateCast(viewerId);
         }
 
+        if (flow.Current.CastOption == CastOptionKind.Alternative
+            && flow.Current.Card.AlternativeCost is { RequiredCardCount: > 1 })
+        {
+            var selected = flow.Current.ChosenAlternativeCostCardIds ?? [];
+            if (selected.Contains(costCardId) || selected.Count >= flow.Current.Card.AlternativeCost.RequiredCardCount) return null;
+            flow.Current = flow.Current with { ChosenAlternativeCostCardIds = [.. selected, costCardId] };
+            return flow.TryBuildImmediateCast(viewerId);
+        }
+
         flow.Current = flow.Current with { ChosenCostCardId = costCardId };
         return flow.TryBuildImmediateCast(viewerId);
     }

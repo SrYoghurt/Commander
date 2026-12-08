@@ -30,6 +30,8 @@ public static class SpellCastRules
         SpellAdditionalCostKind kind,
         int? costCardId)
     {
+        if (kind == SpellAdditionalCostKind.ExileRedCards)
+            return costCardId is null ? null : "El coste se paga con la lista de cartas rojas que se exilian de la mano.";
         if (kind == SpellAdditionalCostKind.None)
             return costCardId is null ? null : "Este hechizo no requiere carta de coste adicional.";
 
@@ -49,6 +51,25 @@ public static class SpellCastRules
                 ? null : "Debes elegir una criatura que controles para sacrificar.",
             _ => null
         };
+    }
+
+    public static string? ValidateAdditionalCostCards(
+        GameState state, int casterId, int spellInstanceId, SpellAdditionalCostKind kind, IReadOnlyList<int>? costCardIds)
+    {
+        if (kind != SpellAdditionalCostKind.ExileRedCards) return null;
+        var ids = costCardIds ?? [];
+        if (ids.Distinct().Count() != ids.Count)
+            return "No puedes exiliar dos veces la misma carta como coste adicional.";
+
+        var hand = state.GetPlayer(casterId).Hand;
+        foreach (var id in ids)
+        {
+            if (id == spellInstanceId || !hand.Contains(id) || !state.Cards.TryGetValue(id, out var card)
+                || !CardTypeHelper.HasColor(card.Definition, "R"))
+                return "Solo puedes exiliar otras cartas rojas de tu mano como coste adicional.";
+        }
+
+        return null;
     }
 
     private static bool IsHandDiscardCandidate(CardInstance costCard, int casterId, int spellInstanceId) =>

@@ -26,7 +26,8 @@ public enum CardChoiceOperation
     Destroy,
     PutOnTopOfLibrary,
     PutOnBottomOfLibrary,
-    SelectOnly
+    SelectOnly,
+    GrantExilePlayPermission
 }
 
 /// <summary>
@@ -72,7 +73,8 @@ public sealed record PendingCardChoice(
     int MinSelect,
     int MaxSelect,
     IReadOnlyList<int> EligibleCardInstanceIds,
-    CardChoiceContinuation? Then = null);
+    CardChoiceContinuation? Then = null,
+    PlayFromExilePermission? GrantedExilePlayPermission = null);
 
 public sealed record OptionChoiceContinuation(
     string Key,

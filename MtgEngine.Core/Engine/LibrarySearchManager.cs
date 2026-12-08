@@ -19,13 +19,16 @@ public sealed partial class LibrarySearchManager
         List<GameEvent> events, IReadOnlyList<string>? allowedSubtypes = null, int maxNumericValue = 0,
         bool requireDifferentNames = false, bool shuffleAfter = true,
         int postResolveLifeDelta = 0, int postResolveBonusBlackMana = 0, bool? allowFailToFind = null,
-        bool revealSelected = false, PlayFromExilePermission? grantedExilePlayPermission = null)
+        bool revealSelected = false, PlayFromExilePermission? grantedExilePlayPermission = null,
+        int? controlTransferPermanentId = null)
     {
         var libraryOwner = state.GetPlayer(playerId);
         var eligible = LibrarySearchFilterEvaluator.GetEligibleCardIds(state, libraryOwner, filterKind, allowedSubtypes, maxNumericValue);
         if (eligible.Count == 0 || maxSelect <= 0)
         {
             FinishEmptySearch(state, libraryOwner, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana, events);
+            if (controlTransferPermanentId is int sourceId)
+                QueueControlTransfer(state, playerId, sourceId, sourceName, events);
             return;
         }
 
@@ -46,7 +49,9 @@ public sealed partial class LibrarySearchManager
             allowedSubtypes ?? [], maxNumericValue, minSelect, effectiveMax, effectiveDest,
             requireDifferentNames, shuffleAfter, postResolveLifeDelta, postResolveBonusBlackMana,
             eligible, LibraryOwnerId: playerId, RevealSelected: revealSelected,
-            GrantedExilePlayPermission: grantedExilePlayPermission);
+            GrantedExilePlayPermission: grantedExilePlayPermission,
+            ControlTransferPermanentId: controlTransferPermanentId,
+            ControlTransferChooserPlayerId: controlTransferPermanentId is null ? null : playerId);
 
         state.PendingLibrarySearches.Add(search);
         events.Add(new LibrarySearchRequestedEvent(chooserId, search.SearchId, sourceName, effectiveMax));
@@ -115,6 +120,9 @@ public sealed partial class LibrarySearchManager
 
         ApplyPostResolveEffects(state, libraryOwner, pending.PostResolveLifeDelta, pending.PostResolveBonusBlackMana, events);
         events.Add(new LibrarySearchResolvedEvent(action.PlayerId, pending.SearchId, selected.Count));
+        if (pending.ControlTransferPermanentId is int sourceId)
+            QueueControlTransfer(state, pending.ControlTransferChooserPlayerId ?? pending.EffectiveLibraryOwnerId,
+                sourceId, pending.SourceName, events);
     }
 
 

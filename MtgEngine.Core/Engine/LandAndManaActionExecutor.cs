@@ -41,6 +41,8 @@ internal static class LandAndManaActionExecutor
 
         events.Add(new ZoneChangedEvent(card.InstanceId, sourceZone, Zone.Battlefield));
         events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped));
+        if (sourceZone == Zone.Exile)
+            events.Add(new LandPlayedFromExileEvent(player.PlayerId, card.InstanceId));
     }
 
     public static void ExecuteTapForMana(GameState state, TapPermanentForManaAction action, List<GameEvent> events)

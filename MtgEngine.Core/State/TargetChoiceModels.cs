@@ -18,7 +18,8 @@ public enum TargetChoiceEffectKind
     LoseLife,
     CreateTokenCopy,
     HazelBrewmasterExileAndFood,
-    ExileColoredPermanent
+    ExileColoredPermanent,
+    GiveControl
 }
 
 /// <summary>

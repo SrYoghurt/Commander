@@ -74,6 +74,69 @@ public sealed class TableSpellCastSpecialOptionsTests
     }
 
     [Fact]
+    public void P25_AlternativeCost_ShouldPromptForRequiredCardAndSendItSeparately()
+    {
+        var spell = HandSpell(1) with
+        {
+            Name = "Alternative spell",
+            AlternativeCost = new SpellAlternativeCostDefinition("{1}", LifeCost: 1,
+                CardPaymentKind: SpellAlternativeCostCardPaymentKind.ExileFromHand, RequiredCardColor: "U")
+        };
+        var blueCard = HandSpell(2) with { Name = "Blue card", Colors = ["U"] };
+        var state = StateWith() with { ViewerHand = [spell, blueCard] };
+        var prompts = new TableActionPromptState();
+
+        Assert.True(prompts.TryResolveCardClick(state, spell, out var initialAction));
+        Assert.Null(initialAction);
+        var castOptions = SpellCastPromptBuilder.Build(state, prompts).Options;
+        Assert.Contains(castOptions, option => option.Text.Contains("coste alternativo", StringComparison.OrdinalIgnoreCase));
+        Assert.Null(prompts.SpellCast.SelectCastOption(0, CastOptionKind.Alternative));
+        Assert.True(prompts.SpellCast.NeedsCostCard);
+
+        var costPrompt = SpellCastPromptBuilder.Build(state, prompts);
+        Assert.Contains(costPrompt.Options, option => option.Text.Contains("Blue card", StringComparison.Ordinal));
+        Assert.DoesNotContain(costPrompt.Options, option => option.Text.Contains("Alternative spell", StringComparison.Ordinal));
+        Assert.True(prompts.TryResolveCardClick(state, blueCard, out var castAction));
+
+        var cast = Assert.IsType<CastSpellAction>(castAction);
+        Assert.Equal(CastOptionKind.Alternative, cast.CastOption);
+        Assert.Equal(blueCard.InstanceId, cast.AlternativeCostCardId);
+        Assert.Null(cast.AdditionalCostCardId);
+    }
+
+    [Fact]
+    public void P25_AlternativeCostWithMultipleCards_ShouldCollectDistinctCardsAndSendTheFullSelection()
+    {
+        var spell = HandSpell(1) with
+        {
+            Name = "Gush",
+            AlternativeCost = new("", CardPaymentKind: SpellAlternativeCostCardPaymentKind.ReturnToHand,
+                RequiredCardCount: 2, RequiredCardSubtype: "Island")
+        };
+        var firstIsland = BattlefieldCreature(20, 0) with { Name = "Island A", TypeLine = "Land — Island" };
+        var secondIsland = BattlefieldCreature(21, 0) with { Name = "Island B", TypeLine = "Land — Island" };
+        var mountain = BattlefieldCreature(22, 0) with { Name = "Mountain", TypeLine = "Land — Mountain" };
+        var state = StateWith(firstIsland, secondIsland, mountain) with { ViewerHand = [spell] };
+        var prompts = new TableActionPromptState();
+
+        Assert.True(prompts.TryResolveCardClick(state, spell, out _));
+        Assert.Null(prompts.SpellCast.SelectCastOption(0, CastOptionKind.Alternative));
+        var firstPrompt = SpellCastPromptBuilder.Build(state, prompts);
+        Assert.Contains(firstPrompt.Options, option => option.Text.Contains("Island A", StringComparison.Ordinal));
+        Assert.DoesNotContain(firstPrompt.Options, option => option.Text.Contains("Mountain", StringComparison.Ordinal));
+        Assert.True(prompts.TryResolveCardClick(state, firstIsland, out var firstAction));
+        Assert.Null(firstAction);
+
+        var secondPrompt = SpellCastPromptBuilder.Build(state, prompts);
+        Assert.DoesNotContain(secondPrompt.Options, option => option.Text.Contains("Island A", StringComparison.Ordinal));
+        Assert.True(prompts.TryResolveCardClick(state, secondIsland, out var action));
+
+        var cast = Assert.IsType<CastSpellAction>(action);
+        Assert.Equal(new[] { firstIsland.InstanceId, secondIsland.InstanceId }, cast.AlternativeCostCardIds);
+        Assert.Null(cast.AlternativeCostCardId);
+    }
+
+    [Fact]
     public void Adventure_ShouldOfferBackFaceAndSendAdventureCastOption()
     {
         var card = HandSpell(1) with

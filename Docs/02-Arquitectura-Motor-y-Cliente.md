@@ -58,6 +58,7 @@ Cada comando devuelve un `ActionExecutionResult` tipado (`IsSuccess`, `ErrorCode
 - `PriorityChangedEvent(playerId)`
 - `CardDrawnEvent(playerId, cardInstanceId)` *(oculto para otros jugadores)*
 - `SpellPutOnStackEvent(stackItemId, cardId, controllerId, targets)` y `AbilityActivatedEvent(stackItemId, sourceInstanceId, playerId, label, targets)`
+- `LandPlayedFromExileEvent(playerId, cardInstanceId)` *(permite detectar que una tierra fue jugada desde el exilio para disparadores como Prosper)*
 - `StackItemResolvedEvent(stackItemId)`
 - `PermanentEnteredBattlefieldEvent(permanentId, cardId, controllerId, tapped)`
 - `PermanentTappedEvent(permanentId, isTapped)`

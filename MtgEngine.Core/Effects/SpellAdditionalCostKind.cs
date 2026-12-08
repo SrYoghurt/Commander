@@ -9,5 +9,6 @@ public enum SpellAdditionalCostKind
     DiscardCard = 1,
     SacrificeArtifactOrDiscardCard = 2,
     SacrificeLand = 3,
-    SacrificeCreature = 4
+    SacrificeCreature = 4,
+    ExileRedCards = 5
 }

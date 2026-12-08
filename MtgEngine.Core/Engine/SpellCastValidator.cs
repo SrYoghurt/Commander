@@ -50,7 +50,11 @@ internal static class SpellCastValidator
             ConvokeRules.ValidateSelection(state, player.PlayerId, card.Definition, action.ConvokeCreatureIds));
         var staticRestriction = From(ActionErrorCode.CastRestrictionNotMet,
             StaticPermissionRules.ValidateStaticCastRestriction(state, player.PlayerId, card.Definition));
-        return optionError ?? convokeError ?? staticRestriction ?? ValidateSpellMana(state, player, card, action) ?? ValidateSpellRules(state, player, card, action);
+        var alternativeCardError = From(ActionErrorCode.InvalidAdditionalCost,
+            SpellAlternativeCostRules.ValidateCardSelection(state, player.PlayerId, card, action));
+        return optionError ?? convokeError ?? staticRestriction ?? alternativeCardError
+            ?? ValidateAlternativeLifeCost(player, card, action) ?? ValidateSpellMana(state, player, card, action)
+            ?? ValidateSpellRules(state, player, card, action);
     }
 
     private static ActionValidationError? ValidateSpellMana(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
@@ -62,16 +66,22 @@ internal static class SpellCastValidator
 
         if (card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { } ep)
         {
-            if (ep.FreeCast) return null;
+            if (ep.FreeCast)
+                return action.CastOption == CastOptionKind.Alternative
+                    ? new(ActionErrorCode.CastRestrictionNotMet, "No puedes combinar un lanzamiento gratis con otro coste alternativo.")
+                    : null;
             if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
         }
 
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
+        var availableLife = player.Life - GetAlternativeLifeCost(card, action);
+        if (spellDef?.AdditionalCost == SpellAdditionalCostKind.ExileRedCards)
+            genericReduction += 2 * (action.AdditionalCostCardIds?.Count ?? 0);
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
         var canPay = CanUseCreatureOnlyMana(card, action.CastOption)
             ? ManaPaymentSolver.CanPay(player.ManaPool, player.CreatureSpellManaPool, cost,
-                additionalTax, action.XValue, genericReduction, player.Life)
-            : ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, player.Life);
+                additionalTax, action.XValue, genericReduction, availableLife)
+            : ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, availableLife);
         return canPay
             ? null
             : new(ActionErrorCode.InsufficientMana, "Maná insuficiente para lanzar el hechizo.");
@@ -80,6 +90,21 @@ internal static class SpellCastValidator
     private static bool CanUseCreatureOnlyMana(CardInstance card, CastOptionKind castOption) =>
         castOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf)
         && CardTypeHelper.IsCreature(card.Definition);
+
+    private static ActionValidationError? ValidateAlternativeLifeCost(PlayerState player, CardInstance card, CastSpellAction action)
+    {
+        var lifeCost = GetAlternativeLifeCost(card, action);
+        if (lifeCost > player.Life)
+            return new(ActionErrorCode.InsufficientLife, "Vida insuficiente para pagar el coste alternativo.");
+        return lifeCost > 0 && player.LifeTotalCantChangeUntilNextTurn
+            ? new(ActionErrorCode.CastRestrictionNotMet, "No puedes pagar vidas mientras tu total de vidas no puede cambiar.")
+            : null;
+    }
+
+    private static int GetAlternativeLifeCost(CardInstance card, CastSpellAction action) =>
+        action.CastOption == CastOptionKind.Alternative
+            ? SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AlternativeCost?.LifeCost ?? 0
+            : 0;
 
     private static ActionValidationError? ValidateSpellRules(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
@@ -91,10 +116,14 @@ internal static class SpellCastValidator
         var additionalCostError = action.CastOption == CastOptionKind.Retrace
             ? null
             : SpellCastRules.ValidateAdditionalCostCard(state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardId);
+        var additionalCostCardsError = action.CastOption == CastOptionKind.Retrace
+            ? null
+            : SpellCastRules.ValidateAdditionalCostCards(state, player.PlayerId, card.InstanceId, costKind, action.AdditionalCostCardIds);
 
         return From(ActionErrorCode.InvalidModes, SpellCastRules.ValidateSelectedModes(spellDef, name, action.SelectedModes))
             ?? From(ActionErrorCode.CastRestrictionNotMet, spellDef?.ExtraCastCheck?.Invoke(state, player.PlayerId, card.InstanceId))
             ?? From(ActionErrorCode.InvalidAdditionalCost, additionalCostError)
+            ?? From(ActionErrorCode.InvalidAdditionalCost, additionalCostCardsError)
             ?? From(ActionErrorCode.InvalidTarget, AuraRules.IsAura(card.Definition)
                 ? AuraRules.ValidateAuraCastTarget(state, player.PlayerId, card.Definition, action.TargetIds)
                 : SpellTargetValidator.Validate(state, player.PlayerId, name, action.TargetIds, action.SelectedModes, action.XValue, action.CastOption));

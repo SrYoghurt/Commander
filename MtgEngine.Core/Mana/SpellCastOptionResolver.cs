@@ -48,7 +48,10 @@ public static partial class SpellCastOptionResolver
 
     public static string? ValidateCastOption(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
-        if (action.CastOption != CastOptionKind.Escape && action.AdditionalCostCardIds is { Count: > 0 })
+        var hasRegisteredMultipleCardCost = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost
+            == SpellAdditionalCostKind.ExileRedCards;
+        if (action.CastOption != CastOptionKind.Escape && action.AdditionalCostCardIds is { Count: > 0 }
+            && !hasRegisteredMultipleCardCost)
             return "Solo puedes exiliar varias cartas como coste adicional al escapar.";
 
         if (action.CastOption == CastOptionKind.Normal && card.CurrentZone == Zone.Graveyard)
@@ -71,6 +74,7 @@ public static partial class SpellCastOptionResolver
                     ? null
                     : $"No tienes un permiso disponible de Exploration Broodship para lanzar {card.Definition.Name} desde el cementerio.",
             CastOptionKind.Spectacle => ValidateSpectacle(state, player.PlayerId, card.Definition),
+            CastOptionKind.Alternative => SpellAlternativeCostRules.ValidateOption(state, player, card),
             CastOptionKind.Spree => card.Definition.OracleText.Contains("Spree", StringComparison.OrdinalIgnoreCase)
                 ? null : $"{card.Definition.Name} no tiene Spree.",
             CastOptionKind.Gift => GiftRules.ValidateGiftCast(state, player.PlayerId, card.Definition, action),
@@ -97,6 +101,8 @@ public static partial class SpellCastOptionResolver
             return fbCost;
         if (option == CastOptionKind.Spectacle && TryGetSpectacleCost(card.Definition, out var specCost))
             return specCost;
+        if (option == CastOptionKind.Alternative && spellDef?.AlternativeCost is { } alternativeCost)
+            return ManaCostParser.Parse(alternativeCost.ManaCost);
 
         var total = baseCost;
         if (option == CastOptionKind.Kicker && kickerCount > 0 && TryGetKickerCost(card.Definition, out var kickCost, out _))

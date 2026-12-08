@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MtgEngine.Core.Actions;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.Views;
 
 namespace GodotClient.Services;
@@ -32,6 +33,9 @@ public static class SpellCastPromptBuilder
         };
         if (SpellCastPromptRules.HasGift(card))
             options.Add(new("Prometer Gift", () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Gift)));
+        if (card.AlternativeCost is not null)
+            options.Add(new(SpellCastPromptRules.BuildAlternativeCostLabel(card),
+                () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Alternative)));
         if (SpellCastPromptRules.HasAdventure(card))
             options.Add(new($"Lanzar Adventure: {card.BackFace!.Name}", () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Adventure)));
         if (SpellCastPromptRules.IsRoom(card))
@@ -123,6 +127,22 @@ public static class SpellCastPromptBuilder
                 .FirstOrDefault(permission => permission.CastOption == prompt.CastOption)?.AdditionalCost
                 ?? prompt.Card.RequiredAdditionalCost
         };
+        if (prompt.CastOption == CastOptionKind.Alternative && prompt.Card.AlternativeCost is { } alternative)
+        {
+            var selected = prompt.ChosenAlternativeCostCardIds ?? [];
+            var cards = state.ViewerHand.Concat(state.Battlefield)
+                .Where(card => TableTargetFilter.IsValidAlternativeCostCard(card, prompt.Card, state.ViewerPlayerId, selected));
+            var paymentText = alternative.CardPaymentKind switch
+            {
+                SpellAlternativeCostCardPaymentKind.ExileFromHand => $"Exilia {alternative.RequiredCardCount} carta(s) válida(s) de tu mano",
+                SpellAlternativeCostCardPaymentKind.SacrificeCreature => $"Sacrifica {alternative.RequiredCardCount} criatura(s) válida(s)",
+                SpellAlternativeCostCardPaymentKind.ReturnToHand => $"Devuelve {alternative.RequiredCardCount} permanente(s) válida(s) a la mano",
+                _ => "Elige cartas para el coste alternativo"
+            };
+            return new($"{paymentText} para {spell.Name} ({selected.Count}/{alternative.RequiredCardCount}):", cards
+                .Select(card => new PromptOption($"Elegir: {card.Name}", () => ps.SelectCostCard(state.ViewerPlayerId, card.InstanceId)))
+                .ToArray());
+        }
         if (prompt.CastOption == CastOptionKind.Escape)
         {
             var selected = prompt.ChosenExileCostCardIds ?? [];

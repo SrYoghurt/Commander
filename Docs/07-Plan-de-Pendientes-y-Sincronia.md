@@ -1,9 +1,9 @@
 # 07 — Plan de Resolución de Pendientes y Sincronía Docs ↔ Código
 
-> Documento operativo. Sincronizado contra la integración `146d3d7` y la clasificación P-21 de los dos mazos nuevos el 2026-12-08; la revisión de pruebas y código sigue siendo parcial.
+> Documento operativo. Sincronizado desde la integración `1fd4a3e`, la clasificación P-21, el lote parcial P-24 de Prosper y el lote P-25 de costes alternativos el 2026-12-08; la auditoría global de cartas y código sigue siendo parcial.
 > Etiquetas de origen: **[DOC]** declarado en docs · **[DED]** deducido · **[VERIF]** por verificar.
 > Estados: `Pendiente` · `En curso` · `Hecho` · `Sin verificar` (no se pudo comprobar en código).
-> **Aviso de alcance:** la revisión integral sigue parcial: se revisaron 17 de los 37 archivos de `MtgEngine.Tests/Effects`, además de un archivo de `Scripting`. Para P-21 se buscaron los 197 nombres en todos los tests y archivos de `MtgEngine.Core`, y se inspeccionaron las coincidencias que podían probar comportamiento; esto no reemplaza la lectura exhaustiva de los archivos restantes. Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
+> **Aviso de alcance:** se revisaron íntegramente los 41 archivos de `MtgEngine.Tests/Effects`, además de `CombatTriggersAndTrampleTests` en `Engine` y `ForgeChoicesAndZethiBlockOneTests` en `Scripting`. No se revisaron exhaustivamente las demás carpetas de tests ni todos los textos Oracle: para P-21 se buscaron los 197 nombres; para P-24 se clasificaron nominalmente los 88 en `35/12/3/38` (específico/genérico/registro sin prueba/sin soporte identificado), y P-25 cubre nueve cartas que requieren costes alternativos en los mazos. Esta clasificación no equivale a una auditoría funcional habilidad por habilidad; las categorías sin prueba no demuestran ausencia de soporte. Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
 
 ---
 
@@ -40,13 +40,13 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 353/353 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`, 2026-12-08).
+Base de pruebas: `MtgEngine.Tests` 382/382 y `GodotClient.Tests` 22/22 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-25 y la clasificación sincronizada).
 
 ### Paso 0 — Guardas de sincronía
 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
-| P-00a | `DeckCardCoverageAuditTests` que genera `Docs/reference/cobertura-cartas.md` | Pendiente (parcial) | `YgraDeckCoverageMatrixTests` conserva la línea base de nueve mazos y comprueba la clasificación manual P-21 de los dos nuevos (97 + 100 entradas únicas; 167 nombres en la unión). Aún no audita automáticamente contra todos los registros; ver sección 9. |
+| P-00a | `DeckCardCoverageAuditTests` que genera `Docs/reference/cobertura-cartas.md` | Pendiente (parcial) | `YgraDeckCoverageMatrixTests` conserva la línea base de nueve mazos, clasifica P-21 de Aminatou y Multiverse (97 + 100 entradas; 167 nombres en la unión) y valida las 88 cartas de Prosper (`35/12/3/38`). Aún no audita automáticamente contra todos los registros ni compara cada habilidad; ver sección 9. |
 | P-00b | `DocsConsistencyTests` (tipos citados en docs existen; contador `N/N`) | Pendiente | `tests-and-engine-improvements.md` lo declara pendiente. |
 
 ### Bloque A — Estabilidad del motor
@@ -75,14 +75,16 @@ Base de pruebas: `MtgEngine.Tests` 353/353 y `GodotClient.Tests` 20/20 (`dotnet 
 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
-| P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 11 mazos (meta 8–12). |
-| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | Clasificación: Aminatou (97) = 21 efectos específicos, 22 genéricos, 5 solo definición y 49 sin soporte identificado; Multiverse Reforged (100) = 13, 24, 7 y 56. Se implementaron y probaron `Buried Alive`, `Erode`, `Loyal Tutor` y `Ugin, Eye of the Storms`; `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes. |
+| P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 12 mazos (meta 8–12), incluido `prosper.txt`; su archivo sigue sin seguimiento en Git en este checkout. |
+| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | La clasificación actualizada registra Aminatou (97) = 28 efectos específicos, 22 genéricos, 5 solo definición y 42 sin soporte identificado; Multiverse Reforged (100) = 14, 24, 7 y 55. Incluye evidencia P-25, entre ella `Mindbreak Trap`. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes. |
+| P-24 | Auditoría e implementación inicial de Prosper | En curso (lote parcial) | Caché local valida las 100 cartas e imágenes; 18 pruebas P-24 cubren 12 cartas implementadas, incluidos `Aetherflux Reservoir` y el reemplazo de Treasure de `Xorn`. La matriz clasifica 88 nombres: 35 con evidencia específica (12 implementadas en P-24, 2 en P-25 y 21 con pruebas previas), 12 con soporte genérico limitado, 3 con registro sin prueba y 38 sin soporte identificado. Esta búsqueda focalizada no es auditoría completa habilidad por habilidad. `prosper.txt` está sin seguimiento en Git. |
+| P-25 | Costes alternativos presentes en los mazos | En curso (lote inicial) | Añade costes alternativos de maná/vida, exilio, sacrificio y devolución de permanentes; cubre nueve cartas con tests de motor y prompts UI. `Mindbreak Trap` requiere que un mismo oponente haya lanzado al menos tres hechizos; solo se implementa un objetivo de los cuatro permitidos. No cubre todas las formas de pago ni todas las combinaciones con costes adicionales; ver sección 9. |
 | P-22 | Partida real 4P por Tailscale | Pendiente | `[ ]` en `Docs/05`. Bitácora en `Docs/reference/bitacora-partidas.md`. |
 | P-23 | Ramas de búsqueda pendientes: lanzar carta exiliada por *Bargain*, *Harmonize*, otras lealtades de *Liliana of the Dark Realms* | Pendiente | Declarado en `Docs/05`. |
 
 ### Bloque D — Mecánicas posiblemente ausentes
 
-Regla: no implementar una mecánica si ninguna carta de los 11 mazos la necesita, verificando antes los tests y registros relevantes. El catálogo está clasificado, pero la revisión integral de tests sigue parcial. Cumplir primero las guardas de sincronía de la sección 0.
+Regla: no implementar una mecánica si ninguna carta de los 12 mazos la necesita, verificando antes los tests y registros relevantes. La clasificación y revisión integral siguen parciales. Cumplir primero las guardas de sincronía de la sección 0.
 
 | ID | Mecánica | Estado | Verificación |
 | :-- | :-- | :-- | :-- |
@@ -97,7 +99,7 @@ Regla: no implementar una mecánica si ninguna carta de los 11 mazos la necesita
 | P-42 | Experiencia y energía | Pendiente | `PlayerState` solo tiene veneno y contadores de comandante. |
 | P-43 | Sagas, Battles | Sin verificar | Depende de P-00a. |
 | P-44 | Fases extra | Sin verificar | Hay turnos extra (`ExtraTurnPlayerIds`). |
-| P-45 | Mutate, Morph, Foretell, Cascade, Storm | Sin verificar | Depende de P-00a. |
+| P-45 | Mutate, Morph, Foretell, Cascade, Storm | Parcial | `Galvanic Relay` (P-24) prueba Storm, incluyendo conteo global de hechizos anteriores y copias; las demás mecánicas siguen sin verificar y el inventario P-00a no está completo. |
 
 ## 4. Plantilla de entrada por tarea
 
@@ -134,23 +136,25 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
-- P-21: clasificación de los dos mazos nuevos terminada; el barrido focalizado de suites antiguas redescubrió cobertura y actualizó la línea base a 114 efectos específicos. `Buried Alive` y `Erode` amplían Aminatou; `Loyal Tutor` y `Ugin, Eye of the Storms` amplían Multiverse. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes.
-- Revisión parcial de la sección 9: los 20 archivos de `MtgEngine.Tests/Effects` listados en §9.2 no se revisaron exhaustivamente, y tampoco se completó el barrido de las demás carpetas de tests.
+- P-21: clasificación de los dos mazos nuevos terminada; la matriz actualizada registra Aminatou `28/22/5/42` y Multiverse `14/24/7/55`, incluidos los efectos P-25. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes.
+- P-24: 12 cartas de Prosper tienen evidencia específica implementada y probada; las 88 cartas están clasificadas `35/12/3/38`, con dos nuevas pruebas P-25 para `Gut Shot` y `Snuff Out`. Se añadieron `Aetherflux Reservoir` y `Xorn`; la auditoría funcional de las demás habilidades sigue pendiente y el archivo del mazo continúa sin seguimiento en Git.
+- P-25: nueve cartas con costes alternativos probados, incluyendo la condición de *Mindbreak Trap*; su resolución solo admite un objetivo, aunque la carta permite hasta cuatro. Otras formas de pago y combinaciones quedan pendientes.
+- Revisión de `MtgEngine.Tests/Effects` terminada: 41/41 archivos leídos íntegramente y hallazgos incorporados en §9. También se abrió `CombatTriggersAndTrampleTests`; el resto de `Engine`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y `Scripting` no se revisó exhaustivamente.
 
 ### Siguiente paso
-- Prioridad de cobertura: escoger lotes P-21 de las categorías “solo definición” y “sin soporte identificado”, revisando los tests/registros de cada mecánica antes de codificar; después completar P-00a como auditoría reproducible de todos los registros.
-- Carril de calidad del motor: cerrar el checklist manual P-10/P-11; después P-00b y las tareas P-02/P-01. No desplazar el inventario P-21 con estas tareas salvo que aparezca un bloqueo.
+- Prioridad de cobertura: continuar P-25 solo después de comprobar otras formas de coste alternativo en tests y registros; completar P-00a como auditoría reproducible sin extrapolar.
+- Carril de calidad del motor: cerrar el checklist manual P-10/P-11; después P-00b y las tareas P-02/P-01. No desplazar la auditoría de cartas con estas tareas salvo que aparezca un bloqueo.
 
 ## 7. Casillas de `Docs/05` por corregir
 
-- "Hechizos Modales, Valor `{X}` y Costes Alternativos" tiene todos sus subpuntos en `[x]`; revisar y marcar el padre.
+- "Hechizos Modales, Valor `{X}` y Costes Alternativos" mantiene el padre en `[ ]`: el lote P-25 está probado, pero no se ha auditado ni cubierto todo patrón de coste alternativo.
 - "Efectos Continuos / Layers Básicos (Nivel 5)" tiene todos sus subpuntos en `[x]`; revisar y marcar el padre.
 
 ## 8. Orden recomendado
 
 Prioridad inmediata — cobertura de cartas:
-1. Inventario P-21 clasificado: 97 nombres en `Aminatou_control_B3.txt` y 100 en `Multiverse_Reforged.txt`; 167 distintos en la unión. Revisar pruebas y registros de cada mecánica candidata antes de decidir que falta soporte.
-2. Seleccionar nuevos lotes P-21 por evidencia y mecánicas reutilizables; completar P-00a para hacer automática la clasificación sin extrapolar la línea base de nueve mazos.
+1. [x] Clasificar nominalmente las 88 cartas de `prosper.txt` (35/12/3/38); mantener pendiente la auditoría habilidad por habilidad y revisar los registros/tests antes de afirmar que falta soporte.
+2. Continuar P-25 con otros patrones alternativos solo tras revisar texto y pruebas; completar P-00a para automatizar la clasificación sin extrapolar la línea base de nueve mazos.
 
 Carril de calidad y cierre:
 3. Completar el checklist manual de P-10/P-11 y P-00b.
@@ -159,21 +163,19 @@ Carril de calidad y cierre:
 6. Bloque D solo si la auditoría demuestra que una mecánica es necesaria en los mazos actuales.
 7. P-12, P-13 y opcionales.
 
-## 9. Mecánicas con prueba que no estaban documentadas (revisión parcial, 2026-12-08)
+## 9. Mecánicas con prueba que no estaban documentadas (41/41 archivos `Effects` revisados; auditoría global parcial, 2026-12-08)
 
-Hallazgos previos: lectura de tests y búsqueda nominal de los dos catálogos nuevos en tests y Core. Esta actualización agrega búsquedas nominales de cartas candidatas de los nueve catálogos históricos e inspección de métodos coincidentes en `Effects`, además de una revisión focalizada de reanimación en `Victimize`, `Reanimate`, `Animate Dead` y `Dance of the Dead`; no equivale a revisar todos los nombres ni todos los archivos/carpetas del proyecto.
+Hallazgos previos: lectura de tests y búsqueda nominal de los catálogos nuevos en tests y Core. Se revisaron integralmente los 39 archivos anteriores y `AlternativeSpellCostTests`; para P-25 se comprobaron textos Oracle y registros de costes alternativos para las ocho cartas iniciales. La continuación revisó `AlternativeConditionalCostTests` y añade *Mindbreak Trap*, pero solo cubre un objetivo, no el máximo de cuatro de su texto Oracle. No se afirma que el resto de costes alternativos posibles esté cubierto. Para P-24 se clasificaron nominalmente las cartas Prosper y se abrieron las coincidencias que ejercitan comportamiento; esta búsqueda no fue una auditoría exhaustiva de reglas ni textos Oracle.
 
 ### 9.1 Archivos de test revisados
 
-`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`, `StaticAndReplacementCardsTests`, `DoubleFacedAndTokenTests`, `AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `PlayFromExileBlockTwoTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StationAndGiftTests`, `YgraDeckCoverageMatrixTests`, `NewDeckCardCoverageTests`, `NewDeckMissingEffectsTests` y `ForgeChoicesAndZethiBlockOneTests`.
+`ActivatedAbilitiesAndTriggersTests`, `AllSearchersPromptTests`, `AlternativeConditionalCostTests`, `AlternativeSpellCostTests`, `AurasAndVehiclesBlockThreeTests`, `CardAuditAndPhyrexianTests`, `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckCardsBlockTwoTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `DoubleFacedAndTokenTests`, `EmblemsAndConvokeTests`, `GroupFourRulingTests`, `GroupOneCardChoiceTests`, `GroupThreeTargetChoiceTests`, `GroupTwoRulingFixesTests`, `KeywordsAndPreventionBlockThreeTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `NewDeckCardCoverageTests`, `NewDeckCommanderMechanicsTests`, `NewDeckMissingEffectsTests`, `NewDeckProsperTests`, `PlayFromExileBlockTwoTests`, `PreparedAdventureRoomAndMorbidTests`, `RulingComplianceTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `StaticAndReplacementCardsTests`, `StationAndGiftTests`, `TutorsAndLandsRulingTests`, `YgraDeckCoverageMatrixTests` y `ZethiMultikickerTests` (41 archivos de `Effects`, lectura íntegra).
 
-Consulta puntual para P-21 (no equivale a revisión completa del archivo): `GroupTwoRulingFixesTests` y fragmentos de `TutorsAndLandsRulingTests`.
+También se revisaron `ForgeChoicesAndZethiBlockOneTests` en `MtgEngine.Tests/Scripting` y `CombatTriggersAndTrampleTests` en `MtgEngine.Tests/Engine` (búsqueda focalizada P-24; no implica lectura exhaustiva de esas carpetas).
 
-### 9.2 Archivos de test sin revisión exhaustiva (revisar antes de afirmar que algo falta)
+### 9.2 Alcance todavía no revisado exhaustivamente
 
-`CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `EmblemsAndConvokeTests`, `GroupOneCardChoiceTests`, `GroupTwoRulingFixesTests`, `GroupThreeTargetChoiceTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `PreparedAdventureRoomAndMorbidTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `TutorsAndLandsRulingTests` y `ZethiMultikickerTests` (20 archivos de `Effects`). Tampoco se revisaron de forma exhaustiva las carpetas de test `Engine` (salvo nombres), `Scripting` (se consultó `ForgeChoicesAndZethiBlockOneTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards` y `GodotClient.Tests`.
-
-`GroupTwoRulingFixesTests` y `TutorsAndLandsRulingTests` se consultaron solo para las cartas candidatas indicadas abajo; siguen sin revisión exhaustiva y permanecen en esta lista.
+No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: se revisaron los 41 existentes. Sí quedan sin revisión exhaustiva los demás archivos de `Engine` (además de `CombatTriggersAndTrampleTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y el resto de `Scripting` (solo se leyó `ForgeChoicesAndZethiBlockOneTests`). Una búsqueda nominal negativa en estas carpetas no demuestra que una mecánica carezca de soporte.
 
 ### 9.3 Mecánicas y cartas con prueba
 
@@ -184,9 +186,20 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Ward—Sacrifice a Food | *Ygra, Eater of All* | `NewDeckCommanderMechanicsTests` |
 | Fabricate (elección de contadores o Servo con `ResolveOptionChoiceAction`) | *Marionette Apprentice*, *Marionette Master* | `NewDeckCommanderMechanicsTests` |
 | Maná solo para criaturas (`CreatureSpellManaPool`) | *Hazel of the Rootbloom* | `NewDeckCommanderMechanicsTests` |
-| Duplicación de triggers (Magecraft, Storm-Kiln) | *Veyran, Voice of Duality* | `NewDeckCommanderMechanicsTests` |
+| Duplicación de triggers (Magecraft, Storm-Kiln) | *Veyran, Voice of Duality* + *Storm-Kiln Artist* (un hechizo produce dos Treasure al duplicar el disparador) | `NewDeckCommanderMechanicsTests` |
 | Copia solo del primer hechizo del turno | *Double Vision* | `NewDeckCommanderMechanicsTests` |
 | Reemplazo de lote de tokens (Clue, Food, Treasure) | *Peregrin Took* + *Academy Manufactor*; dos *Academy Manufactor* apilados | `NewDeckCommanderMechanicsTests`, `StaticAndReplacementCardsTests` |
+| Reemplazo de creación de Treasure según los Xorn controlados, incluyendo copias y tandas de varias fichas | *Xorn* | `NewDeckProsperTests` (P-24); se prueba el límite del controlador, la no afectación de Food y una tanda real de `Inspired Tinkering` |
+| Ganancia de vida según cantidad acumulada de hechizos; habilidad girada que paga 50 vidas y hace 50 daños | *Aetherflux Reservoir* | `NewDeckProsperTests` (P-24); se valida objetivo jugador/criatura/planeswalker, rechazo de tierra y protección del jugador; no se resuelve daño a permanentes |
+| Coste alternativo `{1}`, 1 vida y exiliar una carta azul de la mano | *Force of Will* | `AlternativeSpellCostTests` (P-25); comprueba selección obligatoria, pago y carta exiliada antes de resolver |
+| Coste alternativo gratis durante turno rival, exiliar carta azul y exiliar el hechizo contrarrestado | *Force of Negation* | `AlternativeSpellCostTests` (P-25); rechaza usar el coste gratis en el propio turno |
+| Coste alternativo de sacrificar criatura azul y contrarrestar hechizo no criatura | *Flare of Denial* | `AlternativeSpellCostTests` (P-25); comprueba sacrificio antes de resolver y objetivo de pila |
+| Coste alternativo gratis al controlar comandante y exiliar criatura rival | *Deadly Rollick* | `AlternativeSpellCostTests` (P-25); rechaza el coste sin comandante |
+| Coste alternativo de cuatro vidas al controlar Swamp; objetivo no negro de oponente | *Snuff Out* | `AlternativeSpellCostTests` (P-25); prueba falta de Swamp y restricción de pago de vida |
+| Coste alternativo de dos vidas para hacer un daño | *Gut Shot* | `AlternativeSpellCostTests` (P-25); rechaza el pago con vida insuficiente |
+| Coste alternativo gratis en turno rival y exilio de carta negra; destruye criaturas que entraron ese turno | *Force of Despair* | `AlternativeSpellCostTests` (P-25); distingue una criatura que ya estaba en el campo antes del turno |
+| Coste alternativo de devolver dos Islas propias a la mano | *Gush* | `AlternativeSpellCostTests` (P-25); valida cantidad/subtipo, paga antes de resolver y roba dos cartas |
+| Coste alternativo gratis cuando un mismo oponente lanzó al menos tres hechizos; exilia el hechizo objetivo | *Mindbreak Trap* | `AlternativeConditionalCostTests` (P-25); distingue el conteo individual por oponente y comprueba exilio. Parcial: el texto permite hasta cuatro objetivos; motor/UI solo admiten uno |
 | Equipo con robo al morir la criatura | *Skullclamp* | `NewDeckCommanderMechanicsTests` |
 | Otros efectos con prueba | *Y'shtola, Night's Blessed*, *Rootha, Mastering the Moment*, *Phyrexian Altar*, *Haywire Mite*, *Greta, Sweettooth Scourge* | `NewDeckCommanderMechanicsTests` |
 | Maná Phyrexian pagado con vida | *Dismember* | `CardAuditAndPhyrexianTests` |
@@ -208,14 +221,22 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Destruir criatura o planeswalker y permitir a su controlador buscar una básica girada | *Erode* | `NewDeckMissingEffectsTests` (P-21); valida objetivo inválido y búsqueda del controlador correcto |
 | Buscar, revelar, barajar y colocar un planeswalker al tope | *Loyal Tutor* | `NewDeckMissingEffectsTests` (P-21); comprueba filtro y evento de revelación |
 | Disparadores por lanzar Ugin/hechizo incoloro; habilidades `+2`, `0` y `-11` | *Ugin, Eye of the Storms* | `NewDeckMissingEffectsTests` (P-21); usa colores impresos Oracle/Devoid y colores declarados en fichas; no evalúa efectos continuos que cambien colores |
-| Tutor genérico a mano y tutor que coloca la carta en el tope a cambio de vidas | *Demonic Tutor*, *Vampiric Tutor* | `TutorsAndLandsRulingTests` (consulta puntual) |
+| Tutores filtrados y genéricos, elección opcional cuando se permite no encontrar, carta a la mano o al tope y Spell Mastery | *Rampant Growth*, *Merchant Scroll*, *Enlightened Tutor*, *Demonic Tutor*, *Vampiric Tutor*, *Dark Petition* | `TutorsAndLandsRulingTests`; se comprueban filtros, información oculta, barajar/tope y la rama con Spell Mastery |
 | Fetchland: pago de vida y sacrificio; buscar por subtipo y pagar vida para que la shockland entre enderezada | *Bloodstained Mire*, *Blood Crypt* | `ActivatedAbilitiesAndTriggersTests` |
 | Fetchland de Mountain/Plains resuelta con filtro válido | *Arid Mesa* | `AllSearchersPromptTests` |
-| Maná condicionado por identidad de color del comandante y tierras del oponente | *Command Tower*, *Exotic Orchard* | `TutorsAndLandsRulingTests` (consulta puntual) |
+| Maná condicionado por identidad de color del comandante y tierras del oponente | *Command Tower*, *Exotic Orchard* | `TutorsAndLandsRulingTests`; incluye disponibilidad de colores y evita recursión entre `Exotic Orchard` |
+| ETB para elegir jugador y exiliar su cementerio | *Bojuka Bog* | `GroupThreeTargetChoiceTests` |
+| Tutor de cualquier carta desde biblioteca al cementerio | *Entomb* | `AllSearchersPromptTests` |
+| Hechizo `{X}` que drena a los oponentes y gana vida | *Exsanguinate* | `ActivatedAbilitiesAndTriggersTests`; se prueba con `{X}=3`, con aserciones de un oponente y la vida ganada por el lanzador |
+| *Spectacle* que exilia dos cartas con permiso jugable | *Light Up the Stage* | `MultiTargetAndCastOptionsBlockFourTests`; no comprueba expiración ni jugar cada carta exiliada |
+| Disparo al sacrificarse un permanente y elección de objetivo para hacer 1 daño | *Mayhem Devil* | `GroupThreeTargetChoiceTests`; Treasure sacrificado mata a una criatura 1/1 |
+| Tres modos modales: exiliar cementerio, destruir artefacto y daño de criaturas | *Rakdos Charm* | `ModalAndXSpellTests`; el modo de daño con modificadores también se cubre en `DamageReplacementAndPowerDoublerTests` |
+| Reanimar criatura de cementerio rival bajo control propio | *Reanimate* | `ActivatedAbilitiesAndTriggersTests`, `DeckCardsBlockTwoTests`; el coste de vida sigue sin comprobarse |
+| Escape desde cementerio y exilio posterior del hechizo | *Underworld Breach* | `MultiTargetAndCastOptionsBlockFourTests`; la prueba lanza un hechizo genérico con Escape mientras controla Breach |
 | Disparador de contadores puestos en permanentes y elección de objetivo rival | *All Will Be One* | `DeckCardsBlockTwoTests` |
 | Robo al convertirse un oponente en el segundo robo de su turno | *Faerie Mastermind* | `DeckCardsBlockTwoTests` |
 | Devoción a negro en ETB, pérdida de vida rival y ganancia propia | *Gray Merchant of Asphodel* | `DeckCardsBlockTwoTests` |
-| Disminución de fuerza/resistencia y drenaje cuando mueren criaturas de oponentes | *Massacre Wurm* | `GroupTwoRulingFixesTests` (consulta puntual) |
+| Disminución de fuerza/resistencia de criaturas rivales y drenaje solo al oponente cuya criatura murió | *Massacre Wurm* | `GroupTwoRulingFixesTests`; también interactúa con una criatura animada por Bello |
 | Ritual que agrega tres manás negros | *Dark Ritual* | `SpellEffectsAndTargetingTests` |
 | Exiliar criatura objetivo y ganar vida igual a su fuerza | *Swords to Plowshares* | `SpellEffectsAndTargetingTests` |
 | Tierras con efectos propios | *Ancient Tomb*, *Golgari Rot Farm* | `RulingComplianceTests` |
@@ -230,6 +251,21 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Reducción de coste ligada a vida perdida por oponentes | *Rakdos, Lord of Riots* | `StaticAndReplacementCardsTests` |
 | Impuesto por atacante pagado desde el pool | *Propaganda* | `StaticAndReplacementCardsTests` |
 | Daño modificado por tipo de criatura elegido y contadores Fire | *Fated Firepower*, *Collective Inferno* | `StaticAndReplacementCardsTests` |
+| Animar artefactos y encantamientos por valor de maná, aplicar capas y dar indestructible/haste/trample; robar al hacer daño de combate | *Bello, Bard of the Brambles* + *Gilded Lotus*, *Street Riot* | `LayerAndDamageReplacementTests`; se comprueba que deja de animar en el turno rival |
+| Orden y alcance de reemplazos de daño, incluyendo daño no de combate, combate y autodaño | *Tomik, Izzet Sparkmage*, *Solphim, Mayhem Dominus*, *Torbran, Thane of Red Fell*, *City on Fire*, *Gratuitous Violence*, *Ancient Tomb* | `DamageReplacementAndPowerDoublerTests`, `LayerAndDamageReplacementTests`; no todos los posibles órdenes de reemplazo |
+| Destruir objetivos por tipo y criaturas animadas; Landfall que genera Insects y duplica al llegar a seis tierras | *Bedevil*, *Scute Swarm*, *Bello, Bard of the Brambles* | `GroupTwoRulingFixesTests`; se filtran objetivos y se prueba crecimiento exponencial de tokens |
+| Elección y continuación tras costes/efectos de sacrificio o descarte | *Korvold, Fae-Cursed King*, *The Gitrog Monster*, *Lord Windgrace*, *Time Wipe*, *Roiling Regrowth*, *Planar Engineering* | `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceTriggerTests`; incluye casos de elección opcional, única opción y sin opciones |
+| Elección de cartas de mano y descarte; devuelve y roba según si se descartó una tierra | *Life from the Loam*, *Frantic Search*, *Faithful Mending*, *Cornered by Black Mages*, *Golgari Rot Farm*, *Lord Windgrace* | `CardChoiceSpellsTests`, `CardChoiceTriggerTests`; no todas las aserciones cubren cada resultado de robo impreso |
+| Selección de tierras para sacrificar/buscar o devolver; tierras propias y de cementerios rivales | *Scapeshift*, *Valakut Awakening*, *Brainstorm*, *Titania*, *Soul of Windgrace*, *Binding the Old Gods*, *Worldsoul's Rage* | `GroupOneCardChoiceTests`; incluye el número elegido, filtros y continuaciones de búsqueda |
+| Coste adicional de descarte/sacrificio, Cycling y Channel desde la mano | *Thrill of Possibility*, *Grab the Prize*, *Harrow*, *Culling the Weak*, *Infernal Plunge*, *Canyon Slough*, *Boseiju, Who Endures*, *Soul of Windgrace* | `DiscardCostAndHandAbilitiesTests`; costes se pagan antes de la pila y permanecen pagados si contrarrestan el hechizo |
+| Daño directo de 3 a criatura o jugador y su interacción con reemplazos | *Lightning Bolt* | `DamageReplacementAndPowerDoublerTests`, `GroupTwoRulingFixesTests`; se comprueba daño a criatura/jugador y escenarios con daño modificado |
+| Emblemas de planeswalker y sus disparadores; Convoke paga símbolos de color y habilita elecciones posteriores | *Chandra, Awakened Inferno*, *Nissa, Vital Force*, *Ob Nixilis Reignited*, *Wrenn and Seven*, *City on Fire*, *Lethal Scheme*, *Pile On* | `EmblemsAndConvokeTests`; incluye Connive y Surveil tras resolver hechizos |
+| Modos de planeswalker, emblemas y tierras animadas con duraciones distintas | *Nissa, Vital Force*, *Nissa, Sage Animist*, *Raging Ravine*, *Restless Ridgeline*, *Lumra, Bellow of the Woods*, *Cultivator Colossus*, *Psychosis Crawler* | `StarStatsAndLandAnimationTests`, `GroupOneCardChoiceTests`; se cubren estadísticas dinámicas, fin de turno y transformación permanente |
+| Costes alternativos y multikicker, selección de objetivos múltiples, Flashback, Spectacle, Spree, Escape y Retrace | *Cyclonic Rift*, *Tear Asunder*, *Zethi, Arcane Blademaster*, *Faithful Mending*, *Light Up the Stage*, *Insatiable Avarice*, *Underworld Breach*, *Six* | `MultiTargetAndCastOptionsBlockFourTests`, `ZethiMultikickerTests`; Escape/Flashback también se exilian al ser contrarrestados |
+| Adventure con permiso de lanzamiento desde exilio; habitación, puertas, Morbid y copia del siguiente hechizo | *Bramble Familiar // Fetch Quest*, *Spiked Corridor // Torture Pit*, *Séance Board*, *Primal Amulet // Primal Wellspring* | `PreparedAdventureRoomAndMorbidTests`; se ejercitan las dos caras/puertas y el permiso específico de Adventure |
+| Redirección de hechizos y objetivos, copia de hechizos y restricciones de bloqueo | *Bolt Bend*, *Imp's Mischief*, *Chef's Kiss*, *Repeated Reverberation*, *Zada, Hedron Grinder*, *Dual Casting*, *Untimely Malfunction* | `StackManipulationAndCopyTests`; se verifican nuevos objetivos y conteos de copias de esos casos |
+| Multikicker con objetivo de cementerio y valores recordados tras salir la fuente | *Zethi, Arcane Blademaster* | `CardChoiceCommanderTests`, `ZethiMultikickerTests`; la prueba de último dato conocido cubre a Zethi retirada antes de resolver su ETB |
+| Disparadores por hechizos de oponentes, límite de robo y moler por entrada de permanente | *Kambal, Consul of Allocation*, *Lotho, Corrupt Shirriff*, *Narset, Parter of Veils*, *Altar of the Brood* | `NewDeckCommanderMechanicsTests`; se prueban condiciones de oponente/turno y el primer evento de mill |
 | Reemplazo de robo por tierra o no tierra | *Abundance* | `StaticAndReplacementCardsTests` |
 | MDFC jugado por la cara posterior como tierra (`PlayBackFace`), entra girada y proyecta la imagen trasera | *Malakir Rebirth // Malakir Mire* | `DoubleFacedAndTokenTests` |
 | Transformación por Landfall (7.ª tierra) y habilidad de lealtad de la cara trasera con token propio | *Nissa, Vastwood Seer // Nissa, Sage Animist* | `DoubleFacedAndTokenTests` |
@@ -241,9 +277,21 @@ Consulta puntual para P-21 (no equivale a revisión completa del archivo): `Grou
 | Limpieza de criaturas y reducción de coste por criatura | *Vanquish the Horde* | `NewDeckCardCoverageTests` (P-21) |
 | Exilio de permanente objetivo de valor de maná 4 o más | *Despark* | `NewDeckCardCoverageTests` (P-21) |
 | Destrucción de artefacto, encantamiento o planeswalker objetivo | *Fracture* | `NewDeckCardCoverageTests` (P-21) |
+| Disparo de fin de turno, permiso de juego desde exilio y Treasure al jugar tierra/hechizo desde exilio | *Prosper, Tome-Bound* | `NewDeckProsperTests` (P-24); no se dispara por hechizos lanzados desde la mano |
+| Coste de maná, giro y contador de deseo; búsqueda a la mano y transferencia de control elegida después | *Wishclaw Talisman* | `NewDeckProsperTests` (P-24); otros buscadores de biblioteca tienen pruebas genéricas aparte |
+| Impulse draw, permisos de exilio y coste alternativo por cartas rojas | *Apex of Power*, *Commune with Lava*, *Ignite the Future*, *Inspired Tinkering*, *March of Reckless Joy*, *Reckless Impulse* | `NewDeckProsperTests` (P-24); ramas indicadas y permisos se prueban por carta |
+| Storm global solo por hechizos anteriores y resolución de copias | *Galvanic Relay* | `NewDeckProsperTests` (P-24); no demuestra soporte para todo hechizo con Storm |
+| Disparador diferido: poner en cementerio solo cartas aún en exilio y crear Spawn por carta | *Glimpse the Impossible* | `NewDeckProsperTests` (P-24); se prueba el sacrificio del token para agregar `{C}` |
+| Daño de combate a jugador: disparador y creación de Treasure | *Ragavan, Nimble Pilferer* | `CombatTriggersAndTrampleTests`; no se prueban las otras habilidades/keywords de la carta |
+| Capa continua que hace Swamp a todas las tierras | *Urborg, Tomb of Yawgmoth* | `SpellEffectsAndTargetingTests`; se comprueba maná negro, subtipo y reversión al salir |
+| Color de maná disponible para un artefacto | *Sol Ring* | `SpellEffectsAndTargetingTests`; solo comprueba el color incoloro disponible, no activación ni cantidad de maná |
 
-El barrido focalizado de pruebas ya existentes amplió la evidencia explícita de la línea base de nueve mazos: la matriz ahora acredita 114 nombres con efectos específicos probados, frente a los 36 previamente documentados. `Docs/DeckCoverageMatrix.md` detalla cada carta, la prueba que aporta evidencia y las ramas aún no verificadas; los archivos de §9.2 y las demás carpetas siguen sin revisión exhaustiva, por lo que este resultado no es un inventario funcional completo.
+El barrido focalizado de pruebas ya existentes y P-25 amplió la evidencia explícita de la línea base de nueve mazos: la matriz acredita 119 nombres con efectos específicos probados, frente a los 36 previamente documentados. La lectura integral de 41/41 archivos de `Effects` reduce el riesgo de pasar por alto pruebas en esa carpeta, pero no clasifica todos sus casos por cada carta ni cubre las demás carpetas de tests; `Docs/DeckCoverageMatrix.md` conserva los límites de las ramas documentadas y no representa un inventario funcional completo.
 
-### 9.4 Consecuencia para las métricas
+### 9.4 Clasificación focalizada de Prosper (P-24/P-25)
 
-`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 114 efectos específicos, 15 soportes genéricos, 258 referencias sin prueba categorizada y 284 sin soporte identificado) y clasifica los dos nuevos: Aminatou (97: 21/22/5/49) y Multiverse Reforged (100: 13/24/7/56). La sección 9 registra además pruebas de comportamiento que no estaban en el resumen conservador. “Sin soporte identificado” no equivale a una demostración de ausencia funcional; cualquier lote de implementación requiere revisar de nuevo los tests y registros pertinentes.
+La búsqueda nominal de las cartas pendientes, seguida de las pruebas de `Xorn` y `Aetherflux Reservoir`, las clasificó inicialmente en `33/12/3/40`. P-25 suma evidencia específica para `Gut Shot` y `Snuff Out`; la matriz actualiza el total de Prosper a `35/12/3/38`. Las pruebas de `Xorn` confirman reemplazo de lotes de Treasure, copias, controladores y la tanda de `Inspired Tinkering`; `Aetherflux Reservoir` cubre ganancia, coste de vida y daño a jugador, pero no daño resuelto a permanentes. «Sin soporte identificado» describe una búsqueda conservadora, no ausencia funcional.
+
+### 9.5 Consecuencia para las métricas
+
+`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 119 efectos específicos, 15 soportes genéricos, 255 referencias sin prueba categorizada y 282 sin soporte identificado), clasifica Aminatou (97: 28/22/5/42), Multiverse Reforged (100: 14/24/7/55) y `prosper.txt` (88: 35/12/3/38). Doce evidencias específicas de Prosper son del lote P-24, dos de P-25 y 21 de pruebas previas. La auditoría funcional de cada mazo sigue pendiente; “Sin soporte identificado” no equivale a una demostración de ausencia.

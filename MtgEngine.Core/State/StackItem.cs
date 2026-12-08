@@ -26,6 +26,7 @@ public sealed record StackItem
     public int KickerCount { get; init; }
     public IReadOnlyList<int> ConvokedCreatureIds { get; init; } = [];
     public int? GiftRecipientPlayerId { get; init; }
+    public Zone CastFromZone { get; init; } = Zone.Hand;
 
     public Zone GetZoneWhenLeavingStack(Zone intendedDestination) => CastOption switch
     {

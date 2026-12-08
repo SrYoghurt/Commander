@@ -157,6 +157,7 @@ public static class ActivatedAbilityRegistry
         SplitAndSpecialMechanicsRules.RegisterActivatedAbilities(map);
         RegisterArtifactsAndTokens(map);
         CreatureAbilityRegistry.Register(map);
+        AetherfluxReservoirRules.RegisterActivatedAbility(map);
         return map;
     }
 

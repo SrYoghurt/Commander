@@ -178,7 +178,8 @@ public static class InteractionEffectHandlers
         StackItem item,
         int treasureTokensForTargetController,
         List<GameEvent> events,
-        bool onlyIfBlue = false)
+        bool onlyIfBlue = false,
+        bool exileCounteredSpell = false)
     {
         if (item.TargetIds.Count == 0) return;
         var targetStackItem = state.Stack.FirstOrDefault(s => s.StackItemId == item.TargetIds[0]);
@@ -200,7 +201,7 @@ public static class InteractionEffectHandlers
         events.Add(new SpellCounteredEvent(targetStackItem.StackItemId, item.ControllerId));
         if (targetStackItem.IsSpell && !targetStackItem.IsCopy)
         {
-            var destination = targetStackItem.GetZoneWhenLeavingStack(Zone.Graveyard);
+            var destination = targetStackItem.GetZoneWhenLeavingStack(exileCounteredSpell ? Zone.Exile : Zone.Graveyard);
             state.MoveCardZone(targetStackItem.SourceInstanceId, destination);
             events.Add(new ZoneChangedEvent(targetStackItem.SourceInstanceId, Zone.Stack, destination));
         }

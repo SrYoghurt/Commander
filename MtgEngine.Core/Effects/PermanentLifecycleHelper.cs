@@ -9,17 +9,24 @@ namespace MtgEngine.Core.Effects;
 /// </summary>
 public static class PermanentLifecycleHelper
 {
-    public static void ExileTopPlayable(GameState state, int controllerId, int count, ExilePlayExpiry expiry, List<GameEvent> events)
+    public static IReadOnlyList<int> ExileTopPlayable(
+        GameState state, int controllerId, int count, ExilePlayExpiry expiry, List<GameEvent> events,
+        Func<CardInstance, bool>? permissionFilter = null, bool freeCast = false, int? linkedSourceId = null)
     {
         var player = state.GetPlayer(controllerId);
+        var exiledIds = new List<int>();
         for (var i = 0; i < count && player.Library.Count > 0; i++)
         {
             var topId = player.Library[^1];
             var card = state.GetCard(topId);
             state.MoveCardZone(topId, Zone.Exile);
-            card.ExilePlayPermission = new PlayFromExilePermission(controllerId, expiry, state.TurnNumber);
+            if (permissionFilter?.Invoke(card) != false)
+                card.ExilePlayPermission = new PlayFromExilePermission(
+                    controllerId, expiry, state.TurnNumber, FreeCast: freeCast, LinkedSourceId: linkedSourceId);
             events.Add(new ZoneChangedEvent(topId, Zone.Library, Zone.Exile));
+            exiledIds.Add(topId);
         }
+        return exiledIds;
     }
 
     public static void AddCounters(CardInstance card, int controllerId, CounterType type, int amount, List<GameEvent> events)
@@ -110,6 +117,8 @@ public static class PermanentLifecycleHelper
         {
             card.ChosenCreatureType = PickDefaultChosenCreatureType(state, card.ControllerId);
         }
+
+        WishclawTalismanRules.InitializeCounters(card);
     }
 
     private static string PickDefaultChosenCreatureType(GameState state, int controllerId)

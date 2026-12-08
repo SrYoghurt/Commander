@@ -6,6 +6,10 @@ internal static class NewDeckCommanderRules
     {
         NewDeckCommanderTriggerRules.Register(map);
         NewDeckSpellCastTriggerRules.Register(map);
+        ProsperCommanderTriggerRules.Register(map);
+        GlimpseDelayedTriggerRules.Register(map);
+        GalvanicRelayTriggerRules.Register(map);
+        AetherfluxReservoirRules.RegisterTriggers(map);
         YgraFoodTriggerRules.Register(map);
     }
 }
