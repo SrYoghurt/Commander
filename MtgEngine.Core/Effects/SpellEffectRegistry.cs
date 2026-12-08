@@ -76,7 +76,7 @@ public static class SpellEffectRegistry
         LibrarySearchSpellRegistry.Register(map);
         GiftSpellRegistry.Register(map);
         StackManipulationSpellRegistry.RegisterSpells(map);
-        return map;
+        return NewDeckSpellRegistry.Register(map);
     }
 
     private static void RegisterRampAndMana(Dictionary<string, SpellEffectDefinition> map)
