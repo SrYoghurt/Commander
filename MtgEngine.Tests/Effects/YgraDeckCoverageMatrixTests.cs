@@ -39,8 +39,8 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(deckCards.Count, matrixCards.Length);
         Assert.Equal(matrixCards.Length, matrixCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(deckCards.SetEquals(matrixCards), "La matriz debe cubrir todas las cartas únicas del mazo y ninguna otra.");
-        Assert.Equal(21, matrixRows.Count(row => row[2] == "Efecto específico probado"));
-        Assert.Equal(16, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
+        Assert.Equal(22, matrixRows.Count(row => row[2] == "Efecto específico probado"));
+        Assert.Equal(15, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
         Assert.Equal(18, matrixRows.Count(row => row[2] == "Solo definición o script"));
         Assert.Equal(31, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
     }
@@ -160,11 +160,48 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(uniqueCards.Length, totals.Values.Sum());
         foreach (var documentedRow in documentedRows)
             Assert.Contains(documentedRow, matrix, StringComparison.Ordinal);
-        Assert.Contains("| Unión de los nueve catálogos | 671 | 35 | 16 | 330 | 290 |", matrix, StringComparison.Ordinal);
+        Assert.Contains("| Unión de los nueve catálogos | 671 | 36 | 15 | 330 | 290 |", matrix, StringComparison.Ordinal);
         _output.WriteLine($"Unión de catálogos ({uniqueCards.Length} nombres distintos): "
             + string.Join("; ", Categories.Select(category => $"{category}: {totals.GetValueOrDefault(category)}")));
         _output.WriteLine("Las coincidencias literales del código solo cuentan como definición, nunca como efecto probado; "
             + "los nombres sin coincidencia ni fila de evidencia quedan en 'Sin soporte identificado'.");
+    }
+
+    [Fact]
+    public void P21_NewDeckInventory_ShouldClassifyEveryUniqueCard()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var decksDirectory = Path.Combine(root, "Data", "decks");
+        var matrixPath = Path.Combine(root, "Docs", "DeckCoverageMatrix.md");
+        var matrixLines = File.ReadAllLines(matrixPath);
+        var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Aminatou_control_B3.txt"] = (97, 17, 22, 5, 53),
+            ["Multiverse_Reforged.txt"] = (100, 11, 24, 7, 58)
+        };
+
+        foreach (var expected in expectedCounts)
+        {
+            var cards = ReadUniqueCardNames(Path.Combine(decksDirectory, expected.Key));
+            var classifications = ReadNewDeckClassifications(matrixLines, expected.Key);
+            var counts = classifications.Values.GroupBy(status => status, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+
+            Assert.Equal(expected.Value.Cards, cards.Count);
+            Assert.Equal(cards.Count, classifications.Count);
+            Assert.True(cards.SetEquals(classifications.Keys), $"La clasificación de {expected.Key} debe incluir cada carta única una vez.");
+            Assert.Equal(expected.Value.Specific, counts.GetValueOrDefault(Categories[0]));
+            Assert.Equal(expected.Value.Generic, counts.GetValueOrDefault(Categories[1]));
+            Assert.Equal(expected.Value.Definitions, counts.GetValueOrDefault(Categories[2]));
+            Assert.Equal(expected.Value.Unidentified, counts.GetValueOrDefault(Categories[3]));
+            _output.WriteLine($"{expected.Key}: {cards.Count} únicas; "
+                + string.Join("; ", Categories.Select(category => $"{category}: {counts.GetValueOrDefault(category)}")));
+        }
+
+        var newDeckCards = expectedCounts.Keys
+            .SelectMany(deckName => ReadUniqueCardNames(Path.Combine(decksDirectory, deckName)))
+            .ToArray();
+        Assert.Equal(167, newDeckCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     private static HashSet<string> ReadUniqueCardNames(string deckPath) => File.ReadLines(deckPath)
@@ -179,6 +216,30 @@ public sealed class YgraDeckCoverageMatrixTests
         .Select(line => line.Split('|').Select(cell => cell.Trim().Trim('`')).ToArray())
         .Where(cells => cells.Length >= 4 && Categories.Contains(cells[2], StringComparer.Ordinal))
         .ToDictionary(cells => NormalizeCardName(cells[1]), cells => cells[2], StringComparer.OrdinalIgnoreCase);
+
+    private static Dictionary<string, string> ReadNewDeckClassifications(string[] matrixLines, string deckName)
+    {
+        var start = Array.FindIndex(matrixLines, line => line.StartsWith($"### `{deckName}`", StringComparison.Ordinal));
+        Assert.True(start >= 0, $"Falta la sección de clasificación de {deckName}.");
+        var end = Array.FindIndex(matrixLines, start + 1, line => line.StartsWith("### ", StringComparison.Ordinal) || line.StartsWith("## ", StringComparison.Ordinal));
+        if (end < 0) end = matrixLines.Length;
+
+        var classifications = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var cells in matrixLines.Skip(start).Take(end - start)
+                     .Where(line => line.StartsWith('|'))
+                     .Select(line => line.Split('|').Select(cell => cell.Trim()).ToArray())
+                     .Where(cells => cells.Length >= 4 && Categories.Contains(cells[1], StringComparer.Ordinal)))
+        {
+            var names = cells[3].Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Select(name => name.Trim('`'))
+                .ToArray();
+            Assert.Equal(int.Parse(cells[2]), names.Length);
+            foreach (var name in names)
+                Assert.True(classifications.TryAdd(NormalizeCardName(name), cells[1]), $"{name} aparece más de una vez en la clasificación de {deckName}.");
+        }
+
+        return classifications;
+    }
 
     private static string NormalizeCardName(string name) => name.Replace('’', '\'').Trim();
 
