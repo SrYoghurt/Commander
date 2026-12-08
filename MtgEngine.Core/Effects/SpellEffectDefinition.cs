@@ -27,4 +27,5 @@ public sealed record SpellEffectDefinition(
     IReadOnlyList<TargetSlotDefinition>? TargetSlots = null,
     bool AllowMultipleModes = false,
     TargetKind? KickedTargetKind = null,
-    IReadOnlyList<TargetSlotDefinition>? GiftTargetSlots = null);
+    IReadOnlyList<TargetSlotDefinition>? GiftTargetSlots = null,
+    SpellAlternativeCostDefinition? AlternativeCost = null);

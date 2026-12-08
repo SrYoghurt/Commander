@@ -125,6 +125,7 @@ public static class ActionPromptOptionBuilder
         if (kind == TargetKind.SpellOnStack)
             foreach (var item in state.Stack)
             {
+                if (!item.IsSpell) continue;
                 var detail = string.IsNullOrWhiteSpace(item.AbilityText) ? item.CardName : $"{item.CardName}: {item.AbilityText}";
                 options.Add(new($"{detail} (J{item.ControllerId + 1})", () => ps.SelectExplicitTarget(state.ViewerPlayerId, item.StackItemId)));
             }

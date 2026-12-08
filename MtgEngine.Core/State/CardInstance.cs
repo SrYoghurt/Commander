@@ -32,6 +32,7 @@ public sealed class CardInstance
         CurrentZone = source.CurrentZone;
         IsCommander = source.IsCommander;
         IsToken = source.IsToken;
+        EnteredBattlefieldTurnNumber = source.EnteredBattlefieldTurnNumber;
         IsTapped = source.IsTapped;
         HasSummoningSickness = source.HasSummoningSickness;
         DamageMarked = source.DamageMarked;
@@ -71,6 +72,7 @@ public sealed class CardInstance
     public Zone CurrentZone { get; set; }
     public bool IsCommander { get; }
     public bool IsToken { get; }
+    public int EnteredBattlefieldTurnNumber { get; set; }
     public bool IsTapped { get; set; }
     public bool HasSummoningSickness { get; set; }
     public int DamageMarked { get; set; }

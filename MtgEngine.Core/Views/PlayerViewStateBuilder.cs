@@ -137,6 +137,7 @@ public static class PlayerViewStateBuilder
             InstanceId = card.InstanceId,
             Name = CardFaceHelper.GetName(card),
             ManaCost = manaCostText,
+            Colors = [.. new[] { "W", "U", "B", "R", "G" }.Where(color => CardTypeHelper.HasColor(card.Definition, color))],
             TypeLine = chars.TypeLine,
             OracleText = CardFaceHelper.GetOracleText(card),
             ImagePath = CardFaceHelper.GetImagePath(card),
@@ -159,6 +160,7 @@ public static class PlayerViewStateBuilder
             RequiredTargetKind = spellDef?.TargetKind
                 ?? (AuraRules.IsAura(card.Definition) ? AuraRules.GetEnchantTargetKind(card.Definition) : TargetKind.None),
             RequiredAdditionalCost = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None,
+            AlternativeCost = spellDef?.AlternativeCost,
             XCount = ManaCostParser.Parse(manaCostText).XCount,
             MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, payer, card, card.CurrentZone) : 0,
             HasKicker = hasKicker,

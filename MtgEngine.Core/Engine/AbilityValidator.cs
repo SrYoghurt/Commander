@@ -128,9 +128,15 @@ public static class AbilityValidator
             return "La criatura tiene mareo de invocación.";
         }
 
-        if (ability.LifeCost > 0 && player.Life < ability.LifeCost)
+        if (ability.LifeCost > 0 && (player.Life < ability.LifeCost || player.LifeTotalCantChangeUntilNextTurn))
         {
             return "Vida insuficiente para pagar el coste de la habilidad.";
+        }
+
+        if (ability.CounterCostType is { } counterType
+            && card.Counters.GetValueOrDefault(counterType) < ability.CounterCostAmount)
+        {
+            return "No hay suficientes contadores para pagar el coste de la habilidad.";
         }
 
         if (ability.OncePerTurn && card.HasActivatedOncePerTurnAbility)

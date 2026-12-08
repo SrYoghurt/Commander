@@ -19,5 +19,6 @@ public enum CounterType
     Kick,
     Finality,
     Lore,
-    Soul
+    Soul,
+    Wish
 }

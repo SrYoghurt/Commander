@@ -154,9 +154,9 @@ public static partial class SpellTargetValidator
     }
 
     private static string? ValidateStackTarget(GameState state, int targetId) =>
-        state.Stack.Any(item => item.StackItemId == targetId)
+        state.Stack.Any(item => item.StackItemId == targetId && item.IsSpell)
             ? null
-            : "El hechizo objetivo ya no está en la pila.";
+            : "El hechizo objetivo ya no está en la pila o no es un hechizo.";
 
     private static string? ValidatePlayerTarget(GameState state, int targetId)
     {
@@ -171,7 +171,7 @@ public static partial class SpellTargetValidator
     {
         if (state.Players.Any(p => p.PlayerId == targetId && !p.HasLost))
         {
-            return null;
+            return ValidatePlayerTarget(state, targetId);
         }
 
         return ValidateBattlefieldTarget(state, casterPlayerId, TargetKind.CreatureOrPlaneswalker, targetId);

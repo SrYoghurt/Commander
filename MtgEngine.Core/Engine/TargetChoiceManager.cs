@@ -158,6 +158,9 @@ public static partial class TargetChoiceManager
             case TargetChoiceEffectKind.ExileColoredPermanent when !isPlayer:
                 ExileColoredPermanent(state, targetId, events);
                 break;
+            case TargetChoiceEffectKind.GiveControl when isPlayer:
+                TransferPermanentControl(state, choice.SourceInstanceId, targetId);
+                break;
             case TargetChoiceEffectKind.DealDamage:
                 DealDamage(state, choice.SourceInstanceId, targetId, isPlayer, choice.Amount, events);
                 break;
@@ -214,34 +217,4 @@ public static partial class TargetChoiceManager
         }
     }
 
-    private static void DealDamage(
-        GameState state, int sourceInstanceId, int targetId, bool isPlayer, int baseAmount, List<GameEvent> events)
-    {
-        if (baseAmount <= 0) return;
-        state.Cards.TryGetValue(sourceInstanceId, out var source);
-
-        if (isPlayer)
-        {
-            var player = state.GetPlayer(targetId);
-            if (player.HasLost) return;
-            var dmg = source is not null
-                ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, baseAmount, isCombatDamage: false, targetIsPlayer: true)
-                : baseAmount;
-            if (dmg <= 0) return;
-            ResourceEffectHandlers.AdjustLife(player, -dmg, events);
-            events.Add(new DamageDealtEvent(sourceInstanceId, player.PlayerId, dmg, IsCombatDamage: false, IsCommanderDamage: false));
-            return;
-        }
-
-        if (!state.Cards.TryGetValue(targetId, out var perm) || perm.CurrentZone != Zone.Battlefield) return;
-        var permDmg = source is not null
-            ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, perm.ControllerId, baseAmount, isCombatDamage: false)
-            : baseAmount;
-        if (permDmg <= 0) return;
-        if (CardFaceHelper.IsPlaneswalker(perm))
-            perm.Counters[CounterType.Loyalty] = Math.Max(0, perm.Counters.GetValueOrDefault(CounterType.Loyalty, 0) - permDmg);
-        if (CardCharacteristicEvaluator.IsCreature(state, perm))
-            perm.DamageMarked += permDmg;
-        events.Add(new DamageDealtEvent(sourceInstanceId, perm.InstanceId, permDmg, IsCombatDamage: false, IsCommanderDamage: false));
-    }
 }

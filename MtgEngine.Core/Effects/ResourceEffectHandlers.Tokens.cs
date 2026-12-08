@@ -47,6 +47,7 @@ public static partial class ResourceEffectHandlers
         string[]? colors = null)
     {
         if (count <= 0) return;
+        if (applyReplacement) count += TokenReplacementRegistry.GetAdditionalTokenCount(state, controllerId, name);
 
         var addsFood = applyReplacement && ControlsCard(state, controllerId, "Peregrin Took");
         var manufactors = applyReplacement ? CountAcademyManufactors(state, controllerId) : 0;
@@ -97,6 +98,7 @@ public static partial class ResourceEffectHandlers
     public static void CreateTokenCopies(GameState state, int controllerId, CardInstance template, int count, List<GameEvent> events)
     {
         if (count <= 0) return;
+        count += TokenReplacementRegistry.GetAdditionalTokenCount(state, controllerId, CardFaceHelper.GetName(template));
         var addsFood = ControlsCard(state, controllerId, "Peregrin Took");
         var manufactors = CountAcademyManufactors(state, controllerId);
         var academySetsPerToken = manufactors == 0 ? 0 : Math.Min(27, (int)Math.Pow(3, manufactors - 1));

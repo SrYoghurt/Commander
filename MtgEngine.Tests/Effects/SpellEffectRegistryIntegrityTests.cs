@@ -96,9 +96,11 @@ public sealed class SpellEffectRegistryIntegrityTests
                 problems.Add($"{name}: tiene objetivo ({definition.TargetKind}) pero no TargetPrompt");
             }
 
-            if (definition.AdditionalCost != SpellAdditionalCostKind.None && definition.ExtraCastCheck is null)
+            if (definition.AdditionalCost != SpellAdditionalCostKind.None
+                && definition.ExtraCastCheck is null
+                && definition.AdditionalCost != SpellAdditionalCostKind.ExileRedCards)
             {
-                problems.Add($"{name}: declara coste adicional ({definition.AdditionalCost}) sin ExtraCastCheck");
+                problems.Add($"{name}: declara coste adicional ({definition.AdditionalCost}) sin una ruta de validación reconocida");
             }
         }
 

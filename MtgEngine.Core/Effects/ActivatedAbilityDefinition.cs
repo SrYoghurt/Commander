@@ -33,4 +33,6 @@ public sealed record ActivatedAbilityDefinition(
     int SacrificeControlledCount = 1,
     bool ForageCost = false,
     Func<GameState, CardInstance, int>? ManaChoiceCount = null,
-    Action<GameState, StackItem, IReadOnlyList<ManaColor>, List<GameEvent>>? ResolveManaChoices = null);
+    Action<GameState, StackItem, IReadOnlyList<ManaColor>, List<GameEvent>>? ResolveManaChoices = null,
+    CounterType? CounterCostType = null,
+    int CounterCostAmount = 0);

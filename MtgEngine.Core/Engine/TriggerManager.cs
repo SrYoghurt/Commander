@@ -23,6 +23,7 @@ public sealed class TriggerManager
         for (var i = startIndex; i < endIndex; i++)
         {
             CollectTriggersForEvent(state, events[i], pending, queuedFoodSacrificeTriggers);
+            DelayedEffectRules.ConsumeAtEndStep(state, events[i]);
             EmblemRules.QueueTriggersForEvent(state, events[i], events);
         }
 
@@ -79,9 +80,11 @@ public sealed class TriggerManager
 
             var triggeredPlayerId = definition.GetTriggeredPlayerId?.Invoke(state, source, gameEvent)
                 ?? context.TriggeredPlayerId;
+            var triggerValue = definition.GetTriggerValue?.Invoke(state, source, gameEvent) ?? context.TriggerValue;
+            var targetIds = definition.GetTargetIds?.Invoke(state, source, gameEvent) ?? context.TargetIds;
             var copies = TriggerMultiplierCalculator.GetMultiplier(state, source, definition.Kind, gameEvent);
             for (var copy = 0; copy < copies; copy++)
-                pending.Add((definition, source, context.TriggerValue, triggeredPlayerId, context.TargetIds));
+                pending.Add((definition, source, triggerValue, triggeredPlayerId, targetIds));
         }
     }
 
@@ -117,6 +120,12 @@ public sealed class TriggerManager
             && state.Cards.TryGetValue(dd.SourceId, out var deadDealer))
         {
             yield return deadDealer;
+        }
+
+        foreach (var delayedSourceId in DelayedEffectRules.GetEndStepSourceIds(state, ev))
+        {
+            if (state.Cards.TryGetValue(delayedSourceId, out var delayedSource))
+                yield return delayedSource;
         }
 
         if (ev is SpellPutOnStackEvent spell

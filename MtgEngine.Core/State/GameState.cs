@@ -40,6 +40,7 @@ public sealed partial class GameState
         PendingCardChoices = [];
         PendingOptionChoices = [];
         PendingTargetChoices = [];
+        PendingDelayedEffects = [];
         PendingDieReturnIds = [];
         PendingForcedSacrificeIds = [];
         ExtraTurnPlayerIds = [];
@@ -61,6 +62,8 @@ public sealed partial class GameState
         PendingCardChoices = [.. source.PendingCardChoices];
         PendingOptionChoices = [.. source.PendingOptionChoices];
         PendingTargetChoices = [.. source.PendingTargetChoices];
+        PendingDelayedEffects = source.PendingDelayedEffects
+            .Select(effect => effect with { CardInstanceIds = [.. effect.CardInstanceIds] }).ToList();
         PendingDieReturnIds = [.. source.PendingDieReturnIds];
         PendingForcedSacrificeIds = [.. source.PendingForcedSacrificeIds];
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
@@ -103,6 +106,7 @@ public sealed partial class GameState
     public List<PendingCardChoice> PendingCardChoices { get; }
     public List<PendingOptionChoice> PendingOptionChoices { get; }
     public List<PendingTargetChoice> PendingTargetChoices { get; }
+    public List<PendingDelayedEffect> PendingDelayedEffects { get; }
     public bool HasPendingDecision =>
         IsInMulliganPhase || PendingCommanderReplacements.Count > 0 || PendingLibrarySearches.Count > 0
         || PendingCardChoices.Count > 0 || PendingOptionChoices.Count > 0 || PendingTargetChoices.Count > 0;
@@ -124,6 +128,7 @@ public sealed partial class GameState
     {
         GetPlayer(ownerId);
         var instance = new CardInstance(_nextInstanceId++, definition, ownerId, initialZone, isCommander, isToken);
+        if (initialZone == Zone.Battlefield) instance.EnteredBattlefieldTurnNumber = TurnNumber;
         _cards[instance.InstanceId] = instance;
         AddToZoneCollection(instance, initialZone);
         return instance;

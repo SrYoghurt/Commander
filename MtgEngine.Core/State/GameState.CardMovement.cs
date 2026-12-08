@@ -35,6 +35,7 @@ public sealed partial class GameState
         }
 
         card.CurrentZone = destination;
+        if (destination == Zone.Battlefield) card.EnteredBattlefieldTurnNumber = TurnNumber;
         card.CommanderReplacementResolvedInCurrentZone = false;
         AddToZoneCollection(card, destination);
     }

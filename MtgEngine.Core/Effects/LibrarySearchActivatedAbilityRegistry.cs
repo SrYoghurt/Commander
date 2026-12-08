@@ -11,6 +11,7 @@ internal static class LibrarySearchActivatedAbilityRegistry
     {
         RegisterDemolitionField(map);
         RegisterLilianaOfTheDarkRealms(map);
+        WishclawTalismanRules.Register(map);
     }
 
     private static void RegisterDemolitionField(Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> map)

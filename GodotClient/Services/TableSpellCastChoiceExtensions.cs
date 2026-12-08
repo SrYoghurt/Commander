@@ -69,18 +69,21 @@ public static class TableSpellCastChoiceExtensions
             TargetIds: targetIds,
             SelectedModes: prompt.ChosenModeIndex is int mode ? [mode] : null,
             XValue: prompt.ChosenXValue ?? 0,
-            AdditionalCostCardId: prompt.ChosenCostCardId,
+            AdditionalCostCardId: castOption == CastOptionKind.Alternative ? null : prompt.ChosenCostCardId,
             CastOption: castOption,
             KickerCount: kickerCount,
             ConvokeCreatureIds: prompt.ChosenConvokeCreatureIds is { Count: > 0 } convokeIds ? convokeIds : null,
             GiftRecipientPlayerId: prompt.GiftRecipientPlayerId,
-            AdditionalCostCardIds: prompt.ChosenExileCostCardIds);
+            AdditionalCostCardIds: prompt.ChosenExileCostCardIds,
+            AlternativeCostCardId: castOption == CastOptionKind.Alternative ? prompt.ChosenCostCardId : null,
+            AlternativeCostCardIds: castOption == CastOptionKind.Alternative ? prompt.ChosenAlternativeCostCardIds : null);
     }
 
     private static bool IsSupportedCastOption(CardView card, CastOptionKind castOption) => castOption switch
     {
         CastOptionKind.Normal => true,
         CastOptionKind.Gift => SpellCastPromptRules.HasGift(card),
+        CastOptionKind.Alternative => card.AlternativeCost is not null,
         CastOptionKind.Adventure => SpellCastPromptRules.HasAdventure(card),
         CastOptionKind.RoomBackHalf => SpellCastPromptRules.IsRoom(card),
         _ => false

@@ -48,6 +48,8 @@ internal static class NewDeckSpellRegistry
             ResolveFracture, ExtraTargetCheck: ValidateFractureTarget);
         // P-21: destruye criatura o planeswalker y permite a su controlador buscar una básica.
         map["Erode"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", ResolveErode);
+        ProsperDeckSpellRegistry.Register(map);
+        AlternativeCostSpellRegistry.Register(map);
         return map;
     }
 

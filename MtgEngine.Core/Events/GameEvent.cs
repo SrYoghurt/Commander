@@ -41,6 +41,7 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(CountersAddedEvent), "counters_added")]
 [JsonDerivedType(typeof(EmblemCreatedEvent), "emblem_created")]
 [JsonDerivedType(typeof(CardsRevealedEvent), "cards_revealed")]
+[JsonDerivedType(typeof(LandPlayedFromExileEvent), "land_played_from_exile")]
 public abstract record GameEvent;
 
 public sealed record TurnStartedEvent(int TurnNumber, int ActivePlayerId) : GameEvent;
@@ -169,3 +170,5 @@ public sealed record CardsRevealedEvent(
     int PlayerId,
     IReadOnlyList<int> CardInstanceIds,
     IReadOnlyList<string> CardNames) : GameEvent;
+
+public sealed record LandPlayedFromExileEvent(int PlayerId, int CardInstanceId) : GameEvent;

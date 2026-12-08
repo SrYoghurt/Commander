@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Effects;
@@ -97,8 +98,30 @@ public static class TableTargetFilter
         CastOptionKind.Retrace => card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId && HasType(card, "Land"),
         CastOptionKind.ExplorationBroodship => card.CurrentZone == Zone.Battlefield
             && card.ControllerId == viewerPlayerId && HasType(card, "Land"),
+        CastOptionKind.Alternative => IsValidAlternativeCostCard(card, prompt.Card, viewerPlayerId, prompt.ChosenAlternativeCostCardIds),
         _ => IsValidAdditionalCostCard(card, prompt.Card, viewerPlayerId)
     };
+
+    public static bool IsValidAlternativeCostCard(
+        CardView card, CardView spell, int viewerPlayerId, IReadOnlyList<int>? selectedCardIds = null)
+    {
+        var cost = spell.AlternativeCost;
+        if (cost is null) return false;
+        if (selectedCardIds?.Contains(card.InstanceId) == true) return false;
+        var validZone = cost.CardPaymentKind switch
+        {
+            SpellAlternativeCostCardPaymentKind.ExileFromHand => card.CurrentZone == Zone.Hand
+                && card.OwnerId == viewerPlayerId && card.InstanceId != spell.InstanceId,
+            SpellAlternativeCostCardPaymentKind.SacrificeCreature => card.CurrentZone == Zone.Battlefield
+                && card.ControllerId == viewerPlayerId && HasType(card, "Creature"),
+            SpellAlternativeCostCardPaymentKind.ReturnToHand => card.CurrentZone == Zone.Battlefield
+                && card.ControllerId == viewerPlayerId,
+            _ => false
+        };
+        return validZone
+            && (cost.RequiredCardColor is null || card.Colors.Any(color => color.Equals(cost.RequiredCardColor, StringComparison.OrdinalIgnoreCase)))
+            && (cost.RequiredCardSubtype is null || card.TypeLine.Contains(cost.RequiredCardSubtype, StringComparison.OrdinalIgnoreCase));
+    }
 
     public static string BuildAbilityCostPromptText(PendingAbilityDiscardPrompt prompt)
     {

@@ -72,7 +72,8 @@ public enum CastOptionKind
     Retrace = 8,
     Adventure = 9,
     RoomBackHalf = 10,
-    ExplorationBroodship = 11
+    ExplorationBroodship = 11,
+    Alternative = 12
 }
 
 public sealed record CastSpellAction(
@@ -86,7 +87,9 @@ public sealed record CastSpellAction(
     int KickerCount = 0,
     IReadOnlyList<int>? ConvokeCreatureIds = null,
     int? GiftRecipientPlayerId = null,
-    IReadOnlyList<int>? AdditionalCostCardIds = null) : PlayerAction(PlayerId);
+    IReadOnlyList<int>? AdditionalCostCardIds = null,
+    int? AlternativeCostCardId = null,
+    IReadOnlyList<int>? AlternativeCostCardIds = null) : PlayerAction(PlayerId);
 
 public sealed record ActivateAbilityAction(
     int PlayerId,

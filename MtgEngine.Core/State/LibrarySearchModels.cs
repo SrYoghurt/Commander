@@ -69,7 +69,9 @@ public sealed record PendingLibrarySearch(
     IReadOnlyList<int> EligibleCardInstanceIds,
     int LibraryOwnerId = -1,
     bool RevealSelected = false,
-    PlayFromExilePermission? GrantedExilePlayPermission = null)
+    PlayFromExilePermission? GrantedExilePlayPermission = null,
+    int? ControlTransferPermanentId = null,
+    int? ControlTransferChooserPlayerId = null)
 {
     public int EffectiveLibraryOwnerId => LibraryOwnerId >= 0 ? LibraryOwnerId : PlayerId;
 }

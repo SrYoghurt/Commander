@@ -33,6 +33,8 @@ public sealed class StackResolver
             : StackCostPayer.PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         if (action.CastOption == CastOptionKind.Escape)
             StackCostPayer.PayEscapeCostCards(state, action.AdditionalCostCardIds, events);
+        else if (SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost == SpellAdditionalCostKind.ExileRedCards)
+            StackCostPayer.ExileAdditionalCostCards(state, action.AdditionalCostCardIds, events);
         player.SpellsCastThisTurn++;
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) player.InstantSorceryCastThisTurn++;
         if (CardTypeHelper.HasColor(card.Definition, "U") || CardTypeHelper.HasColor(card.Definition, "B"))
@@ -56,7 +58,8 @@ public sealed class StackResolver
             CastOption = action.CastOption,
             KickerCount = action.KickerCount,
             ConvokedCreatureIds = action.ConvokeCreatureIds ?? [],
-            GiftRecipientPlayerId = action.CastOption == CastOptionKind.Gift ? action.GiftRecipientPlayerId : null
+            GiftRecipientPlayerId = action.CastOption == CastOptionKind.Gift ? action.GiftRecipientPlayerId : null,
+            CastFromZone = sourceZone
         };
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition))
             player.MaxInstantSorceryManaValueThisTurn = Math.Max(player.MaxInstantSorceryManaValueThisTurn,

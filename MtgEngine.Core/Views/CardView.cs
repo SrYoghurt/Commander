@@ -50,6 +50,7 @@ public sealed record CardView
     public required int InstanceId { get; init; }
     public required string Name { get; init; }
     public string ManaCost { get; init; } = string.Empty;
+    public IReadOnlyList<string> Colors { get; init; } = [];
     public string TypeLine { get; init; } = string.Empty;
     public string OracleText { get; init; } = string.Empty;
     public string ImagePath { get; init; } = string.Empty;
@@ -71,6 +72,7 @@ public sealed record CardView
     public IReadOnlyList<ActivatedAbilityView> AvailableHandAbilities { get; init; } = [];
     public TargetKind RequiredTargetKind { get; init; }
     public SpellAdditionalCostKind RequiredAdditionalCost { get; init; }
+    public SpellAlternativeCostDefinition? AlternativeCost { get; init; }
     public int XCount { get; init; }
     public int MaxAffordableX { get; init; }
     public bool HasKicker { get; init; }
