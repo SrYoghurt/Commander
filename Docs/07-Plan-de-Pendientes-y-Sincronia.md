@@ -1,9 +1,9 @@
 # 07 — Plan de Resolución de Pendientes y Sincronía Docs ↔ Código
 
-> Documento operativo. Verificado contra el código de `master` el 2026-12-07 (commits `19e364e` y `6e67808`).
+> Documento operativo. Sincronizado contra la integración `146d3d7` y la clasificación P-21 de los dos mazos nuevos el 2026-12-08; la revisión de pruebas y código sigue siendo parcial.
 > Etiquetas de origen: **[DOC]** declarado en docs · **[DED]** deducido · **[VERIF]** por verificar.
 > Estados: `Pendiente` · `En curso` · `Hecho` · `Sin verificar` (no se pudo comprobar en código).
-> **Aviso de alcance:** la revisión del código es parcial. Solo se abrieron 10 de los 37 archivos de `MtgEngine.Tests/Effects` (ver sección 9). Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
+> **Aviso de alcance:** la revisión integral sigue parcial: se revisaron 17 de los 37 archivos de `MtgEngine.Tests/Effects`, además de un archivo de `Scripting`. Para P-21 se buscaron los 197 nombres en todos los tests y archivos de `MtgEngine.Core`, y se inspeccionaron las coincidencias que podían probar comportamiento; esto no reemplaza la lectura exhaustiva de los archivos restantes. Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
 
 ---
 
@@ -38,15 +38,15 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 - [ ] Carta manual con comentario de motivo e ID de tarea.
 - [ ] Ningún archivo de `MtgEngine.Core` supera 250 líneas.
 
-## 3. Estado verificado (2026-12-07)
+## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 331/331 y `GodotClient.Tests` 20/20.
+Base de pruebas: `MtgEngine.Tests` 339/339 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
 
 ### Paso 0 — Guardas de sincronía
 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
-| P-00a | `DeckCardCoverageAuditTests` que genera `Docs/reference/cobertura-cartas.md` | Pendiente (parcial) | Existen `Docs/DeckCoverageMatrix.md` y `YgraDeckCoverageMatrixTests` (671 nombres: 34 probados, 16 genéricos, 330 sin prueba, 291 sin soporte). No audita contra todos los registros. La matriz subestima: ver sección 9. |
+| P-00a | `DeckCardCoverageAuditTests` que genera `Docs/reference/cobertura-cartas.md` | Pendiente (parcial) | `YgraDeckCoverageMatrixTests` conserva la línea base de nueve mazos y comprueba la clasificación manual P-21 de los dos nuevos (97 + 100 entradas únicas; 167 nombres en la unión). Aún no audita automáticamente contra todos los registros; ver sección 9. |
 | P-00b | `DocsConsistencyTests` (tipos citados en docs existen; contador `N/N`) | Pendiente | `tests-and-engine-improvements.md` lo declara pendiente. |
 
 ### Bloque A — Estabilidad del motor
@@ -75,14 +75,14 @@ Base de pruebas: `MtgEngine.Tests` 331/331 y `GodotClient.Tests` 20/20.
 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
-| P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 9 mazos (meta 8–12). |
-| P-21 | Programar cartas `Sin soporte` por mazo | En curso | 291 sin soporte y 330 sin prueba según `DeckCoverageMatrix`; cifra probablemente inflada (sección 9). |
+| P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 11 mazos (meta 8–12). |
+| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | Clasificación completa de catálogo: Aminatou (97) = 17 efectos específicos, 22 genéricos, 5 solo definición y 53 sin soporte identificado; Multiverse Reforged (100) = 11, 24, 7 y 58, respectivamente. Continúa la implementación de cartas sin prueba específica; ver matriz y §9. |
 | P-22 | Partida real 4P por Tailscale | Pendiente | `[ ]` en `Docs/05`. Bitácora en `Docs/reference/bitacora-partidas.md`. |
 | P-23 | Ramas de búsqueda pendientes: lanzar carta exiliada por *Bargain*, *Harmonize*, otras lealtades de *Liliana of the Dark Realms* | Pendiente | Declarado en `Docs/05`. |
 
 ### Bloque D — Mecánicas posiblemente ausentes
 
-Regla: no implementar si ninguna carta de los 9 mazos la necesita, y solo después de cumplir la sección 0.
+Regla: no implementar una mecánica si ninguna carta de los 11 mazos la necesita, verificando antes los tests y registros relevantes. El catálogo está clasificado, pero la revisión integral de tests sigue parcial. Cumplir primero las guardas de sincronía de la sección 0.
 
 | ID | Mecánica | Estado | Verificación |
 | :-- | :-- | :-- | :-- |
@@ -125,45 +125,55 @@ Regla: no implementar si ninguna carta de los 9 mazos la necesita, y solo despu�
 ## 6. Registro de avance
 
 ### Hecho
+
+El contador de cada fila conserva el resultado del cierre fechado; la base actual está en la sección 3.
+
 | Fecha | ID | Commit | Tests (N/N) |
 | :-- | :-- | :-- | :-- |
 | 2026-12-07 | P-20 | `19e364e` | 331/331 + 20/20 |
 
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
-- P-21: cobertura de cartas de los 9 mazos.
-- Revisión de tests para completar la sección 9 (27 archivos de `Effects` sin abrir).
+- P-21: clasificación de los dos mazos nuevos terminada; siguen en curso los lotes de implementación para cartas sin prueba específica (seis cartas P-21 ya probadas).
+- Revisión parcial de la sección 9: quedan 20 archivos de `MtgEngine.Tests/Effects` sin revisar, además de las áreas indicadas en §9.2.
 
 ### Siguiente paso
-- Terminar de revisar los archivos pendientes de la sección 9; cerrar el checklist de P-10/P-11; implementar P-00a y P-00b; luego P-02 y P-01.
+- Prioridad de cobertura: escoger lotes P-21 de las categorías “solo definición” y “sin soporte identificado”, revisando los tests/registros de cada mecánica antes de codificar; después completar P-00a como auditoría reproducible de todos los registros.
+- Carril de calidad del motor: cerrar el checklist manual P-10/P-11; después P-00b y las tareas P-02/P-01. No desplazar el inventario P-21 con estas tareas salvo que aparezca un bloqueo.
 
 ## 7. Casillas de `Docs/05` por corregir
 
 - "Hechizos Modales, Valor `{X}` y Costes Alternativos" tiene todos sus subpuntos en `[x]`; revisar y marcar el padre.
 - "Efectos Continuos / Layers Básicos (Nivel 5)" tiene todos sus subpuntos en `[x]`; revisar y marcar el padre.
-- `Docs/tests-and-engine-improvements.md` dice "Actualizado tras el commit `0fb3d2e`"; actualizar a `6e67808`.
 
 ## 8. Orden recomendado
 
-1. Checklist manual de P-10 y P-11.
-2. P-00a y P-00b.
-3. P-02, P-01, P-03, P-06.
-4. P-22 (partida real 4P) y bitácora.
-5. P-21 y P-23 según la cobertura.
-6. Bloque D solo si P-00a muestra cartas que lo necesiten.
+Prioridad inmediata — cobertura de cartas:
+1. Inventario P-21 clasificado: 97 nombres en `Aminatou_control_B3.txt` y 100 en `Multiverse_Reforged.txt`; 167 distintos en la unión. Revisar pruebas y registros de cada mecánica candidata antes de decidir que falta soporte.
+2. Seleccionar nuevos lotes P-21 por evidencia y mecánicas reutilizables; completar P-00a para hacer automática la clasificación sin extrapolar la línea base de nueve mazos.
+
+Carril de calidad y cierre:
+3. Completar el checklist manual de P-10/P-11 y P-00b.
+4. P-02, P-01, P-03 y P-06.
+5. P-22 (partida real 4P) y bitácora; P-23 según los resultados de cobertura.
+6. Bloque D solo si la auditoría demuestra que una mecánica es necesaria en los mazos actuales.
 7. P-12, P-13 y opcionales.
 
-## 9. Mecánicas con prueba que no estaban documentadas (revisión parcial, 2026-12-07)
+## 9. Mecánicas con prueba que no estaban documentadas (revisión parcial, 2026-12-08)
 
-Encontradas leyendo `MtgEngine.Tests/Effects`. No es exhaustivo.
+Encontradas leyendo tests y haciendo una búsqueda nominal de los dos catálogos nuevos en tests y Core. No es una revisión exhaustiva de la suite.
 
 ### 9.1 Archivos de test revisados
 
-`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`, `StaticAndReplacementCardsTests`, `DoubleFacedAndTokenTests`.
+`NewDeckCommanderMechanicsTests` (lectura cortada al final del archivo), `CardAuditAndPhyrexianTests`, `KeywordsAndPreventionBlockThreeTests`, `DeckCardsBlockTwoTests`, `GroupFourRulingTests`, `ActivatedAbilitiesAndTriggersTests`, `RulingComplianceTests`, `StaticAndReplacementCardsTests`, `DoubleFacedAndTokenTests`, `AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `PlayFromExileBlockTwoTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StationAndGiftTests`, `YgraDeckCoverageMatrixTests`, `NewDeckCardCoverageTests` y `ForgeChoicesAndZethiBlockOneTests`.
 
-### 9.2 Archivos de test NO revisados (revisar antes de afirmar que algo falta)
+Consulta puntual para P-21 (no equivale a revisión completa del archivo): `GroupTwoRulingFixesTests` y fragmentos de `TutorsAndLandsRulingTests`.
 
-`AllSearchersPromptTests`, `AurasAndVehiclesBlockThreeTests`, `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `EmblemsAndConvokeTests`, `GroupOneCardChoiceTests`, `GroupTwoRulingFixesTests`, `GroupThreeTargetChoiceTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `PlayFromExileBlockTwoTests`, `PreparedAdventureRoomAndMorbidTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `StationAndGiftTests`, `TutorsAndLandsRulingTests`, `YgraDeckCoverageMatrixTests`, `ZethiMultikickerTests`. Tampoco se revisaron las carpetas de test `Engine` (salvo nombres), `Scripting`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards` y `GodotClient.Tests`.
+### 9.2 Archivos de test sin revisión exhaustiva (revisar antes de afirmar que algo falta)
+
+`CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `EmblemsAndConvokeTests`, `GroupOneCardChoiceTests`, `GroupTwoRulingFixesTests`, `GroupThreeTargetChoiceTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `PreparedAdventureRoomAndMorbidTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `TutorsAndLandsRulingTests` y `ZethiMultikickerTests` (20 archivos de `Effects`). Tampoco se revisaron de forma exhaustiva las carpetas de test `Engine` (salvo nombres), `Scripting` (se consultó `ForgeChoicesAndZethiBlockOneTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards` y `GodotClient.Tests`.
+
+`GroupTwoRulingFixesTests` y `TutorsAndLandsRulingTests` se consultaron solo para las cartas candidatas indicadas abajo; siguen sin revisión exhaustiva y permanecen en esta lista.
 
 ### 9.3 Mecánicas y cartas con prueba
 
@@ -192,6 +202,17 @@ Encontradas leyendo `MtgEngine.Tests/Effects`. No es exhaustivo.
 | Restricción por tipo de hechizo objetivo | *Dovin's Veto* | `RulingComplianceTests` |
 | Exilio en vez de morir | *Anger of the Gods* | `RulingComplianceTests` |
 | Efectos que benefician al controlador del objetivo | *Nature's Claim*, *Assassin's Trophy* | `RulingComplianceTests` |
+| Aura de reanimación que retorna una criatura y modifica sus características; sacrificio de la criatura cuando el Aura sale | *Animate Dead* | `AurasAndVehiclesBlockThreeTests` |
+| Tutor genérico a mano y tutor que coloca la carta en el tope a cambio de vidas | *Demonic Tutor*, *Vampiric Tutor* | `TutorsAndLandsRulingTests` (consulta puntual) |
+| Fetchland: pago de vida y sacrificio; buscar por subtipo y pagar vida para que la shockland entre enderezada | *Bloodstained Mire*, *Blood Crypt* | `ActivatedAbilitiesAndTriggersTests` |
+| Fetchland de Mountain/Plains resuelta con filtro válido | *Arid Mesa* | `AllSearchersPromptTests` |
+| Maná condicionado por identidad de color del comandante y tierras del oponente | *Command Tower*, *Exotic Orchard* | `TutorsAndLandsRulingTests` (consulta puntual) |
+| Disparador de contadores puestos en permanentes y elección de objetivo rival | *All Will Be One* | `DeckCardsBlockTwoTests` |
+| Robo al convertirse un oponente en el segundo robo de su turno | *Faerie Mastermind* | `DeckCardsBlockTwoTests` |
+| Devoción a negro en ETB, pérdida de vida rival y ganancia propia | *Gray Merchant of Asphodel* | `DeckCardsBlockTwoTests` |
+| Disminución de fuerza/resistencia y drenaje cuando mueren criaturas de oponentes | *Massacre Wurm* | `GroupTwoRulingFixesTests` (consulta puntual) |
+| Ritual que agrega tres manás negros | *Dark Ritual* | `SpellEffectsAndTargetingTests` |
+| Exiliar criatura objetivo y ganar vida igual a su fuerza | *Swords to Plowshares* | `SpellEffectsAndTargetingTests` |
 | Tierras con efectos propios | *Ancient Tomb*, *Golgari Rot Farm* | `RulingComplianceTests` |
 | Token con tamaño ligado al hechizo lanzado | *Deekah, Fractal Theorist* | `RulingComplianceTests` |
 | Coste adicional validado | *Harrow* | `RulingComplianceTests` |
@@ -208,7 +229,13 @@ Encontradas leyendo `MtgEngine.Tests/Effects`. No es exhaustivo.
 | MDFC jugado por la cara posterior como tierra (`PlayBackFace`), entra girada y proyecta la imagen trasera | *Malakir Rebirth // Malakir Mire* | `DoubleFacedAndTokenTests` |
 | Transformación por Landfall (7.ª tierra) y habilidad de lealtad de la cara trasera con token propio | *Nissa, Vastwood Seer // Nissa, Sage Animist* | `DoubleFacedAndTokenTests` |
 | Reducción de coste y contadores de carga que transforman a tierra | *Primal Amulet // Primal Wellspring* | `DoubleFacedAndTokenTests` |
+| Persist: objetivo propio no legendario en cementerio y retorno con contador `-1/-1` | *Persist* | `NewDeckCardCoverageTests` (P-21) |
+| Threshold de siete cartas en el cementerio al resolver | *Stitch Together* | `NewDeckCardCoverageTests` (P-21); la carta fuente no cuenta para el umbral |
+| Retorno de permanente propio de valor de maná 3 o menos | *Sevinne's Reclamation* | `NewDeckCardCoverageTests` (P-21); *Flashback* sigue sin cobertura |
+| Limpieza de criaturas y reducción de coste por criatura | *Vanquish the Horde* | `NewDeckCardCoverageTests` (P-21) |
+| Exilio de permanente objetivo de valor de maná 4 o más | *Despark* | `NewDeckCardCoverageTests` (P-21) |
+| Destrucción de artefacto, encantamiento o planeswalker objetivo | *Fracture* | `NewDeckCardCoverageTests` (P-21) |
 
 ### 9.4 Consecuencia para las métricas
 
-`DeckCoverageMatrix` cuenta 34 efectos específicos probados. Solo con los archivos revisados ya hay más de 40 cartas con pruebas de comportamiento fuera de esa lista, así que la cifra de 291 cartas "sin soporte" está sobrestimada. No uses esa cifra para decidir qué implementar sin cumplir la sección 0.
+`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (36 efectos específicos, 15 soportes genéricos y 290 nombres sin soporte identificado) y clasifica los dos nuevos: Aminatou (97: 17/22/5/53 por las cuatro categorías) y Multiverse Reforged (100: 11/24/7/58). La sección 9 registra además pruebas de comportamiento que no estaban en el resumen conservador. “Sin soporte identificado” no equivale a una demostración de ausencia funcional; cualquier lote de implementación requiere revisar de nuevo los tests y registros pertinentes.

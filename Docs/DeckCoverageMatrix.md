@@ -48,7 +48,7 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Barren Moor | Soporte genérico probado | Flujo genérico para jugar una tierra; cycling no verificado. |
 | Bojuka Bog | Solo definición o script | Trigger de entrada registrado; sin prueba de resolución específica. |
 | Boseiju, Who Endures | Solo definición o script | Channel registrado; sin prueba de resolución específica. |
-| Command Tower | Soporte genérico probado | Flujo genérico para jugar una tierra; producción específica no verificada. |
+| Command Tower | Efecto específico probado | Produce maná dentro de la identidad de color del comandante; `TutorsAndLandsRulingTests`. |
 | Forest | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná. |
 | Grim Backwoods | Soporte genérico probado | Flujo genérico para jugar una tierra; texto específico no verificado. |
 | Haunted Mire | Soporte genérico probado | Flujo genérico para jugar una tierra; texto específico no verificado. |
@@ -97,8 +97,8 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 
 | Estado | Cartas |
 |---|---:|
-| Efecto específico probado | 21 |
-| Soporte genérico probado | 16 |
+| Efecto específico probado | 22 |
+| Soporte genérico probado | 15 |
 | Solo definición o script | 18 |
 | Sin soporte identificado | 31 |
 | Script externo solamente | 0 confirmadas |
@@ -161,35 +161,46 @@ La línea base reproducible es de **671 nombres distintos en la unión** y **793
 
 | Archivo del mazo | Cartas únicas | Efecto específico probado | Soporte genérico probado | Solo definición o script | Sin soporte identificado |
 |---|---:|---:|---:|---:|---:|
-| `Bello The bard.txt` | 85 | 0 | 3 | 46 | 36 |
-| `chunli.txt` | 88 | 0 | 1 | 63 | 24 |
-| `Korvold.txt` | 97 | 3 | 3 | 61 | 30 |
-| `Kuja.txt` | 79 | 0 | 2 | 60 | 17 |
-| `lord_windgrace.txt` | 91 | 1 | 4 | 65 | 21 |
-| `neko waifu.txt` | 92 | 9 | 3 | 18 | 62 |
-| `polilla.txt` | 88 | 1 | 2 | 57 | 28 |
-| `rootha_casino mage.txt` | 87 | 4 | 1 | 7 | 75 |
-| `ygra_beatdown.txt` | 86 | 21 | 16 | 18 | 31 |
-| Unión de los nueve catálogos | 671 | 35 | 16 | 330 | 290 |
+| `Bello The bard.txt` | 85 | 1 | 2 | 46 | 36 |
+| `chunli.txt` | 88 | 1 | 0 | 63 | 24 |
+| `Korvold.txt` | 97 | 4 | 2 | 61 | 30 |
+| `Kuja.txt` | 79 | 1 | 1 | 60 | 17 |
+| `lord_windgrace.txt` | 91 | 2 | 3 | 65 | 21 |
+| `neko waifu.txt` | 92 | 10 | 2 | 18 | 62 |
+| `polilla.txt` | 88 | 2 | 1 | 57 | 28 |
+| `rootha_casino mage.txt` | 87 | 5 | 0 | 7 | 75 |
+| `ygra_beatdown.txt` | 86 | 22 | 15 | 18 | 31 |
+| Unión de los nueve catálogos | 671 | 36 | 15 | 330 | 290 |
 
-La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. Esta clasificación es una línea base de auditoría, **no una cobertura funcional completa ni un porcentaje de cartas terminadas**: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
+La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. La fila de `Command Tower` refleja ahora la prueba de su producción de maná y los conteos de esta línea base se actualizaron en consecuencia. Esta clasificación es una línea base de auditoría, **no una cobertura funcional completa ni un porcentaje de cartas terminadas**: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
 
-## Aminatou y Multiverse Reforged — inventario parcial P-21
+## Aminatou y Multiverse Reforged — clasificación P-21
 
-Los dos archivos añadidos llevan el catálogo actual a 11 mazos, pero no se incorporan a los conteos de categorías de la línea base anterior: sus cartas restantes aún no han sido auditadas individualmente. El parser encuentra 97 nombres únicos en `Aminatou_control_B3.txt` (100 cartas contando copias y comandante) y 100 nombres únicos en `Multiverse_Reforged.txt`.
+Se buscaron las 197 entradas únicas sumadas entre ambos catálogos en `MtgEngine.Tests/**` y `MtgEngine.Core/**`, y se inspeccionaron las coincidencias que podían probar comportamiento. Una mención en parser/importación/validación no cuenta como prueba del efecto. **Soporte genérico probado** cubre únicamente el flujo general de jugar una tierra; no confirma su texto impreso. **Solo definición o script** identifica una referencia/registro sin prueba directa del efecto. **Sin soporte identificado** es un resultado conservador de esta búsqueda, no una afirmación de ausencia funcional.
 
-| Archivo | Nombres únicos inventariados |
+Los dos mazos tienen 97 y 100 nombres únicos, respectivamente; comparten 30 y forman una unión de 167 nombres. Los resultados se mantienen separados de la matriz histórica de nueve mazos; `YgraDeckCoverageMatrixTests` comprueba la clasificación y sus conteos.
+
+| Archivo | Nombres únicos |
 |---|---:|
 | `Aminatou_control_B3.txt` | 97 |
 | `Multiverse_Reforged.txt` | 100 |
 
-Cobertura de cartas confirmada en esta iteración (pruebas `NewDeckCardCoverageTests`, ID P-21):
+### `Aminatou_control_B3.txt` — 97 nombres únicos
 
-- `Persist`: devuelve una criatura propia no legendaria del cementerio con un contador `-1/-1`.
-- `Stitch Together`: devuelve la criatura objetivo a la mano con menos de siete cartas en el cementerio propio, o al campo con siete o más; la fuente del hechizo no cuenta para *Threshold*.
-- `Sevinne's Reclamation`: devuelve al campo una carta de permanente propia de valor de maná 3 o menos. La línea de *Flashback* no está implementada.
-- `Vanquish the Horde`: destruye criaturas y usa el descuento genérico por criatura presente en `OracleText`.
-- `Despark`: exilia un permanente objetivo de valor de maná 4 o más.
-- `Fracture`: destruye un artefacto, encantamiento o planeswalker objetivo.
+| Estado | Cantidad | Cartas |
+|---|---:|---|
+| Efecto específico probado | 17 | `Animate Dead`; `Command Tower`; `Dark Ritual`; `Demonic Tutor`; `Despark`; `Entomb`; `Exotic Orchard`; `Faerie Mastermind`; `Fracture`; `Gray Merchant of Asphodel`; `Massacre Wurm`; `Persist`; `Reanimate`; `Sevinne's Reclamation`; `Stitch Together`; `Swords to Plowshares`; `Vanquish the Horde` |
+| Soporte genérico probado | 22 | `Adarkar Wastes`; `Caves of Koilos`; `Fetid Heath`; `Gleaming Bastion`; `Godless Shrine`; `Grand Coliseum`; `Hallowed Fountain`; `Hidden Lair`; `Island`; `Meticulous Archive`; `Plains`; `Raffine's Tower`; `Reflecting Pool`; `Sea of Clouds`; `Shadowy Backstreet`; `Starting Town`; `Sunken Ruins`; `Swamp`; `Undercity Sewers`; `Underground River`; `Vault of Champions`; `Watery Grave` |
+| Solo definición o script | 5 | `Flooded Strand`; `Marsh Flats`; `Mystic Gate`; `Path to Exile`; `Polluted Delta` |
+| Sin soporte identificado | 53 | `Abhorrent Oculus`; `Airbender Ascension`; `Aminatou, the Fateshifter`; `Angel of the Ruins`; `Angel's Grace`; `Arcane Signet`; `Archaeomancer`; `Authority of the Consuls`; `Aven Mindcensor`; `Blasphemous Edict`; `Blind Obedience`; `Buried Alive`; `Consecrated Sphinx`; `Dance of the Dead`; `Deadly Rollick`; `Eldrazi Displacer`; `Elesh Norn, Mother of Machines`; `Erode`; `Fellwar Stone`; `Flare of Denial`; `Force of Despair`; `Force of Negation`; `Force of Will`; `Grand Abolisher`; `Into the Flood Maw`; `Jin-Gitaxias, Core Augur`; `Living Death`; `Malcolm, Alluring Scoundrel`; `Mana Drain`; `Mental Misstep`; `Mindbreak Trap`; `Necromancy`; `Nezahal, Primal Tide`; `Nowhere to Run`; `Orim's Chant`; `Overlord of the Floodpits`; `Pact of Negation`; `Peregrine Drake`; `Phial of Galadriel`; `Psychic Frog`; `Pull from Eternity`; `Raffine, Scheming Seer`; `Sister Hospitaller`; `Snuff Out`; `Sol Ring`; `Stifle`; `Summon: Bahamut`; `Swan Song`; `Tale's End`; `Trickbind`; `Venser, Shaper Savant`; `Victimize`; `Voice of Victory` |
 
-Se confirmó soporte previo con pruebas para `Animate Dead` (`AurasAndVehiclesBlockThreeTests`), `Reanimate` (`ActivatedAbilitiesAndTriggersTests`), `Entomb` (`AllSearchersPromptTests`) y `Swords to Plowshares` (`SpellEffectsAndTargetingTests`). Esta comprobación puntual no es una clasificación completa de ninguno de los dos mazos.
+### `Multiverse_Reforged.txt` — 100 nombres únicos
+
+| Estado | Cantidad | Cartas |
+|---|---:|---|
+| Efecto específico probado | 11 | `All Will Be One`; `Arid Mesa`; `Blasphemous Act`; `Blood Crypt`; `Bloodstained Mire`; `Command Tower`; `Dark Ritual`; `Exotic Orchard`; `Swords to Plowshares`; `Vampiric Tutor`; `Vanquish the Horde` |
+| Soporte genérico probado | 24 | `Cascade Bluffs`; `Clifftop Retreat`; `Dragonskull Summit`; `Drowned Catacomb`; `Fetid Heath`; `Glacial Fortress`; `Godless Shrine`; `Great Hall of the Citadel`; `Hallowed Fountain`; `Interplanar Beacon`; `Island`; `Isolated Chapel`; `Mountain`; `Plains`; `Plaza of Heroes`; `Reflecting Pool`; `Rugged Prairie`; `Sacred Foundry`; `Spire of Industry`; `Steam Vents`; `Sulfur Falls`; `Sunken Ruins`; `Swamp`; `Watery Grave` |
+| Solo definición o script | 7 | `Flooded Strand`; `Graven Cairns`; `Marsh Flats`; `Mystic Gate`; `Path to Exile`; `Polluted Delta`; `Scalding Tarn` |
+| Sin soporte identificado | 58 | `Ajani Unrelenting`; `Aminatou, the Fateshifter`; `Arcane Signet`; `As Foretold`; `Astral Cornucopia`; `Authority of the Consuls`; `Blasphemous Edict`; `Blind Obedience`; `Chandra, Torch of Defiance`; `Chromatic Lantern`; `Commodore Guff`; `Dack Fayden`; `Deadly Rollick`; `Elspeth, Storm Slayer`; `Farewell`; `Fellwar Stone`; `Gideon's Memorial`; `Ichormoon Gauntlet`; `Improvisation Capstone`; `Jace, Multiverse Architect`; `Jace, Reality Sculptor`; `Jace, the Mind Sculptor`; `Karn, the Great Creator`; `Kaya the Inexorable`; `Loyal Tutor`; `Mana Drain`; `Nicol Bolas, Dragon-God`; `Nicol Bolas, Planeswalker`; `Oath of Gideon`; `Oath of Teferi`; `One with the Multiverse`; `Phial of Galadriel`; `Restoration Seminar`; `Return to the Light Realms`; `Sol Ring`; `Tale's End`; `Talisman of Conviction`; `Talisman of Creativity`; `Talisman of Dominance`; `Talisman of Hierarchy`; `Talisman of Indulgence`; `Talisman of Progress`; `Teferi, Temporal Archmage`; `The Elderspell`; `The Eternal Wanderer`; `The Meathook Massacre`; `The Theorist, Jace Beleren`; `Toxic Deluge`; `Ugin, Eye of the Storms`; `Ugin, the Ineffable`; `Ugin, the Spirit Dragon`; `Vandalblast`; `Vraska, Betrayal's Sting`; `Way of the Mentor`; `Way of the Necromancer`; `Way of the Pyromancer`; `Will Kenrith`; `Worn Powerstone` |
+
+Los efectos específicos se basan en estas pruebas revisadas: `NewDeckCardCoverageTests` (seis cartas P-21); `AurasAndVehiclesBlockThreeTests` (`Animate Dead`); `SpellEffectsAndTargetingTests` (`Dark Ritual`, `Swords to Plowshares`); `TutorsAndLandsRulingTests` (`Demonic Tutor`, `Vampiric Tutor`, `Command Tower`, `Exotic Orchard`); `AllSearchersPromptTests` (`Entomb`, `Arid Mesa`); `DeckCardsBlockTwoTests` (`Faerie Mastermind`, `Gray Merchant of Asphodel`, `All Will Be One`); `GroupTwoRulingFixesTests` (`Massacre Wurm`); `ActivatedAbilitiesAndTriggersTests` (`Reanimate`, `Bloodstained Mire`, `Blood Crypt`). Las otras fetchlands/filtro registradas no tienen prueba directa identificada para su habilidad; `Path to Exile` tampoco tiene prueba directa de resolución en los archivos encontrados. *Flashback* de `Sevinne's Reclamation`, los modos de `Farewell`, *Overload* de `Vandalblast` y la reducción por pago de vida de `Toxic Deluge` quedan pendientes de cobertura específica.

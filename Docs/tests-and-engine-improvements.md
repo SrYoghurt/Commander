@@ -6,7 +6,7 @@ Mejorar la calidad de `MtgEngine.Tests/Engine` y aumentar la robustez y mantenib
 
 ## Estado de avance
 
-Actualizado tras el commit `0fb3d2e` (cierra el issue #1) y los cambios de la rama `perplexity-dev`.
+Estado sincronizado con la integración `146d3d7` y la actualización P-21 del 2026-12-08; las entradas fechadas abajo conservan sus resultados históricos.
 
 ### Aplicado
 
@@ -114,8 +114,8 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 
 ## Actualización 2026-12-08 — P-21 y catálogo de 11 mazos
 
-- Suite completa: `MtgEngine.Tests` 338/338 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
+- Suite completa: `MtgEngine.Tests` 339/339 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
 - P-21 añade pruebas de resolución para `Persist`, `Stitch Together`, `Sevinne's Reclamation`, `Vanquish the Horde`, `Despark` y `Fracture`; `Sevinne's Reclamation` no cubre todavía *Flashback*.
 - La búsqueda de soporte previo confirmó `Animate Dead`, `Reanimate`, `Entomb` y `Swords to Plowshares` en tests ya existentes; se reutilizó esa cobertura en lugar de duplicar efectos.
-- `Data/decks/` contiene 11 archivos. `Aminatou_control_B3.txt` tiene 97 nombres únicos y `Multiverse_Reforged.txt` 100; la clasificación funcional completa de ambos sigue pendiente.
-- La matriz de los nueve decks auditados queda en 671 nombres: 35 efectos específicos probados, 16 soportes genéricos, 330 referencias sin prueba categorizada y 290 sin soporte identificado. No representa porcentaje funcional global.
+- La clasificación P-21 ya cubre los 97 nombres de `Aminatou_control_B3.txt` (17 efectos específicos, 22 soportes genéricos, 5 solo definición y 53 sin soporte identificado) y los 100 de `Multiverse_Reforged.txt` (11, 24, 7 y 58); los catálogos comparten 30 nombres y suman 167 en su unión. El test `P21_NewDeckInventory_ShouldClassifyEveryUniqueCard` valida nombres, categorías y conteos.
+- La matriz de los nueve decks auditados queda en 671 nombres: 36 efectos específicos probados, 15 soportes genéricos, 330 referencias sin prueba categorizada y 290 sin soporte identificado. El cambio respecto a la actualización previa refleja la prueba encontrada para `Command Tower`. No representa porcentaje funcional global.
