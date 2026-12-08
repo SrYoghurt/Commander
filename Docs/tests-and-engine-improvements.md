@@ -111,3 +111,11 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - `Docs/DeckCoverageMatrix.md` clasifica 671 nombres únicos: 34 efectos específicos probados, 16 soportes genéricos, 330 referencias sin prueba categorizada y 291 sin soporte identificado; no representa un porcentaje total funcional.
 - `CardsPoolImageIntegrityTests` verifica las imágenes del catálogo local si existe la caché, ignorada por Git. En este equipo se comprobaron 677 imágenes de cartas y 30 imágenes de tokens.
 - P-00a/P-00b permanecen pendientes; P-10/P-11 tienen pruebas automatizadas, pero falta completar el checklist manual de Godot.
+
+## Actualización 2026-12-08 — P-21 y catálogo de 11 mazos
+
+- Suite completa: `MtgEngine.Tests` 338/338 y `GodotClient.Tests` 20/20 (`dotnet test MtgCommander.sln`).
+- P-21 añade pruebas de resolución para `Persist`, `Stitch Together`, `Sevinne's Reclamation`, `Vanquish the Horde`, `Despark` y `Fracture`; `Sevinne's Reclamation` no cubre todavía *Flashback*.
+- La búsqueda de soporte previo confirmó `Animate Dead`, `Reanimate`, `Entomb` y `Swords to Plowshares` en tests ya existentes; se reutilizó esa cobertura en lugar de duplicar efectos.
+- `Data/decks/` contiene 11 archivos. `Aminatou_control_B3.txt` tiene 97 nombres únicos y `Multiverse_Reforged.txt` 100; la clasificación funcional completa de ambos sigue pendiente.
+- La matriz de los nueve decks auditados queda en 671 nombres: 35 efectos específicos probados, 16 soportes genéricos, 330 referencias sin prueba categorizada y 290 sin soporte identificado. No representa porcentaje funcional global.

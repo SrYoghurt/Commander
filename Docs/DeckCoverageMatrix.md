@@ -115,6 +115,7 @@ Selección de cartas de `Data/decks/neko waifu.txt` auditadas durante esta itera
 | Y’shtola, Night’s Blessed | Efecto específico probado | Drenaje por hechizos no criatura y robo al final del turno; `NewDeckCommanderMechanicsTests`. |
 | Archaeomancer's Map | Efecto específico probado | ETB busca hasta dos Plains básicas a la mano; el landfall rival permite poner una tierra propia de la mano al campo; `DeckLibrarySearchTests`. |
 | Demolition Field | Efecto específico probado | Destruye tierra no básica de oponente y ofrece búsqueda básica a ambos jugadores; `DeckLibrarySearchTests`. |
+| Despark | Efecto específico probado | Exilia un permanente de MV 4 o más; `NewDeckCardCoverageTests` (P-21). |
 | Liliana of the Dark Realms | Efecto específico probado | `+1` busca cualquier carta con subtipo Swamp; `DeckLibrarySearchTests`. Las habilidades `-3` y `-6` siguen pendientes. |
 | Kambal, Consul of Allocation | Efecto específico probado | Dispara por hechizo no criatura lanzado por oponente, pierde y gana vidas; `NewDeckCommanderMechanicsTests`. |
 | Lotho, Corrupt Shirriff | Efecto específico probado | Primer hechizo que lanza cada oponente en el turno crea Treasure y hace perder 1 vida; `NewDeckCommanderMechanicsTests`. |
@@ -165,10 +166,30 @@ La línea base reproducible es de **671 nombres distintos en la unión** y **793
 | `Korvold.txt` | 97 | 3 | 3 | 61 | 30 |
 | `Kuja.txt` | 79 | 0 | 2 | 60 | 17 |
 | `lord_windgrace.txt` | 91 | 1 | 4 | 65 | 21 |
-| `neko waifu.txt` | 92 | 8 | 3 | 18 | 63 |
+| `neko waifu.txt` | 92 | 9 | 3 | 18 | 62 |
 | `polilla.txt` | 88 | 1 | 2 | 57 | 28 |
 | `rootha_casino mage.txt` | 87 | 4 | 1 | 7 | 75 |
 | `ygra_beatdown.txt` | 86 | 21 | 16 | 18 | 31 |
-| Unión de los nueve catálogos | 671 | 34 | 16 | 330 | 291 |
+| Unión de los nueve catálogos | 671 | 35 | 16 | 330 | 290 |
 
 La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. Esta clasificación es una línea base de auditoría, **no una cobertura funcional completa ni un porcentaje de cartas terminadas**: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
+
+## Aminatou y Multiverse Reforged — inventario parcial P-21
+
+Los dos archivos añadidos llevan el catálogo actual a 11 mazos, pero no se incorporan a los conteos de categorías de la línea base anterior: sus cartas restantes aún no han sido auditadas individualmente. El parser encuentra 97 nombres únicos en `Aminatou_control_B3.txt` (100 cartas contando copias y comandante) y 100 nombres únicos en `Multiverse_Reforged.txt`.
+
+| Archivo | Nombres únicos inventariados |
+|---|---:|
+| `Aminatou_control_B3.txt` | 97 |
+| `Multiverse_Reforged.txt` | 100 |
+
+Cobertura de cartas confirmada en esta iteración (pruebas `NewDeckCardCoverageTests`, ID P-21):
+
+- `Persist`: devuelve una criatura propia no legendaria del cementerio con un contador `-1/-1`.
+- `Stitch Together`: devuelve la criatura objetivo a la mano con menos de siete cartas en el cementerio propio, o al campo con siete o más; la fuente del hechizo no cuenta para *Threshold*.
+- `Sevinne's Reclamation`: devuelve al campo una carta de permanente propia de valor de maná 3 o menos. La línea de *Flashback* no está implementada.
+- `Vanquish the Horde`: destruye criaturas y usa el descuento genérico por criatura presente en `OracleText`.
+- `Despark`: exilia un permanente objetivo de valor de maná 4 o más.
+- `Fracture`: destruye un artefacto, encantamiento o planeswalker objetivo.
+
+Se confirmó soporte previo con pruebas para `Animate Dead` (`AurasAndVehiclesBlockThreeTests`), `Reanimate` (`ActivatedAbilitiesAndTriggersTests`), `Entomb` (`AllSearchersPromptTests`) y `Swords to Plowshares` (`SpellEffectsAndTargetingTests`). Esta comprobación puntual no es una clasificación completa de ninguno de los dos mazos.
