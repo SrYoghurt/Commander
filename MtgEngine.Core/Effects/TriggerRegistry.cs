@@ -18,9 +18,11 @@ public static class TriggerRegistry
     public static IReadOnlyList<TriggerDefinition> GetTriggers(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return Registry.TryGetValue(definition.Name, out var list)
+        var registered = Registry.TryGetValue(definition.Name, out var list)
             ? list
             : CompiledScriptRegistry.GetTriggers(definition.Name);
+        var auraTriggers = GraveyardAuraTriggerRules.GetTriggers(definition);
+        return auraTriggers.Count == 0 ? registered : [.. registered, .. auraTriggers];
     }
 
     public static TriggerDefinition? FindByKey(string triggerKey)
@@ -44,6 +46,7 @@ public static class TriggerRegistry
             }
         }
 
+        if (GraveyardAuraTriggerRules.FindByKey(triggerKey) is { } auraTrigger) return auraTrigger;
         return CompiledScriptRegistry.FindTriggerByKey(triggerKey);
     }
 

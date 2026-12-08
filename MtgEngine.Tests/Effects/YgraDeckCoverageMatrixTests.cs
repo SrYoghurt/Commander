@@ -39,9 +39,9 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(deckCards.Count, matrixCards.Length);
         Assert.Equal(matrixCards.Length, matrixCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(deckCards.SetEquals(matrixCards), "La matriz debe cubrir todas las cartas únicas del mazo y ninguna otra.");
-        Assert.Equal(22, matrixRows.Count(row => row[2] == "Efecto específico probado"));
+        Assert.Equal(27, matrixRows.Count(row => row[2] == "Efecto específico probado"));
         Assert.Equal(15, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
-        Assert.Equal(18, matrixRows.Count(row => row[2] == "Solo definición o script"));
+        Assert.Equal(13, matrixRows.Count(row => row[2] == "Solo definición o script"));
         Assert.Equal(31, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
     }
 
@@ -106,7 +106,7 @@ public sealed class YgraDeckCoverageMatrixTests
     }
 
     [Fact]
-    public void DeckCatalog_ShouldClassifyEveryUniqueCardUsingVerifiedEvidenceOrConservativeFallback()
+    public void P21_DeckCatalog_ShouldClassifyEveryUniqueCardUsingVerifiedEvidenceOrConservativeFallback()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var decksDirectory = Path.Combine(root, "Data", "decks");
@@ -160,7 +160,9 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(uniqueCards.Length, totals.Values.Sum());
         foreach (var documentedRow in documentedRows)
             Assert.Contains(documentedRow, matrix, StringComparison.Ordinal);
-        Assert.Contains("| Unión de los nueve catálogos | 671 | 36 | 15 | 330 | 290 |", matrix, StringComparison.Ordinal);
+        var unionRow = $"| Unión de los nueve catálogos | {uniqueCards.Length} | "
+            + string.Join(" | ", Categories.Select(category => totals.GetValueOrDefault(category))) + " |";
+        Assert.True(matrix.Contains(unionRow, StringComparison.Ordinal), $"La unión debe documentarse como: {unionRow}");
         _output.WriteLine($"Unión de catálogos ({uniqueCards.Length} nombres distintos): "
             + string.Join("; ", Categories.Select(category => $"{category}: {totals.GetValueOrDefault(category)}")));
         _output.WriteLine("Las coincidencias literales del código solo cuentan como definición, nunca como efecto probado; "
@@ -176,7 +178,7 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixLines = File.ReadAllLines(matrixPath);
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Aminatou_control_B3.txt"] = (97, 17, 22, 5, 53),
+            ["Aminatou_control_B3.txt"] = (97, 19, 22, 5, 51),
             ["Multiverse_Reforged.txt"] = (100, 11, 24, 7, 58)
         };
 
@@ -214,8 +216,14 @@ public sealed class YgraDeckCoverageMatrixTests
     private static Dictionary<string, string> ReadExplicitClassifications(string matrixPath) => File.ReadLines(matrixPath)
         .Where(line => line.StartsWith('|'))
         .Select(line => line.Split('|').Select(cell => cell.Trim().Trim('`')).ToArray())
-        .Where(cells => cells.Length >= 4 && Categories.Contains(cells[2], StringComparer.Ordinal))
-        .ToDictionary(cells => NormalizeCardName(cells[1]), cells => cells[2], StringComparer.OrdinalIgnoreCase);
+        .Where(cells => cells.Length >= 4
+            && (Categories.Contains(cells[2], StringComparer.Ordinal)
+                || (cells[1].Contains(".txt", StringComparison.OrdinalIgnoreCase)
+                    && Categories.Contains(cells[3], StringComparer.Ordinal))))
+        .ToDictionary(
+            cells => NormalizeCardName(Categories.Contains(cells[2], StringComparer.Ordinal) ? cells[1] : cells[2]),
+            cells => Categories.Contains(cells[2], StringComparer.Ordinal) ? cells[2] : cells[3],
+            StringComparer.OrdinalIgnoreCase);
 
     private static Dictionary<string, string> ReadNewDeckClassifications(string[] matrixLines, string deckName)
     {

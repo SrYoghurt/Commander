@@ -77,9 +77,11 @@ public sealed class TriggerManager
             if (!context.Kinds.Contains(definition.Kind) || !definition.Matches(state, source, gameEvent)
                 || ShouldSkipDuplicateTrigger(definition, source, gameEvent, pending, queuedFoodSacrificeTriggers)) continue;
 
+            var triggeredPlayerId = definition.GetTriggeredPlayerId?.Invoke(state, source, gameEvent)
+                ?? context.TriggeredPlayerId;
             var copies = TriggerMultiplierCalculator.GetMultiplier(state, source, definition.Kind, gameEvent);
             for (var copy = 0; copy < copies; copy++)
-                pending.Add((definition, source, context.TriggerValue, context.TriggeredPlayerId, context.TargetIds));
+                pending.Add((definition, source, context.TriggerValue, triggeredPlayerId, context.TargetIds));
         }
     }
 
