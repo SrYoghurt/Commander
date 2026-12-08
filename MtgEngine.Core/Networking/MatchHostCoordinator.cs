@@ -118,7 +118,7 @@ public sealed class MatchHostCoordinator
         if (!result.IsSuccess) return HostDispatchResult.Fail(result.ErrorReason ?? "Acción ilegal.");
 
         var events = new List<GameEvent>(result.Events);
-        ResolvePendingBotLibrarySearches(events);
+        BotDecisionResolver.ResolveAll(_engine, _botSeats, events);
         if (action is EndTurnAction && _botSeats.Count > 0) DrainBotPriorities(events);
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
     }
@@ -162,10 +162,9 @@ public sealed class MatchHostCoordinator
         if (_engine is null) return;
         for (var i = 0; i < 64; i++)
         {
-            ResolvePendingBotLibrarySearches(collectedEvents);
+            BotDecisionResolver.ResolveAll(_engine, _botSeats, collectedEvents);
             var holderId = _engine.State.Players[_engine.State.PriorityPlayerIndex].PlayerId;
-            if (!_botSeats.Contains(holderId) || _engine.State.IsInMulliganPhase
-                || _engine.State.PendingCommanderReplacements.Count > 0 || _engine.State.PendingLibrarySearches.Count > 0)
+            if (!_botSeats.Contains(holderId) || _engine.State.HasPendingDecision)
             {
                 break;
             }
@@ -173,21 +172,7 @@ public sealed class MatchHostCoordinator
             var result = _engine.ExecuteAction(new PassPriorityAction(holderId));
             if (!result.IsSuccess) break;
             collectedEvents.AddRange(result.Events);
-            ResolvePendingBotLibrarySearches(collectedEvents);
-        }
-    }
-
-    private void ResolvePendingBotLibrarySearches(List<GameEvent> collectedEvents)
-    {
-        if (_engine is null || _botSeats.Count == 0) return;
-        for (var guard = 0; guard < 8; guard++)
-        {
-            var botSearch = _engine.State.PendingLibrarySearches.FirstOrDefault(s => _botSeats.Contains(s.PlayerId));
-            if (botSearch is null) return;
-            var picks = botSearch.EligibleCardInstanceIds.Take(botSearch.MaxSelect).ToArray();
-            var res = _engine.ExecuteAction(new ResolveLibrarySearchAction(botSearch.PlayerId, botSearch.SearchId, picks));
-            if (!res.IsSuccess) return;
-            collectedEvents.AddRange(res.Events);
+            BotDecisionResolver.ResolveAll(_engine, _botSeats, collectedEvents);
         }
     }
 

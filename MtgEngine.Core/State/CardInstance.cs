@@ -44,11 +44,21 @@ public sealed class CardInstance
         ReturnToBattlefieldTappedOnDie = source.ReturnToBattlefieldTappedOnDie;
         ReturnControlAtEndOfTurnToPlayerId = source.ReturnControlAtEndOfTurnToPlayerId;
         AttachedToId = source.AttachedToId;
+        LastBattlefieldAttachmentIds = [.. source.LastBattlefieldAttachmentIds];
+        HazelBrewmasterExiledCreatureIds = [.. source.HazelBrewmasterExiledCreatureIds];
         Counters = new Dictionary<CounterType, int>(source.Counters);
         Attachments = [.. source.Attachments];
         UntilEndOfTurnKeywords = [.. source.UntilEndOfTurnKeywords];
         UntilEndOfTurnPowerBonus = source.UntilEndOfTurnPowerBonus;
         UntilEndOfTurnToughnessBonus = source.UntilEndOfTurnToughnessBonus;
+        AnimationEffect = source.AnimationEffect;
+        ExilePlayPermission = source.ExilePlayPermission;
+        KickedTimes = source.KickedTimes;
+        PromisedGiftRecipientPlayerId = source.PromisedGiftRecipientPlayerId;
+        CantBlockThisTurn = source.CantBlockThisTurn;
+        IsPrepared = source.IsPrepared;
+        LeftDoorUnlocked = source.LeftDoorUnlocked;
+        RightDoorUnlocked = source.RightDoorUnlocked;
     }
 
     public int InstanceId { get; }
@@ -73,14 +83,53 @@ public sealed class CardInstance
     public bool ReturnToBattlefieldTappedOnDie { get; set; }
     public int? ReturnControlAtEndOfTurnToPlayerId { get; set; }
     public int? AttachedToId { get; set; }
+    public List<int> LastBattlefieldAttachmentIds { get; } = [];
+    public List<int> HazelBrewmasterExiledCreatureIds { get; } = [];
     public Dictionary<CounterType, int> Counters { get; } = [];
     public List<int> Attachments { get; } = [];
     public List<string> UntilEndOfTurnKeywords { get; } = [];
     public int UntilEndOfTurnPowerBonus { get; set; }
     public int UntilEndOfTurnToughnessBonus { get; set; }
+    public PermanentAnimationEffect? AnimationEffect { get; set; }
+    public PlayFromExilePermission? ExilePlayPermission { get; set; }
+    public int KickedTimes { get; set; }
+    public int? PromisedGiftRecipientPlayerId { get; set; }
+    public bool CantBlockThisTurn { get; set; }
+    public bool IsPrepared { get; set; }
+    public bool LeftDoorUnlocked { get; set; }
+    public bool RightDoorUnlocked { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.
     /// </summary>
     public CardInstance Clone() => new(this);
 }
+
+/// <summary>
+/// Efecto de animación de permanente en Capa 4 + 6 + 7b (ej. Nissa, Raging Ravine, Restless Ridgeline).
+/// </summary>
+public sealed record PermanentAnimationEffect(
+    int BasePower,
+    int BaseToughness,
+    IReadOnlyList<string> AddedSubtypes,
+    IReadOnlyList<string> AddedKeywords,
+    bool ExpiresAtEndOfTurn,
+    int? ExpiresAtControllerTurnStartPlayerId = null);
+
+public enum ExilePlayExpiry
+{
+    EndOfCurrentTurn,
+    EndOfAllowedPlayerNextTurn,
+    Indefinite
+}
+
+/// <summary>
+/// Permiso declarativo para jugar o lanzar una carta desde el exilio con caducidad opcional.
+/// </summary>
+public sealed record PlayFromExilePermission(
+    int AllowedPlayerId,
+    ExilePlayExpiry Expiry,
+    int GrantedOnTurnNumber,
+    bool FreeCast = false,
+    bool SpendManaAsAnyColor = false,
+    int? LinkedSourceId = null);

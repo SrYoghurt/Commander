@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.State;
 using MtgEngine.Core.Views;
@@ -27,6 +28,7 @@ public sealed class TableInteractionController
     public bool TryHandleLocalCardClick(PlayerViewState state, CardView card, out PlayerAction? action)
     {
         action = null;
+        if (TryHandlePendingTargetChoice(state, card, out action)) return true;
         if (Mulligan.TryHandleLocalClick(state, card)) return true;
         if (Prompts.IsWaitingForCardTarget
             && Prompts.TryResolveCardClick(state, card, out action)) return true;
@@ -39,12 +41,20 @@ public sealed class TableInteractionController
     public bool TryHandleOpponentCardClick(PlayerViewState state, CardView card, out PlayerAction? action)
     {
         action = null;
-        if (Combat.TryAssignBlockerTarget(state, card))
-        {
-            return true;
-        }
+        if (TryHandlePendingTargetChoice(state, card, out action)) return true;
+        if (Combat.TryAssignAttackerPlaneswalker(state, card)) return true;
+        if (Combat.TryAssignBlockerTarget(state, card)) return true;
 
         return Prompts.IsWaitingForCardTarget
             && Prompts.TryResolveCardClick(state, card, out action);
+    }
+
+    private static bool TryHandlePendingTargetChoice(PlayerViewState state, CardView card, out PlayerAction? action)
+    {
+        action = null;
+        if (state.PendingTargetChoice is not { } tc) return false;
+        if (tc.EligibleCardIds.Contains(card.InstanceId))
+            action = new ResolveTargetChoiceAction(state.ViewerPlayerId, tc.ChoiceId, card.InstanceId, TargetIsPlayer: false);
+        return true;
     }
 }

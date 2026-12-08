@@ -72,7 +72,7 @@ public partial class LobbyView : Control
         _deckOption = GetNode<OptionButton>($"{sb}/DeckRow/DeckOption");
         _reloadDecksButton = GetNode<Button>($"{sb}/DeckRow/ReloadDecksButton");
         _localCommanderTexture = GetNode<TextureRect>($"{sb}/PreviewRow/LocalCommanderTexture");
-        _localValidationLabel = GetNode<Label>($"{sb}/PreviewRow/LocalValidationLabel");
+        _localValidationLabel = GetNode<Label>($"{sb}/PreviewRow/ValidationScroll/LocalValidationLabel");
         _readyButton = GetNode<Button>($"{sb}/ReadyButton");
         _startMatchButton = GetNode<Button>($"{sb}/StartMatchRow/StartMatchButton");
         _soloCountOption = GetNode<OptionButton>($"{sb}/StartMatchRow/SoloCountOption");

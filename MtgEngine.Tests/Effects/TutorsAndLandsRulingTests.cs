@@ -232,6 +232,7 @@ public sealed class TutorsAndLandsRulingTests
         Assert.Equal([ManaColor.Red, ManaColor.Green], ManaProductionRules.GetAvailableTapColors(state, thornCard));
 
         // Nurturing Peatland produce {B}/{G} y cuesta 1 vida
+        for (var i = 0; i < 5; i++) state.CreateCardInstance(island, 0, Zone.Library);
         var engine = new GameEngine(state);
         engine.StartMatch();
         AdvanceToMain1(engine);

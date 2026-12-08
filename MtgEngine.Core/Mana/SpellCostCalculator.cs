@@ -12,9 +12,14 @@ public static class SpellCostCalculator
     private delegate int ControlledDiscountRule(GameState state, CardInstance permanent, CardDefinition spell, bool isInstantOrSorcery);
     private delegate int BattlefieldTaxRule(CardInstance permanent, int casterId, int activePlayerId);
 
-    private static readonly Dictionary<string, Func<GameState, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Func<GameState, int, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Blasphemous Act"] = CountBattlefieldCreatures
+        ["Blasphemous Act"] = (state, _) => CountBattlefieldCreatures(state),
+        ["Bolt Bend"] = (state, casterId) => state.Battlefield.Any(id =>
+        {
+            var c = state.GetCard(id);
+            return c.ControllerId == casterId && CardCharacteristicEvaluator.IsCreature(state, c) && CardCharacteristicEvaluator.GetEffectivePower(state, c) >= 4;
+        }) ? 3 : 0
     };
 
     private static readonly Dictionary<string, ControlledDiscountRule> ControlledReductionRules = new(StringComparer.OrdinalIgnoreCase)
@@ -52,7 +57,7 @@ public static class SpellCostCalculator
 
         var commanderTax = sourceZone == Zone.Command ? caster.GetCommanderTax(card.InstanceId) : 0;
         var additionalTax = commanderTax + GetBattlefieldTaxIncrease(state, caster.PlayerId);
-        var reduction = GetSelfCostReduction(state, card) + GetBattlefieldCostReduction(state, caster.PlayerId, card.Definition);
+        var reduction = GetSelfCostReduction(state, caster.PlayerId, card) + GetBattlefieldCostReduction(state, caster.PlayerId, card.Definition);
         return (additionalTax, reduction);
     }
 
@@ -67,16 +72,18 @@ public static class SpellCostCalculator
         if (cost.XCount <= 0) return 0;
 
         var (additionalTax, genericReduction) = GetModifiers(state, caster, card, sourceZone);
-        if (!ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, 0, genericReduction, caster.Life))
+        var canUseCreatureMana = CardTypeHelper.IsCreature(card.Definition);
+        if (!CanPay(caster, card, cost, additionalTax, 0, genericReduction))
         {
             return 0;
         }
 
-        var maxUpper = (caster.ManaPool.Total + genericReduction) / cost.XCount + 1;
+        var availableMana = caster.ManaPool.Total + (canUseCreatureMana ? caster.CreatureSpellManaPool.Total : 0);
+        var maxUpper = (availableMana + genericReduction) / cost.XCount + 1;
         if (maxLegalTargets.HasValue) maxUpper = Math.Min(maxUpper, Math.Max(0, maxLegalTargets.Value));
 
         var x = 0;
-        while (x < maxUpper && ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, x + 1, genericReduction, caster.Life))
+        while (x < maxUpper && CanPay(caster, card, cost, additionalTax, x + 1, genericReduction))
         {
             x++;
         }
@@ -84,11 +91,56 @@ public static class SpellCostCalculator
         return x;
     }
 
-    private static int GetSelfCostReduction(GameState state, CardInstance card)
+    public static int GetMaxAffordableKicker(
+        GameState state,
+        PlayerState caster,
+        CardInstance card,
+        Zone sourceZone)
+    {
+        if (!SpellCastOptionResolver.TryGetKickerCost(card.Definition, out var kickCost, out var isMulti))
+            return 0;
+
+        var baseCost = ManaCostParser.Parse(card.Definition.ManaCost);
+        var (additionalTax, genericReduction) = GetModifiers(state, caster, card, sourceZone);
+        var availableMana = caster.ManaPool.Total
+            + (CardTypeHelper.IsCreature(card.Definition) ? caster.CreatureSpellManaPool.Total : 0);
+        var maxUpper = isMulti ? Math.Max(1, availableMana + genericReduction) : 1;
+        var currentCost = baseCost;
+        var count = 0;
+
+        while (count < maxUpper)
+        {
+            var nextCost = SpellCastOptionResolver.Add(currentCost, kickCost);
+            var effective = card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { SpendManaAsAnyColor: true }
+                ? new ManaCost { Generic = nextCost.ManaValue, XCount = nextCost.XCount }
+                : nextCost;
+            if (!CanPay(caster, card, effective, additionalTax, 0, genericReduction))
+                break;
+
+            currentCost = nextCost;
+            count++;
+        }
+
+        return count;
+    }
+
+    private static bool CanPay(
+        PlayerState caster,
+        CardInstance card,
+        ManaCost cost,
+        int additionalTax,
+        int xValue,
+        int genericReduction) =>
+        CardTypeHelper.IsCreature(card.Definition)
+            ? ManaPaymentSolver.CanPay(caster.ManaPool, caster.CreatureSpellManaPool, cost,
+                additionalTax, xValue, genericReduction, caster.Life)
+            : ManaPaymentSolver.CanPay(caster.ManaPool, cost, additionalTax, xValue, genericReduction, caster.Life);
+
+    private static int GetSelfCostReduction(GameState state, int casterId, CardInstance card)
     {
         if (SelfReductionRules.TryGetValue(card.Definition.Name, out var rule))
         {
-            return rule(state);
+            return rule(state, casterId);
         }
 
         return card.Definition.OracleText.Contains("costs {1} less to cast for each creature on the battlefield", StringComparison.OrdinalIgnoreCase)

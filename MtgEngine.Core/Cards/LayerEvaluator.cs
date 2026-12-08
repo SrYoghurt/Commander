@@ -26,8 +26,15 @@ public static class LayerEvaluator
         var subtypes = new List<string>(CardFaceHelper.GetSubtypes(card));
         var keywords = new List<string>(CardFaceHelper.GetKeywords(card));
 
-        // Capa 4: Cambios de tipo y subtipo (tierras y animación condicional tipo Bello)
+        // Capa 4: Cambios de tipo y subtipo (tierras, animación explícita y animación condicional tipo Bello)
         ApplyLandSubtypes(context, card, types, subtypes);
+        var activeAnim = card.CurrentZone == Zone.Battlefield ? card.AnimationEffect : null;
+        if (activeAnim is not null)
+        {
+            AddUnique(types, "Creature");
+            foreach (var st in activeAnim.AddedSubtypes) AddUnique(subtypes, st);
+        }
+
         var belloAnimated = IsBelloAnimated(context, card);
         if (belloAnimated)
         {
@@ -35,13 +42,25 @@ public static class LayerEvaluator
             AddUnique(subtypes, "Elemental");
         }
 
+        var (stationCreature, stationKeywords) = Effects.StationRules.GetActiveLayers(card);
+        if (stationCreature) AddUnique(types, "Creature");
+
+        if (card.CurrentZone == Zone.Battlefield
+            && types.Any(type => type.Equals("Creature", StringComparison.OrdinalIgnoreCase))
+            && context.FoodGrantingYgraIds.Any(ygraId => ygraId != card.InstanceId))
+        {
+            AddUnique(types, "Artifact");
+            AddUnique(subtypes, "Food");
+        }
+
         var isCreature = types.Any(t => t.Equals("Creature", StringComparison.OrdinalIgnoreCase));
 
-        // Capa 6: Concesión de habilidades (EOT, equipos, estáticos globales y Bello)
-        ApplyKeywords(state, context, card, isCreature, belloAnimated, keywords);
+        // Capa 6: Concesión de habilidades (EOT, animación, Station, equipos, estáticos globales y Bello)
+        foreach (var kw in stationKeywords) AddUnique(keywords, kw);
+        ApplyKeywords(state, context, card, isCreature, belloAnimated, activeAnim, keywords);
 
-        // Capa 7 (7b fijadores base -> 7c contadores, EOT y buffs estáticos)
-        var (power, toughness) = EvaluatePowerToughness(context, card, isCreature, belloAnimated);
+        // Capa 7 (7a */* -> 7b fijadores base -> 7c contadores, EOT y buffs estáticos)
+        var (power, toughness) = EvaluatePowerToughness(state, context, card, isCreature, belloAnimated, activeAnim);
         var typeLine = BuildEffectiveTypeLine(card, types, subtypes);
 
         return new EffectiveCharacteristics(types, subtypes, keywords, power, toughness, typeLine, isCreature);
@@ -91,9 +110,11 @@ public static class LayerEvaluator
         CardInstance card,
         bool isCreature,
         bool belloAnimated,
+        PermanentAnimationEffect? activeAnim,
         List<string> keywords)
     {
         foreach (var kw in card.UntilEndOfTurnKeywords) AddUnique(keywords, kw);
+        if (activeAnim is not null) foreach (var kw in activeAnim.AddedKeywords) AddUnique(keywords, kw);
         foreach (var kw in GetAttachmentKeywords(state, card)) AddUnique(keywords, kw);
         if (belloAnimated)
         {
@@ -111,13 +132,23 @@ public static class LayerEvaluator
     }
 
     private static (int Power, int Toughness) EvaluatePowerToughness(
+        GameState state,
         BattlefieldLayerContext context,
         CardInstance card,
         bool isCreature,
-        bool belloAnimated)
+        bool belloAnimated,
+        PermanentAnimationEffect? activeAnim)
     {
-        var basePower = belloAnimated ? 4 : ParseStat(CardFaceHelper.GetBasePower(card));
-        var baseToughness = belloAnimated ? 4 : ParseStat(CardFaceHelper.GetBaseToughness(card));
+        var basePower = belloAnimated
+            ? 4
+            : activeAnim is not null
+                ? activeAnim.BasePower
+                : CharacteristicStatEvaluator.ResolveBaseStat(state, card, CardFaceHelper.GetBasePower(card));
+        var baseToughness = belloAnimated
+            ? 4
+            : activeAnim is not null
+                ? activeAnim.BaseToughness
+                : CharacteristicStatEvaluator.ResolveBaseStat(state, card, CardFaceHelper.GetBaseToughness(card));
         var plus = card.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0);
         var minus = card.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0);
         var power = basePower + plus - minus + card.UntilEndOfTurnPowerBonus;
@@ -125,6 +156,13 @@ public static class LayerEvaluator
 
         if (card.CurrentZone == Zone.Battlefield && isCreature)
         {
+            foreach (var attId in card.Attachments)
+            {
+                if (!state.Cards.TryGetValue(attId, out var att) || att.CurrentZone != Zone.Battlefield) continue;
+                var (ap, at, _) = Effects.AuraRules.GetAuraModifiers(att);
+                power += ap;
+                toughness += at;
+            }
             foreach (var buff in context.StaticBuffs)
             {
                 if (buff.ControllerId != card.ControllerId || buff.AttackingOnly) continue;
@@ -141,8 +179,9 @@ public static class LayerEvaluator
         foreach (var attachmentId in card.Attachments)
         {
             if (!state.Cards.TryGetValue(attachmentId, out var attachment) || attachment.CurrentZone != Zone.Battlefield) continue;
-            if (!AttachmentKeywordRegistry.TryGetValue(attachment.Definition.Name, out var granted)) continue;
-            foreach (var kw in granted) yield return kw;
+            if (AttachmentKeywordRegistry.TryGetValue(attachment.Definition.Name, out var granted))
+                foreach (var kw in granted) yield return kw;
+            foreach (var kw in Effects.AuraRules.GetAuraModifiers(attachment).Keywords) yield return kw;
         }
     }
 
@@ -164,8 +203,6 @@ public static class LayerEvaluator
     {
         if (!items.Any(existing => existing.Equals(value, StringComparison.OrdinalIgnoreCase))) items.Add(value);
     }
-
-    private static int ParseStat(string? value) => int.TryParse(value, out var parsed) ? parsed : 0;
 }
 
 public sealed record EffectiveCharacteristics(

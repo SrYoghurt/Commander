@@ -19,6 +19,7 @@ public static class TokenTextureFallback
 
         DrawBorder(img, border, 3);
         DrawCenterEmblem(img, accent);
+        img.GenerateMipmaps();
         return ImageTexture.CreateFromImage(img);
     }
 

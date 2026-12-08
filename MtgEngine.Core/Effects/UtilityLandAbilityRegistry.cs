@@ -72,7 +72,16 @@ internal static class UtilityLandAbilityRegistry
             BasicTappedFetch("Escape Tunnel"),
             new ActivatedAbilityDefinition(
                 1, "{T}, Sacrificar: Criatura fuerza <= 2 imbloqueable", RequiresTap: true, SacrificeSelf: true,
-                TargetKind: TargetKind.Creature, Resolve: (_, _, _, _) => { })
+                TargetKind: TargetKind.Creature,
+                Resolve: (s, i, _, _) =>
+                {
+                    if (i.TargetIds.Count > 0 && s.Cards.TryGetValue(i.TargetIds[0], out var target)
+                        && target.CurrentZone == Zone.Battlefield
+                        && CardCharacteristicEvaluator.GetEffectivePower(s, target) <= 2)
+                    {
+                        target.UntilEndOfTurnKeywords.Add("Unblockable");
+                    }
+                })
         ];
     }
 
@@ -83,8 +92,8 @@ internal static class UtilityLandAbilityRegistry
         map["Wasteland"] = [new ActivatedAbilityDefinition(0, "{T}, Sacrificar: Destruir tierra no básica", RequiresTap: true, SacrificeSelf: true, TargetKind: TargetKind.NonbasicLand, Resolve: (s, i, _, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e))];
         map["Dark Depths"] = [new ActivatedAbilityDefinition(0, "{3}: Quitar 1 contador Ice", ManaCost: "{3}", Resolve: PlaneswalkerAndEquipHandlers.ResolveDarkDepthsRemoveIce)];
         map["Arch of Orazca"] = [new ActivatedAbilityDefinition(0, "{5}, {T}: Robar 1 carta (10+ perm.)", ManaCost: "{5}", RequiresTap: true, ExtraValidator: (s, c) => s.Battlefield.Count(id => s.GetCard(id).ControllerId == c.ControllerId) >= 10 ? null : "Requiere controlar 10 o más permanentes.", Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))];
-        map["Castle Vantress"] = [new ActivatedAbilityDefinition(0, "{2}{U}{U}, {T}: Scry 2", ManaCost: "{2}{U}{U}", RequiresTap: true, Resolve: (_, _, _, _) => { })];
-        map["Rivendell"] = [new ActivatedAbilityDefinition(0, "{1}{U}, {T}: Scry 2 (Legendaria)", ManaCost: "{1}{U}", RequiresTap: true, ExtraValidator: (s, c) => s.Battlefield.Any(id => s.GetCard(id).ControllerId == c.ControllerId && CardTypeHelper.IsCreature(s.GetCard(id).Definition) && CardTypeHelper.IsLegendary(s.GetCard(id).Definition)) ? null : "Requiere controlar una criatura legendaria.", Resolve: (_, _, _, _) => { })];
+        map["Castle Vantress"] = [new ActivatedAbilityDefinition(0, "{2}{U}{U}, {T}: Scry 2", ManaCost: "{2}{U}{U}", RequiresTap: true, Resolve: (s, i, _, e) => CardChoiceManager.QueueScry(s, i.ControllerId, "Castle Vantress", 2, e))];
+        map["Rivendell"] = [new ActivatedAbilityDefinition(0, "{1}{U}, {T}: Scry 2 (Legendaria)", ManaCost: "{1}{U}", RequiresTap: true, ExtraValidator: (s, c) => s.Battlefield.Any(id => s.GetCard(id).ControllerId == c.ControllerId && CardCharacteristicEvaluator.IsCreature(s, s.GetCard(id)) && CardTypeHelper.IsLegendary(s.GetCard(id).Definition)) ? null : "Requiere controlar una criatura legendaria.", Resolve: (s, i, _, e) => CardChoiceManager.QueueScry(s, i.ControllerId, "Rivendell", 2, e))];
         map["Cabal Coffers"] = [new ActivatedAbilityDefinition(0, "{2}, {T}: +{B} por cada Swamp", ManaCost: "{2}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { var swamps = s.Battlefield.Count(id => { var c = s.GetCard(id); return c.ControllerId == i.ControllerId && CardCharacteristicEvaluator.GetEffectiveSubtypes(s, c).Any(st => st.Equals("Swamp", StringComparison.OrdinalIgnoreCase)); }); if (swamps > 0) ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, swamps, e); })];
         map["Viridescent Bog"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{B}{G}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Green, 1, e); })];
         map["Shadowblood Ridge"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{B}{R}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); })];
@@ -110,10 +119,51 @@ internal static class UtilityLandAbilityRegistry
                         target.UntilEndOfTurnKeywords.Add("Lifelink");
                 })
         ];
+        map["Raging Ravine"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}{R}{G}: Animar como Elemental 3/3 hasta fin de turno", ManaCost: "{2}{R}{G}",
+                Resolve: (s, i, _, _) =>
+                {
+                    if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield)
+                        c.AnimationEffect = new PermanentAnimationEffect(3, 3, ["Elemental"], [], ExpiresAtEndOfTurn: true);
+                })
+        ];
+        map["Restless Ridgeline"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}{R}{G}: Animar como Dinosaur 3/4 hasta fin de turno", ManaCost: "{2}{R}{G}",
+                Resolve: (s, i, _, _) =>
+                {
+                    if (s.Cards.TryGetValue(i.SourceInstanceId, out var c) && c.CurrentZone == Zone.Battlefield)
+                        c.AnimationEffect = new PermanentAnimationEffect(3, 4, ["Dinosaur"], [], ExpiresAtEndOfTurn: true);
+                })
+        ];
+        map["Mosswort Bridge"] =
+        [
+            new ActivatedAbilityDefinition(0, "{G}, {T}: Jugar carta Hideaway gratis (poder >= 10)", ManaCost: "{G}", RequiresTap: true,
+                ExtraValidator: (s, c) => s.Battlefield.Select(s.GetCard)
+                    .Where(p => p.ControllerId == c.ControllerId && CardCharacteristicEvaluator.IsCreature(s, p))
+                    .Sum(p => Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(s, p))) >= 10
+                    ? null : "Requiere criaturas con fuerza total 10 o mayor.",
+                Resolve: (s, i, _, _) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId))
+        ];
+        map["Spinerock Knoll"] =
+        [
+            new ActivatedAbilityDefinition(0, "{R}, {T}: Jugar carta Hideaway gratis (7+ daño a oponente)", ManaCost: "{R}", RequiresTap: true,
+                ExtraValidator: (s, c) => s.Players.Any(p => p.PlayerId != c.ControllerId && p.LifeLostThisTurn >= 7)
+                    ? null : "Requiere que un oponente haya recibido 7+ daño este turno.",
+                Resolve: (s, i, _, _) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId))
+        ];
 
         RegisterFilterLand(map, "Mystic Gate", "{W/U}", ManaColor.White, ManaColor.Blue, "{W}", "{U}");
         RegisterFilterLand(map, "Graven Cairns", "{B/R}", ManaColor.Black, ManaColor.Red, "{B}", "{R}");
         RegisterFilterLand(map, "Twilight Mire", "{B/G}", ManaColor.Black, ManaColor.Green, "{B}", "{G}");
+    }
+
+    private static void UnlockHideawayCard(GameState state, int controllerId, int landId)
+    {
+        var hidden = state.Cards.Values.FirstOrDefault(c => c.CurrentZone == Zone.Exile && c.AttachedToId == landId);
+        if (hidden is not null)
+            hidden.ExilePlayPermission = new PlayFromExilePermission(controllerId, ExilePlayExpiry.EndOfCurrentTurn, state.TurnNumber, FreeCast: true, LinkedSourceId: landId);
     }
 
     private static int CountBlackPermanents(GameState state, int controllerId) =>

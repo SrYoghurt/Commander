@@ -129,6 +129,8 @@ public sealed class GameEngine
             case ChooseCommanderZoneReplacementAction choice: _sba.ApplyCommanderZoneChoice(_state, choice, events); break;
             case ResolveLibrarySearchAction libSearch: LibrarySearchManager.Execute(_state, libSearch, events); break;
             case ResolveCardChoiceAction cardChoice: CardChoiceManager.Execute(_state, cardChoice, events); break;
+            case ResolveOptionChoiceAction optionChoice: OptionChoiceManager.Execute(_state, optionChoice, events); break;
+            case ResolveTargetChoiceAction targetChoice: TargetChoiceManager.Execute(_state, targetChoice, events); break;
             case TakeMulliganAction takeMulligan: _mulliganManager.ExecuteTakeMulligan(_state, _state.GetPlayer(takeMulligan.PlayerId), events); break;
             case KeepOpeningHandAction keepHand: _mulliganManager.ExecuteKeepOpeningHand(_state, _state.GetPlayer(keepHand.PlayerId), keepHand, events); break;
         }
@@ -174,9 +176,7 @@ public sealed class GameEngine
         const int maxIterations = 64;
         for (var step = 0; step < maxIterations; step++)
         {
-            if (_state.IsInMulliganPhase || _state.PendingCommanderReplacements.Count > 0
-                || _state.PendingLibrarySearches.Count > 0 || _state.PendingCardChoices.Count > 0
-                || _priority.CountAlivePlayers(_state) <= 1)
+            if (_state.HasPendingDecision || _priority.CountAlivePlayers(_state) <= 1)
             {
                 return;
             }

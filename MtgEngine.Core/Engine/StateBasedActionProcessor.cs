@@ -16,10 +16,11 @@ public sealed class StateBasedActionProcessor
         const int maxIterations = 16;
         for (var i = 0; i < maxIterations; i++)
         {
-            var changed = CheckPlayerLosses(state, events);
+            var changed = AnnihilateOpposingCounters(state);
+            changed |= CheckPlayerLosses(state, events);
             changed |= CheckCreatureDeaths(state, events);
             changed |= ProcessPendingDieReturns(state, events);
-            changed |= CheckLegendRule(state, events);
+            CheckLegendRule(state, events);
             CleanupTokensOutsideBattlefield(state);
 
             if (!changed)
@@ -38,19 +39,12 @@ public sealed class StateBasedActionProcessor
     {
         var pending = state.PendingCommanderReplacements.FirstOrDefault(
             p => p.PlayerId == action.PlayerId && p.CardInstanceId == action.CardInstanceId);
-        if (pending is null)
-        {
-            return;
-        }
+        if (pending is null) return;
 
         state.PendingCommanderReplacements.Remove(pending);
         var card = state.GetCard(action.CardInstanceId);
         card.CommanderReplacementResolvedInCurrentZone = true;
-
-        if (!action.MoveToCommandZone)
-        {
-            return;
-        }
+        if (!action.MoveToCommandZone) return;
 
         var fromZone = card.CurrentZone;
         state.MoveCardZone(card.InstanceId, Zone.Command);
@@ -63,16 +57,9 @@ public sealed class StateBasedActionProcessor
         var anyLost = false;
         foreach (var player in state.Players)
         {
-            if (player.HasLost)
-            {
-                continue;
-            }
-
+            if (player.HasLost) continue;
             var reason = GetLossReason(player);
-            if (reason is null)
-            {
-                continue;
-            }
+            if (reason is null) continue;
 
             player.HasLost = true;
             anyLost = true;
@@ -84,19 +71,10 @@ public sealed class StateBasedActionProcessor
 
     private static string? GetLossReason(PlayerState player)
     {
-        if (player.Life <= 0)
-        {
-            return "Vida <= 0";
-        }
-
-        if (player.HasLethalCommanderDamage())
-        {
-            return "21+ de daño de comandante";
-        }
-
-        return player.PoisonCounters >= PlayerState.PoisonLossThreshold
-            ? "10+ contadores de veneno"
-            : null;
+        if (player.AttemptedDrawFromEmptyLibrary) return "Intentó robar con la biblioteca vacía";
+        if (player.Life <= 0) return "Vida <= 0";
+        if (player.HasLethalCommanderDamage()) return "21+ de daño de comandante";
+        return player.PoisonCounters >= PlayerState.PoisonLossThreshold ? "10+ contadores de veneno" : null;
     }
 
     private static bool CheckCreatureDeaths(GameState state, List<GameEvent> events)
@@ -106,19 +84,8 @@ public sealed class StateBasedActionProcessor
         foreach (var permanentId in state.Battlefield)
         {
             var card = state.GetCard(permanentId);
-            if (!ShouldDieFromState(state, card))
-            {
-                continue;
-            }
-
-            if (card.ExileIfDiesThisTurn)
-            {
-                toExile.Add(permanentId);
-            }
-            else
-            {
-                toGraveyard.Add(permanentId);
-            }
+            if (!ShouldDieFromState(state, card)) continue;
+            (card.ExileIfDiesThisTurn ? toExile : toGraveyard).Add(permanentId);
         }
 
         var changed = MoveAllToZone(state, toGraveyard, Zone.Graveyard, events);
@@ -128,47 +95,85 @@ public sealed class StateBasedActionProcessor
 
     private static bool ShouldDieFromState(GameState state, CardInstance card)
     {
-        if (CardFaceHelper.IsPlaneswalker(card)
-            && card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) <= 0)
-        {
+        if (CardFaceHelper.IsPlaneswalker(card) && card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) <= 0) return true;
+        if (AuraRules.IsAura(card.Definition)
+            && (card.AttachedToId is not int hostId
+                || !state.Cards.TryGetValue(hostId, out var host)
+                || !AuraRules.CanStayAttachedTo(state, card, host)))
             return true;
-        }
-
-        if (!CardCharacteristicEvaluator.IsCreature(state, card))
-        {
-            return false;
-        }
+        if (!CardCharacteristicEvaluator.IsCreature(state, card)) return false;
 
         var toughness = CardCharacteristicEvaluator.GetEffectiveToughness(state, card);
-        if (toughness <= 0)
-        {
-            return true;
-        }
-
-        if (CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible"))
-        {
-            return false;
-        }
-
+        if (toughness <= 0) return true;
+        if (CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible")) return false;
         return card.HasDeathtouchDamage || (card.DamageMarked > 0 && card.DamageMarked >= toughness);
     }
 
-    private static bool CheckLegendRule(GameState state, List<GameEvent> events)
+    private static bool AnnihilateOpposingCounters(GameState state)
     {
-        var duplicates = state.Battlefield
+        var changed = false;
+        foreach (var id in state.Battlefield)
+        {
+            var counters = state.GetCard(id).Counters;
+            var plus = counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0);
+            var minus = counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0);
+            if (plus <= 0 || minus <= 0) continue;
+
+            var cancel = Math.Min(plus, minus);
+            SetOrRemoveCounter(counters, CounterType.PlusOnePlusOne, plus - cancel);
+            SetOrRemoveCounter(counters, CounterType.MinusOneMinusOne, minus - cancel);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static void SetOrRemoveCounter(Dictionary<CounterType, int> counters, CounterType type, int value)
+    {
+        if (value <= 0) counters.Remove(type);
+        else counters[type] = value;
+    }
+
+    private static void CheckLegendRule(GameState state, List<GameEvent> events)
+    {
+        var groups = state.Battlefield
             .Select(state.GetCard)
             .Where(CardFaceHelper.IsLegendary)
-            .GroupBy(c => (c.ControllerId, Name: CardFaceHelper.GetName(c)), new LegendGroupComparer())
-            .Where(g => g.Count() > 1)
-            .SelectMany(g => g.Skip(1).Select(c => c.InstanceId))
-            .ToList();
+            .GroupBy(c => (c.ControllerId, Name: CardFaceHelper.GetName(c).ToUpperInvariant()))
+            .Where(g => g.Count() > 1);
 
-        return MoveAllToZone(state, duplicates, Zone.Graveyard, events);
+        foreach (var group in groups)
+        {
+            var ids = group.Select(c => c.InstanceId).ToArray();
+            var alreadyQueued = state.PendingCardChoices.Any(p =>
+                p.PlayerId == group.Key.ControllerId
+                && p.Then?.Key == CardChoiceContinuations.LegendRuleKeepChosen
+                && ids.Any(id => p.EligibleCardInstanceIds.Contains(id)));
+            if (alreadyQueued) continue;
+
+            var name = CardFaceHelper.GetName(group.First());
+            CardChoiceManager.Queue(
+                state, group.Key.ControllerId, "Regla de Leyendas",
+                $"Controlas varias copias de {name}: elige cuál conservar (las demás van al cementerio)",
+                Zone.Battlefield, CardChoiceScope.Own,
+                new CardChoiceFilter(IncludeCardIds: ids, OnlyIncludedIds: true),
+                CardChoiceOperation.SelectOnly, 1, 1, events,
+                CardChoiceContinuations.LegendRuleKeepChosenFor(group.Key.ControllerId, ids));
+        }
     }
 
     private static bool ProcessPendingDieReturns(GameState state, List<GameEvent> events)
     {
-        if (state.PendingDieReturnIds.Count == 0) return false;
+        var changed = false;
+        if (state.PendingForcedSacrificeIds.Count > 0)
+        {
+            var sacIds = state.PendingForcedSacrificeIds.ToArray();
+            state.PendingForcedSacrificeIds.Clear();
+            foreach (var id in sacIds) PermanentLifecycleHelper.SacrificePermanent(state, id, events);
+            changed = true;
+        }
+
+        if (state.PendingDieReturnIds.Count == 0) return changed;
         var ids = state.PendingDieReturnIds.ToArray();
         state.PendingDieReturnIds.Clear();
         foreach (var cardId in ids)
@@ -227,14 +232,5 @@ public sealed class StateBasedActionProcessor
                 events.Add(new CommanderReplacementChoiceRequestedEvent(card.OwnerId, cmdrId, card.CurrentZone));
             }
         }
-    }
-
-    private sealed class LegendGroupComparer : IEqualityComparer<(int ControllerId, string Name)>
-    {
-        public bool Equals((int ControllerId, string Name) x, (int ControllerId, string Name) y) =>
-            x.ControllerId == y.ControllerId && string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
-
-        public int GetHashCode((int ControllerId, string Name) obj) =>
-            HashCode.Combine(obj.ControllerId, StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Name));
     }
 }

@@ -1,3 +1,5 @@
+using MtgEngine.Core.Actions;
+
 namespace MtgEngine.Core.State;
 
 /// <summary>
@@ -9,7 +11,9 @@ public sealed record StackItem
     public required int SourceInstanceId { get; init; }
     public required int ControllerId { get; init; }
     public bool IsSpell { get; init; } = true;
+    public bool IsCopy { get; init; }
     public bool IsHandAbility { get; init; }
+    public bool IsGrantedFoodAbility { get; init; }
     public int? AbilityIndex { get; init; }
     public string? TriggerKey { get; init; }
     public string? DisplayLabel { get; init; }
@@ -18,6 +22,17 @@ public sealed record StackItem
     public IReadOnlyList<int> TargetIds { get; init; } = [];
     public IReadOnlyList<int> SelectedModes { get; init; } = [];
     public int XValue { get; init; }
+    public CastOptionKind CastOption { get; init; } = CastOptionKind.Normal;
+    public int KickerCount { get; init; }
+    public IReadOnlyList<int> ConvokedCreatureIds { get; init; } = [];
+    public int? GiftRecipientPlayerId { get; init; }
+
+    public Zone GetZoneWhenLeavingStack(Zone intendedDestination) => CastOption switch
+    {
+        CastOptionKind.Flashback => Zone.Exile,
+        CastOptionKind.Escape when intendedDestination == Zone.Graveyard => Zone.Exile,
+        _ => intendedDestination
+    };
 
     /// <summary>
     /// Valor de maná del permanente sacrificado como coste adicional del hechizo (ej. Eldritch Evolution).

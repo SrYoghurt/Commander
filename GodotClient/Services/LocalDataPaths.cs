@@ -38,13 +38,23 @@ public sealed class LocalDataPaths
 
     private static string DiscoverDataRoot()
     {
-        var candidates = new[]
-        {
-            ProjectSettings.GlobalizePath("res://../Data"),
-            Path.Combine(Directory.GetCurrentDirectory(), "Data"),
-            Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty,
-            AppContext.BaseDirectory
-        };
+        var isEditor = OS.HasFeature("editor");
+        var executableDir = Path.GetDirectoryName(OS.GetExecutablePath()) ?? string.Empty;
+        var candidates = isEditor
+            ? new[]
+            {
+                ProjectSettings.GlobalizePath("res://../Data"),
+                Path.Combine(Directory.GetCurrentDirectory(), "Data"),
+                executableDir,
+                AppContext.BaseDirectory
+            }
+            : new[]
+            {
+                Path.Combine(executableDir, "Data"),
+                executableDir,
+                AppContext.BaseDirectory,
+                Path.Combine(Directory.GetCurrentDirectory(), "Data")
+            };
 
         foreach (var candidate in candidates)
         {
@@ -55,12 +65,14 @@ public sealed class LocalDataPaths
             }
         }
 
-        return Path.GetFullPath(ProjectSettings.GlobalizePath("res://../Data"));
+        return isEditor
+            ? Path.GetFullPath(ProjectSettings.GlobalizePath("res://../Data"))
+            : Path.Combine(string.IsNullOrWhiteSpace(executableDir) ? AppContext.BaseDirectory : executableDir, "Data");
     }
 
     private static string? SearchUpwardsForData(string startPath)
     {
-        if (string.IsNullOrWhiteSpace(startPath))
+        if (string.IsNullOrWhiteSpace(startPath) || startPath.Contains("://", StringComparison.Ordinal))
         {
             return null;
         }

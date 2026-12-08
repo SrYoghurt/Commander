@@ -21,7 +21,10 @@ public sealed class SpellEffectRegistryIntegrityTests
         ("SpellEffectRegistry", "RegisterInteractionAndWipes"),
         ("DeckInteractionSpellRegistry", "Register"),
         ("ModalSpellRegistry", "Register"),
-        ("TutorSpellRegistry", "Register")
+        ("TutorSpellRegistry", "Register"),
+        ("LibrarySearchSpellRegistry", "Register"),
+        ("GiftSpellRegistry", "Register"),
+        ("StackManipulationSpellRegistry", "RegisterSpells")
     ];
 
     [Fact]

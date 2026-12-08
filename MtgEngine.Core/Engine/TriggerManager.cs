@@ -17,10 +17,13 @@ public sealed class TriggerManager
             return;
         }
 
+        var endIndex = events.Count;
         var pending = new List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)>();
-        for (var i = startIndex; i < events.Count; i++)
+        var queuedFoodSacrificeTriggers = new HashSet<(int SourceId, int BatchId)>();
+        for (var i = startIndex; i < endIndex; i++)
         {
-            CollectTriggersForEvent(state, events[i], pending);
+            CollectTriggersForEvent(state, events[i], pending, queuedFoodSacrificeTriggers);
+            EmblemRules.QueueTriggersForEvent(state, events[i], events);
         }
 
         if (pending.Count == 0)
@@ -34,69 +37,18 @@ public sealed class TriggerManager
     private static void CollectTriggersForEvent(
         GameState state,
         GameEvent ev,
-        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending)
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        HashSet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
     {
-        var kinds = GetKindsForEvent(state, ev);
-        if (kinds.Count == 0)
+        var context = TriggerEventClassifier.Classify(state, ev);
+        if (context.Kinds.Count == 0)
         {
             return;
         }
 
-        var triggerValue = ev switch
-        {
-            SpellPutOnStackEvent sp => (int)state.GetCard(sp.CardInstanceId).Definition.ManaValue,
-            DamageDealtEvent dd => dd.Amount,
-            LifeChangedEvent lifeEv => lifeEv.OldLife - lifeEv.NewLife,
-            _ => 0
-        };
-        int? triggeredPlayerId = ev switch
-        {
-            CardDrawnEvent cd => cd.PlayerId,
-            PermanentEnteredBattlefieldEvent pe => pe.ControllerId,
-            SpellPutOnStackEvent sp => sp.ControllerId,
-            LifeChangedEvent lifeEv => lifeEv.PlayerId,
-            PermanentTappedEvent pt => state.GetCard(pt.PermanentId).ControllerId,
-            DamageDealtEvent dd when state.Players.Any(p => p.PlayerId == dd.TargetId) => dd.TargetId,
-            _ => null
-        };
-        IReadOnlyList<int> targetIds = ev switch
-        {
-            DamageDealtEvent dmg => [dmg.TargetId],
-            PermanentEnteredBattlefieldEvent pe => [pe.PermanentId],
-            SpellPutOnStackEvent sp => [sp.StackItemId],
-            PermanentTappedEvent pt => [pt.PermanentId],
-            _ => []
-        };
-        var layerCtx = kinds.Contains(TriggerKind.CombatDamageToPlayer) ? BattlefieldLayerContext.Create(state) : null;
-
         foreach (var source in EnumerateCandidateSources(state, ev))
         {
-            if (ev is DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } dd
-                && layerCtx is not null
-                && source.InstanceId == dd.SourceId
-                && LayerEvaluator.IsBelloAnimated(layerCtx, source))
-            {
-                pending.Add((CombatDamageTriggerRegistry.BelloAnimatedCombatDraw, source, triggerValue, triggeredPlayerId, targetIds));
-            }
-
-            foreach (var def in TriggerRegistry.GetTriggers(source.Definition))
-            {
-                if (!kinds.Contains(def.Kind) || !def.Matches(state, source, ev))
-                {
-                    continue;
-                }
-
-                if (def.TriggerKey == "gitrog_land_gy" && pending.Any(p => p.Def.TriggerKey == "gitrog_land_gy" && p.Source.InstanceId == source.InstanceId))
-                {
-                    continue;
-                }
-
-                var copies = GetTriggerMultiplier(state, source, def.Kind);
-                for (var c = 0; c < copies; c++)
-                {
-                    pending.Add((def, source, triggerValue, triggeredPlayerId, targetIds));
-                }
-            }
+            CollectTriggersForSource(state, ev, source, context, pending, queuedFoodSacrificeTriggers);
         }
 
         if (ev is LifeChangedEvent lc && lc.NewLife < lc.OldLife)
@@ -105,32 +57,45 @@ public sealed class TriggerManager
         }
     }
 
-    private static IReadOnlyList<TriggerKind> GetKindsForEvent(GameState state, GameEvent ev) => ev switch
+    private static void CollectTriggersForSource(
+        GameState state,
+        GameEvent gameEvent,
+        CardInstance source,
+        TriggerEventContext context,
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        HashSet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
     {
-        PermanentEnteredBattlefieldEvent pe => CardFaceHelper.IsLand(state.GetCard(pe.PermanentId))
-            ? [TriggerKind.EntersBattlefield, TriggerKind.Landfall]
-            : [TriggerKind.EntersBattlefield],
-        ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc =>
-            CardTypeHelper.IsLand(state.GetCard(zc.CardInstanceId).Definition)
-                ? [TriggerKind.Dies, TriggerKind.LandToGraveyard]
-                : [TriggerKind.Dies],
-        ZoneChangedEvent { ToZone: Zone.Graveyard } zc when CardTypeHelper.IsLand(state.GetCard(zc.CardInstanceId).Definition) =>
-            [TriggerKind.LandToGraveyard],
-        PermanentSacrificedEvent => [TriggerKind.Sacrificed],
-        AttackersDeclaredEvent => [TriggerKind.Attacks],
-        SpellPutOnStackEvent => [TriggerKind.SpellCast],
-        PhaseChangedEvent { Step: TurnStep.Upkeep } => [TriggerKind.Upkeep],
-        PhaseChangedEvent { Step: TurnStep.Main1 } => [TriggerKind.PrecombatMain],
-        PhaseChangedEvent { Step: TurnStep.BeginningOfCombat } => [TriggerKind.BeginningOfCombat],
-        PhaseChangedEvent { Step: TurnStep.EndStep } => [TriggerKind.EndStep],
-        CardDrawnEvent => [TriggerKind.CardDrawn],
-        PermanentTappedEvent { IsTapped: true } pt when CardFaceHelper.IsLand(state.GetCard(pt.PermanentId)) => [TriggerKind.LandTappedForMana],
-        LifeChangedEvent lc when lc.NewLife < lc.OldLife => [TriggerKind.OpponentLostLife],
-        DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } dd when state.Players.Any(p => p.PlayerId == dd.TargetId)
-            => [TriggerKind.CombatDamageToPlayer, TriggerKind.DamageDealt],
-        DamageDealtEvent { Amount: > 0 } => [TriggerKind.DamageDealt],
-        _ => []
-    };
+        if (gameEvent is DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } damage
+            && context.LayerContext is not null
+            && source.InstanceId == damage.SourceId
+            && LayerEvaluator.IsBelloAnimated(context.LayerContext, source))
+            pending.Add((CombatDamageTriggerRegistry.BelloAnimatedCombatDraw, source, context.TriggerValue,
+                context.TriggeredPlayerId, context.TargetIds));
+
+        foreach (var definition in TriggerRegistry.GetTriggers(source.Definition).Concat(KeywordTriggerRegistry.GetTriggersFor(state, source)))
+        {
+            if (!context.Kinds.Contains(definition.Kind) || !definition.Matches(state, source, gameEvent)
+                || ShouldSkipDuplicateTrigger(definition, source, gameEvent, pending, queuedFoodSacrificeTriggers)) continue;
+
+            var copies = TriggerMultiplierCalculator.GetMultiplier(state, source, definition.Kind, gameEvent);
+            for (var copy = 0; copy < copies; copy++)
+                pending.Add((definition, source, context.TriggerValue, context.TriggeredPlayerId, context.TargetIds));
+        }
+    }
+
+    private static bool ShouldSkipDuplicateTrigger(
+        TriggerDefinition definition,
+        CardInstance source,
+        GameEvent gameEvent,
+        IReadOnlyCollection<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        ISet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
+    {
+        if (definition.TriggerKey == "gitrog_land_gy"
+            && pending.Any(item => item.Def.TriggerKey == "gitrog_land_gy" && item.Source.InstanceId == source.InstanceId)) return true;
+        return definition.TriggerKey == "camellia_food_sacrificed"
+            && gameEvent is PermanentSacrificedEvent { WasFood: true } sacrifice
+            && !queuedFoodSacrificeTriggers.Add((source.InstanceId, sacrifice.BatchId));
+    }
 
     private static IEnumerable<CardInstance> EnumerateCandidateSources(GameState state, GameEvent ev)
     {
@@ -153,29 +118,6 @@ public sealed class TriggerManager
         }
     }
 
-    private sealed record TriggerDoublerRule(string DoublerCardName, Func<CardInstance, TriggerKind, bool> AppliesTo);
-
-    private static readonly TriggerDoublerRule[] TriggerDoublers =
-    [
-        new("Ancient Greenwarden", (_, kind) => kind == TriggerKind.Landfall),
-        new("Harmonic Prodigy", (source, _) =>
-            !source.Definition.Name.Equals("Harmonic Prodigy", StringComparison.OrdinalIgnoreCase)
-            && source.Definition.Subtypes.Any(st =>
-                st.Equals("Wizard", StringComparison.OrdinalIgnoreCase)
-                || st.Equals("Shaman", StringComparison.OrdinalIgnoreCase)))
-    ];
-
-    private static int GetTriggerMultiplier(GameState state, CardInstance source, TriggerKind kind) =>
-        TriggerDoublers.Any(rule => rule.AppliesTo(source, kind) && ControlsCard(state, source.ControllerId, rule.DoublerCardName))
-            ? 2
-            : 1;
-
-    private static bool ControlsCard(GameState state, int controllerId, string name) =>
-        state.Battlefield.Any(id =>
-        {
-            var c = state.GetCard(id);
-            return c.ControllerId == controllerId && c.Definition.Name.Equals(name, StringComparison.OrdinalIgnoreCase);
-        });
 
     private static void PushInApnapOrder(
         GameState state,

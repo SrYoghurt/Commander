@@ -26,9 +26,7 @@ public static class TriggerHandlers
     public static void ResolveKorvoldOnSacrifice(GameState state, StackItem item, List<GameEvent> events)
     {
         if (state.Cards.TryGetValue(item.SourceInstanceId, out var korvold) && korvold.CurrentZone == Zone.Battlefield)
-        {
-            korvold.Counters[CounterType.PlusOnePlusOne] = korvold.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1;
-        }
+            PermanentLifecycleHelper.AddCounters(korvold, item.ControllerId, CounterType.PlusOnePlusOne, 1, events);
 
         ResourceEffectHandlers.DrawCards(state, item.ControllerId, 1, 0, events);
     }
@@ -74,39 +72,35 @@ public static class TriggerHandlers
         }
     }
 
-    public static void ResolveKujaWizardPing(GameState state, StackItem item, List<GameEvent> events)
-    {
-        var hasTranceKuja = state.Battlefield.Any(id =>
-        {
-            var c = state.GetCard(id);
-            return c.ControllerId == item.ControllerId
-                && c.IsTransformed
-                && c.Definition.Name.StartsWith("Kuja, Genome Sorcerer", StringComparison.OrdinalIgnoreCase);
-        });
-
-        DamageEachOpponent(state, item.SourceInstanceId, item.ControllerId, hasTranceKuja ? 2 : 1, events);
-    }
+    public static void ResolveKujaWizardPing(GameState state, StackItem item, List<GameEvent> events) =>
+        DamageEachOpponent(state, item.SourceInstanceId, item.ControllerId, 1, events);
 
     public static void ResolveValgavothDraw(GameState state, StackItem item, List<GameEvent> events)
     {
         if (state.Cards.TryGetValue(item.SourceInstanceId, out var valgavoth) && valgavoth.CurrentZone == Zone.Battlefield)
-        {
-            valgavoth.Counters[CounterType.PlusOnePlusOne] = valgavoth.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1;
-        }
+            PermanentLifecycleHelper.AddCounters(valgavoth, item.ControllerId, CounterType.PlusOnePlusOne, 1, events);
 
         ResourceEffectHandlers.DrawCards(state, item.ControllerId, 1, 0, events);
     }
 
     /// <summary>
-    /// Zethi: el controlador elige de cero a dos instantáneos de su cementerio para exiliarlos con un contador Kick.
-    /// El máximo de 2 se conserva porque el motor no expone cuántas veces se pagó multikicker.
+    /// Zethi: el controlador elige hasta X instantáneos de su cementerio para exiliarlos con un contador Kick,
+    /// donde X es la cantidad de veces que Zethi fue pateada (Multikicker). Si X es 0 no se exilia ninguno.
     /// </summary>
     public static void ResolveZethiEtb(GameState state, StackItem item, List<GameEvent> events)
     {
+        var maxKick = item.TriggerValue > 0
+            ? item.TriggerValue
+            : state.Cards.TryGetValue(item.SourceInstanceId, out var z) ? z.KickedTimes : 0;
+        if (maxKick <= 0)
+        {
+            return;
+        }
+
         CardChoiceManager.Queue(
-            state, item.ControllerId, "Zethi, Arcane Blademaster", "Elige hasta 2 instantáneos de tu cementerio para exiliarlos",
+            state, item.ControllerId, "Zethi, Arcane Blademaster", $"Elige hasta {maxKick} instantáneos de tu cementerio para exiliarlos",
             Zone.Graveyard, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Instant"]),
-            CardChoiceOperation.Exile, 0, 2, events,
+            CardChoiceOperation.Exile, 0, maxKick, events,
             CardChoiceContinuations.MarkKickCountersFor(item.ControllerId));
     }
 
@@ -116,25 +110,16 @@ public static class TriggerHandlers
         foreach (var exileId in player.Exile.ToArray())
         {
             var exiled = state.GetCard(exileId);
-            if (exiled.Counters.GetValueOrDefault(CounterType.Kick, 0) <= 0)
+            if (exiled.Counters.GetValueOrDefault(CounterType.Kick, 0) <= 0) continue;
+
+            var targetKind = SpellEffectRegistry.GetTargetKind(exiled.Definition.Name);
+            if (targetKind == TargetKind.None)
             {
+                TargetChoiceManager.CastSpellCopyOnStack(state, player.PlayerId, exiled.InstanceId, [], "Zethi", events);
                 continue;
             }
 
-            if (SpellEffectRegistry.GetTargetKind(exiled.Definition.Name) != TargetKind.None)
-            {
-                continue;
-            }
-
-            var copyItem = new StackItem
-            {
-                StackItemId = state.AllocateStackItemId(),
-                SourceInstanceId = exiled.InstanceId,
-                ControllerId = player.PlayerId,
-                IsSpell = true,
-                DisplayLabel = $"{exiled.Definition.Name} (Copia Zethi)"
-            };
-            SpellEffectRegistry.TryResolve(state, copyItem, exiled.Definition.Name, events);
+            TargetChoiceManager.QueueSpellCopy(state, player.PlayerId, exiled, "Zethi, Arcane Blademaster", targetKind, events);
         }
     }
 
@@ -173,21 +158,16 @@ public static class TriggerHandlers
             return c.ControllerId == item.ControllerId && CardTypeHelper.IsLand(c.Definition);
         });
 
-        for (var i = 0; i < lands; i++)
-        {
-            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Plant", 0, 1, events);
-        }
+        ResourceEffectHandlers.CreateTokens(state, item.ControllerId, lands, "Plant", 0, 1, events);
     }
 
-    public static void ResolveAvengerLandfall(GameState state, StackItem item, List<GameEvent> _)
+    public static void ResolveAvengerLandfall(GameState state, StackItem item, List<GameEvent> events)
     {
         foreach (var id in state.Battlefield)
         {
             var c = state.GetCard(id);
             if (c.ControllerId == item.ControllerId && c.Definition.Subtypes.Any(st => st.Equals("Plant", StringComparison.OrdinalIgnoreCase)))
-            {
-                c.Counters[CounterType.PlusOnePlusOne] = c.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1;
-            }
+                PermanentLifecycleHelper.AddCounters(c, item.ControllerId, CounterType.PlusOnePlusOne, 1, events);
         }
     }
 
@@ -201,24 +181,9 @@ public static class TriggerHandlers
                 continue;
             }
 
-            var finalDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, amount, isCombatDamage: false);
+            var finalDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, amount, isCombatDamage: false, targetIsPlayer: true);
             ResourceEffectHandlers.AdjustLife(player, -finalDmg, events);
             events.Add(new DamageDealtEvent(sourceId, player.PlayerId, finalDmg, IsCombatDamage: false, IsCommanderDamage: false));
         }
-    }
-
-    public static void DamageDefaultOpponent(GameState state, int sourceId, int controllerId, int amount, List<GameEvent> events)
-    {
-        var opponent = state.Players
-            .Where(p => p.PlayerId != controllerId && !p.HasLost)
-            .OrderByDescending(p => p.Life)
-            .FirstOrDefault();
-        if (opponent is null)
-        {
-            return;
-        }
-
-        ResourceEffectHandlers.AdjustLife(opponent, -amount, events);
-        events.Add(new DamageDealtEvent(sourceId, opponent.PlayerId, amount, IsCombatDamage: false, IsCommanderDamage: false));
     }
 }

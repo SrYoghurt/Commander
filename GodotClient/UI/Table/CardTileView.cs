@@ -16,7 +16,6 @@ public partial class CardTileView : Control
 
     private PanelContainer _visualRoot = null!;
     private TextureRect _artTexture = null!;
-    private Label _nameLabel = null!;
     private Label _badgeLabel = null!;
     private CardView? _card;
     private Tween? _tapTween;
@@ -39,15 +38,16 @@ public partial class CardTileView : Control
         GuiInput -= OnGuiInput;
     }
 
-    public void Bind(CardView card, DeckCatalogService catalog, bool isCompact = false, bool isSelected = false)
+    public void Bind(CardView card, DeckCatalogService catalog, bool isCompact = false, bool isSelected = false, bool isAttachment = false)
     {
         EnsureBound();
         _card = card;
-        CustomMinimumSize = isCompact ? new Vector2(74, 102) : new Vector2(98, 136);
+        CustomMinimumSize = isAttachment ? new Vector2(48, 67) : isCompact ? new Vector2(72, 100) : new Vector2(94, 132);
         _visualRoot.PivotOffset = CustomMinimumSize / 2f;
         _artTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
-        _nameLabel.Text = card.Name;
-        _badgeLabel.Text = BuildBadgeText(card);
+        var badgeText = BuildBadgeText(card);
+        _badgeLabel.Text = badgeText;
+        _badgeLabel.Visible = !string.IsNullOrEmpty(badgeText);
 
         var tint = card.IsTapped ? new Color(0.68f, 0.70f, 0.76f) : Colors.White;
         var targetModulate = isSelected ? new Color(1.0f, 0.85f, 0.35f) : tint;
@@ -97,7 +97,6 @@ public partial class CardTileView : Control
 
         _visualRoot = GetNode<PanelContainer>("CardPanel");
         _artTexture = GetNode<TextureRect>("CardPanel/VBox/ArtTexture");
-        _nameLabel = GetNode<Label>("CardPanel/VBox/NameLabel");
         _badgeLabel = GetNode<Label>("CardPanel/VBox/BadgeLabel");
         _nodesBound = true;
     }

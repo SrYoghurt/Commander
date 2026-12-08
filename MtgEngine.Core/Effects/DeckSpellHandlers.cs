@@ -35,32 +35,8 @@ public static class DeckSpellHandlers
         }
     }
 
-    public static void DiscardAndDraw(
-        GameState state,
-        int controllerId,
-        int discardCount,
-        int drawCount,
-        int treasureCount,
-        List<GameEvent> events)
-    {
-        var player = state.GetPlayer(controllerId);
-        for (var i = 0; i < discardCount && player.Hand.Count > 0; i++)
-        {
-            var cardId = player.Hand[^1];
-            state.MoveCardZone(cardId, Zone.Graveyard);
-            events.Add(new ZoneChangedEvent(cardId, Zone.Hand, Zone.Graveyard));
-        }
-
-        ResourceEffectHandlers.DrawCards(state, controllerId, drawCount, 0, events);
-        for (var i = 0; i < treasureCount; i++)
-        {
-            ResourceEffectHandlers.CreateToken(state, controllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure");
-        }
-    }
-
     /// <summary>
-    /// Roba, aplica vida y endereza tierras primero (no dependen de lo descartado) y luego el jugador elige qué descartar.
-    /// Si debe descartar toda su mano, el descarte se aplica de inmediato sin prompt.
+    /// Roba y aplica vida primero, luego el jugador elige qué descartar y al final endereza tierras (orden Oracle).
     /// </summary>
     public static void DrawThenDiscard(
         GameState state,
@@ -73,14 +49,14 @@ public static class DeckSpellHandlers
         string sourceName = "Descarte")
     {
         var player = state.GetPlayer(controllerId);
-        if (lifeGain != 0) ResourceEffectHandlers.AdjustLife(player, lifeGain, events);
+        if (lifeGain != 0) ResourceEffectHandlers.AdjustLife(state, player, lifeGain, events);
         ResourceEffectHandlers.DrawCards(state, controllerId, drawCount, 0, events);
-        UntapControlledLands(state, controllerId, untapLandCount, events);
+        var then = untapLandCount > 0 ? CardChoiceContinuations.UntapControlledLandsAfterFor(controllerId, untapLandCount) : null;
 
         CardChoiceManager.Queue(
             state, controllerId, sourceName, $"Elige {discardCount} carta(s) de tu mano para descartar",
             Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
-            CardChoiceOperation.Discard, discardCount, discardCount, events);
+            CardChoiceOperation.Discard, discardCount, discardCount, events, then);
     }
 
     public static void WindfallEffect(GameState state, int controllerId, List<GameEvent> events)
@@ -99,14 +75,14 @@ public static class DeckSpellHandlers
             ResourceEffectHandlers.DrawCards(state, player.PlayerId, maxDiscarded, 0, events);
     }
 
-    public static void BounceTarget(GameState state, StackItem item, int untapLandCount, List<GameEvent> events)
+    public static void BounceTarget(GameState state, StackItem item, int untapLandCount, List<GameEvent> events, string sourceName = "Enderezar tierras")
     {
         if (item.TargetIds.Count > 0 && state.Cards.TryGetValue(item.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
         {
             state.MoveCardZone(target.InstanceId, Zone.Hand);
             events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Hand));
         }
-        UntapControlledLands(state, item.ControllerId, untapLandCount, events);
+        UntapControlledLands(state, item.ControllerId, untapLandCount, events, sourceName);
     }
 
     public static void CondemnTarget(GameState state, StackItem item, List<GameEvent> events)
@@ -116,7 +92,7 @@ public static class DeckSpellHandlers
         var controller = state.GetPlayer(target.ControllerId);
         state.MoveCardToBottomOfLibrary(target.InstanceId);
         events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Library));
-        if (toughness > 0) ResourceEffectHandlers.AdjustLife(controller, toughness, events);
+        if (toughness > 0) ResourceEffectHandlers.AdjustLife(state, controller, toughness, events);
     }
 
     public static void FatalPushEffect(GameState state, StackItem item, List<GameEvent> events)
@@ -153,21 +129,12 @@ public static class DeckSpellHandlers
         if (item.XValue <= 0) return;
         InteractionEffectHandlers.DamageTarget(state, item, item.XValue, events);
 
-        var player = state.GetPlayer(item.ControllerId);
-        var moved = 0;
-        foreach (var id in player.Hand.Concat(player.Graveyard).ToArray())
-        {
-            if (moved >= item.XValue) break;
-            var card = state.GetCard(id);
-            if (!CardTypeHelper.IsLand(card.Definition)) continue;
-            var fromZone = card.CurrentZone;
-            state.MoveCardZone(id, Zone.Battlefield);
-            card.ControllerId = player.PlayerId;
-            card.IsTapped = true;
-            events.Add(new ZoneChangedEvent(id, fromZone, Zone.Battlefield));
-            events.Add(new PermanentEnteredBattlefieldEvent(id, card.Definition.Name, player.PlayerId, true));
-            moved++;
-        }
+        CardChoiceManager.Queue(
+            state, item.ControllerId, "Worldsoul's Rage",
+            $"Elige hasta {item.XValue} tierra(s) de tu mano para ponerlas al campo giradas",
+            Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+            CardChoiceOperation.ReturnToBattlefieldTapped, 0, item.XValue, events,
+            CardChoiceContinuations.WorldsoulsRageGraveyardLandsFor(item.ControllerId, item.XValue));
     }
 
     public static void GrantUntilEndOfTurn(GameState state, StackItem item, string[] keywords, bool addPlusOneCounter, bool drawCard, List<GameEvent> events)
@@ -175,7 +142,7 @@ public static class DeckSpellHandlers
         if (item.TargetIds.Count > 0 && state.Cards.TryGetValue(item.TargetIds[0], out var target) && target.CurrentZone == Zone.Battlefield)
         {
             foreach (var kw in keywords) target.UntilEndOfTurnKeywords.Add(kw);
-            if (addPlusOneCounter) target.Counters[CounterType.PlusOnePlusOne] = target.Counters.GetValueOrDefault(CounterType.PlusOnePlusOne, 0) + 1;
+            if (addPlusOneCounter) PermanentLifecycleHelper.AddCounters(target, item.ControllerId, CounterType.PlusOnePlusOne, 1, events);
         }
         if (drawCard) ResourceEffectHandlers.DrawCards(state, item.ControllerId, 1, 0, events);
     }
@@ -189,7 +156,7 @@ public static class DeckSpellHandlers
             ResourceEffectHandlers.AdjustLife(opponent, -item.XValue, events);
             totalDrained += item.XValue;
         }
-        ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), totalDrained, events);
+        ResourceEffectHandlers.AdjustLife(state, state.GetPlayer(item.ControllerId), totalDrained, events);
     }
 
     public static void ChandrasIgnitionEffect(GameState state, StackItem item, List<GameEvent> events)
@@ -217,19 +184,60 @@ public static class DeckSpellHandlers
             ResourceEffectHandlers.AdjustLife(state.GetPlayer(item.ControllerId), -(int)card.Definition.ManaValue, events);
     }
 
-    public static void UntapControlledLands(GameState state, int controllerId, int maxCount, List<GameEvent> events)
+    public static void UntapControlledLands(
+        GameState state, int controllerId, int maxCount, List<GameEvent> events, string sourceName = "Enderezar tierras")
     {
-        var untapped = 0;
-        foreach (var id in state.Battlefield)
+        if (maxCount <= 0) return;
+        var tapped = state.Battlefield
+            .Where(id => state.GetCard(id).ControllerId == controllerId && state.GetCard(id).IsTapped && CardFaceHelper.IsLand(state.GetCard(id)))
+            .ToArray();
+        if (tapped.Length == 0) return;
+
+        if (tapped.Length <= maxCount)
         {
-            if (untapped >= maxCount) break;
-            var card = state.GetCard(id);
-            if (card.ControllerId == controllerId && card.IsTapped && CardFaceHelper.IsLand(card))
+            foreach (var id in tapped)
             {
-                card.IsTapped = false;
-                untapped++;
+                state.GetCard(id).IsTapped = false;
                 events.Add(new PermanentTappedEvent(id, false));
             }
+            return;
+        }
+
+        CardChoiceManager.Queue(
+            state, controllerId, sourceName, $"Elige hasta {maxCount} tierra(s) girada(s) para enderezar",
+            Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"], OnlyTapped: true),
+            CardChoiceOperation.SelectOnly, 0, maxCount, events,
+            CardChoiceContinuations.UntapChosenFor(controllerId));
+    }
+
+    public static void PlanetaryAnnihilationEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        foreach (var player in state.Players.Where(p => !p.HasLost))
+        {
+            var landIds = state.Battlefield
+                .Where(id => state.GetCard(id).ControllerId == player.PlayerId && CardFaceHelper.IsLand(state.GetCard(id)))
+                .ToArray();
+            if (landIds.Length <= 6) continue;
+            CardChoiceManager.Queue(
+                state, player.PlayerId, "Planetary Annihilation",
+                "Elige 6 tierras que controles para conservar (sacrificarás el resto)",
+                Zone.Battlefield, CardChoiceScope.Own, new CardChoiceFilter(Types: ["Land"]),
+                CardChoiceOperation.SelectOnly, 6, 6, events,
+                CardChoiceContinuations.SacrificeUnchosenLandsFor(player.PlayerId, landIds));
+        }
+
+        InteractionEffectHandlers.DamageAllCreatures(state, item.SourceInstanceId, 6, events);
+    }
+
+    public static void CyclonicRiftEffect(GameState state, StackItem item, List<GameEvent> events)
+    {
+        if (item.CastOption != Actions.CastOptionKind.Overload) { BounceTarget(state, item, 0, events); return; }
+        foreach (var id in state.Battlefield.ToArray())
+        {
+            var c = state.GetCard(id);
+            if (c.ControllerId == item.ControllerId || CardFaceHelper.IsLand(c)) continue;
+            state.MoveCardZone(id, Zone.Hand);
+            events.Add(new ZoneChangedEvent(id, Zone.Battlefield, Zone.Hand));
         }
     }
 }

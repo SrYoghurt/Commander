@@ -111,6 +111,8 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         Assert.False(engine.ExecuteAction(new ActivateAbilityAction(0, pwId, 0)).IsSuccess);
 
         PassRound(engine);
+        var windgraceChoice = Assert.Single(state.PendingCardChoices);
+        Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, windgraceChoice.ChoiceId, [gyForest1, gyForest2])).IsSuccess);
         Assert.Equal(Zone.Battlefield, state.GetCard(gyForest1).CurrentZone);
         Assert.Equal(Zone.Battlefield, state.GetCard(gyForest2).CurrentZone);
     }
@@ -218,8 +220,10 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         Assert.Equal(2, state.Stack[1].ControllerId); // Non-Active Player arriba (resuelve primero)
     }
 
-    [Fact]
-    public void ValgavothAndLandfall_ShouldTriggerOncePerOpponentTurnAndCreateTokens()
+    [Theory]
+    [InlineData(0, "Food")]
+    [InlineData(1, "Treasure")]
+    public void ValgavothAndLandfall_ShouldTriggerOncePerOpponentTurnAndCreateTokens(int tokenOption, string expectedToken)
     {
         var valgavoth = Def("vg", "Valgavoth, Harrower of Souls", "{2}{B}{R}", ["Creature"], ["Elder", "Demon"], "", "4", "4", ["Legendary"], ["Flying"]);
         var provisioner = Def("tp", "Tireless Provisioner", "{2}{G}", ["Creature"], ["Elf", "Scout"], "", "3", "2");
@@ -241,7 +245,16 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         Assert.True(engine.ExecuteAction(new PlayLandAction(0, forestId)).IsSuccess);
         Assert.Single(state.Stack);
         PassRound(engine);
-        Assert.Contains(state.Battlefield, id => state.GetCard(id).Definition.Name == "Treasure");
+        var provisionerChoice = Assert.Single(state.PendingOptionChoices);
+        Assert.Equal(new[] { "Food", "Treasure" }, provisionerChoice.Options);
+        var invalidChoice = engine.ExecuteAction(new ResolveOptionChoiceAction(0, provisionerChoice.ChoiceId, 2));
+        Assert.False(invalidChoice.IsSuccess);
+        Assert.Equal(ActionErrorCode.InvalidOptionChoice, invalidChoice.ErrorCode);
+        Assert.Single(state.PendingOptionChoices);
+        Assert.True(engine.ExecuteAction(new ResolveOptionChoiceAction(0, provisionerChoice.ChoiceId, tokenOption)).IsSuccess);
+        Assert.Contains(state.Battlefield, id => state.GetCard(id).Definition.Name == expectedToken);
+        Assert.Equal(40, state.Players[0].Life);
+        Assert.All(state.Players.Skip(1), player => Assert.Equal(40, player.Life));
 
         // Avanzar al turno de J1 (Main1)
         while (state.Players[state.ActivePlayerIndex].PlayerId != 1 || state.CurrentStep != TurnStep.Main1)
@@ -370,6 +383,11 @@ public sealed class ActivatedAbilitiesAndTriggersTests
         var backAction = Assert.IsType<ActivateAbilityAction>(MatchJsonSerializer.DeserializeAction(jsonAction));
         Assert.Equal(42, backAction.PermanentId);
         Assert.Equal(ManaColor.Blue, backAction.ManaChoice);
+
+        var optionAction = new ResolveOptionChoiceAction(1, 23, 1);
+        var optionRoundTrip = Assert.IsType<ResolveOptionChoiceAction>(
+            MatchJsonSerializer.DeserializeAction(MatchJsonSerializer.SerializeAction(optionAction)));
+        Assert.Equal(optionAction, optionRoundTrip);
 
         GameEvent[] events =
         [

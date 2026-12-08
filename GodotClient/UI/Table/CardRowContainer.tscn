@@ -4,9 +4,9 @@
 
 [node name="CardRowContainer" type="ScrollContainer"]
 layout_mode = 2
-vertical_scroll_mode = 0
+vertical_scroll_mode = 1
 script = ExtResource("1_row")
 
 [node name="CardsHBox" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8

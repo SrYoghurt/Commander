@@ -30,6 +30,8 @@ namespace MtgEngine.Core.Actions;
 [JsonDerivedType(typeof(UndoManaAction), "undo_mana")]
 [JsonDerivedType(typeof(ResolveLibrarySearchAction), "resolve_library_search")]
 [JsonDerivedType(typeof(ResolveCardChoiceAction), "resolve_card_choice")]
+[JsonDerivedType(typeof(ResolveOptionChoiceAction), "resolve_option_choice")]
+[JsonDerivedType(typeof(ResolveTargetChoiceAction), "resolve_target_choice")]
 public abstract record PlayerAction(int PlayerId);
 
 public sealed record PassPriorityAction(int PlayerId) : PlayerAction(PlayerId);
@@ -54,13 +56,37 @@ public sealed record TapPermanentForManaAction(
     int PermanentId,
     ManaColor ManaChoice) : PlayerAction(PlayerId);
 
+/// <summary>
+/// Opción de lanzamiento unificada para costes alternativos o adicionales (Kicker, Overload, Flashback, Spectacle, Spree).
+/// </summary>
+public enum CastOptionKind
+{
+    Normal = 0,
+    Kicker = 1,
+    Overload = 2,
+    Flashback = 3,
+    Spectacle = 4,
+    Spree = 5,
+    Gift = 6,
+    Escape = 7,
+    Retrace = 8,
+    Adventure = 9,
+    RoomBackHalf = 10,
+    ExplorationBroodship = 11
+}
+
 public sealed record CastSpellAction(
     int PlayerId,
     int CardInstanceId,
     IReadOnlyList<int>? TargetIds = null,
     IReadOnlyList<int>? SelectedModes = null,
     int XValue = 0,
-    int? AdditionalCostCardId = null) : PlayerAction(PlayerId);
+    int? AdditionalCostCardId = null,
+    CastOptionKind CastOption = CastOptionKind.Normal,
+    int KickerCount = 0,
+    IReadOnlyList<int>? ConvokeCreatureIds = null,
+    int? GiftRecipientPlayerId = null,
+    IReadOnlyList<int>? AdditionalCostCardIds = null) : PlayerAction(PlayerId);
 
 public sealed record ActivateAbilityAction(
     int PlayerId,
@@ -68,7 +94,9 @@ public sealed record ActivateAbilityAction(
     int AbilityIndex,
     IReadOnlyList<int>? TargetIds = null,
     ManaColor? ManaChoice = null,
-    IReadOnlyList<int>? CostCardIds = null) : PlayerAction(PlayerId);
+    IReadOnlyList<int>? CostCardIds = null,
+    int XValue = 0,
+    IReadOnlyList<ManaColor>? ManaChoices = null) : PlayerAction(PlayerId);
 
 public sealed record ActivateHandAbilityAction(
     int PlayerId,
@@ -78,7 +106,8 @@ public sealed record ActivateHandAbilityAction(
 
 public sealed record DeclareAttackersAction(
     int PlayerId,
-    IReadOnlyDictionary<int, int> AttackerToDefenderMap) : PlayerAction(PlayerId);
+    IReadOnlyDictionary<int, int> AttackerToDefenderMap,
+    IReadOnlyDictionary<int, int>? AttackerToPlaneswalkerMap = null) : PlayerAction(PlayerId);
 
 public sealed record DeclareBlockersAction(
     int PlayerId,
@@ -134,3 +163,14 @@ public sealed record ResolveCardChoiceAction(
     int PlayerId,
     int ChoiceId,
     IReadOnlyList<int> SelectedCardIds) : PlayerAction(PlayerId);
+
+public sealed record ResolveOptionChoiceAction(
+    int PlayerId,
+    int ChoiceId,
+    int SelectedOptionIndex) : PlayerAction(PlayerId);
+
+public sealed record ResolveTargetChoiceAction(
+    int PlayerId,
+    int ChoiceId,
+    int? TargetId,
+    bool TargetIsPlayer) : PlayerAction(PlayerId);

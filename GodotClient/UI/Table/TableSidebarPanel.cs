@@ -14,6 +14,7 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class TableSidebarPanel : PanelContainer
 {
+
     private StackPanel _stackPanel = null!;
     private MatchLogPanel _logPanel = null!;
     private Button _refereeToggle = null!;
@@ -22,7 +23,7 @@ public partial class TableSidebarPanel : PanelContainer
     private Button _minus5Button = null!;
     private Button _minus1Button = null!;
     private Button _plus1Button = null!;
-    private LineEdit _tokenNameEdit = null!;
+    private OptionButton _tokenOption = null!;
     private Button _createTokenButton = null!;
     private Button _undoButton = null!;
     private Button _concedeButton = null!;
@@ -47,12 +48,13 @@ public partial class TableSidebarPanel : PanelContainer
         _minus5Button = GetNode<Button>($"{vb}/RefereeBox/LifeRow/Minus5Button");
         _minus1Button = GetNode<Button>($"{vb}/RefereeBox/LifeRow/Minus1Button");
         _plus1Button = GetNode<Button>($"{vb}/RefereeBox/LifeRow/Plus1Button");
-        _tokenNameEdit = GetNode<LineEdit>($"{vb}/RefereeBox/TokenRow/TokenNameEdit");
+        _tokenOption = GetNode<OptionButton>($"{vb}/RefereeBox/TokenRow/TokenOption");
         _createTokenButton = GetNode<Button>($"{vb}/RefereeBox/TokenRow/CreateTokenButton");
         _undoButton = GetNode<Button>($"{vb}/RefereeBox/UndoButton");
         _concedeButton = GetNode<Button>($"{vb}/MatchControlsRow/ConcedeButton");
         _restartButton = GetNode<Button>($"{vb}/MatchControlsRow/RestartButton");
         _exitButton = GetNode<Button>($"{vb}/MatchControlsRow/ExitButton");
+        RefereeTokenPresetCatalog.Populate(_tokenOption);
         BindEvents(true);
     }
 
@@ -83,6 +85,7 @@ public partial class TableSidebarPanel : PanelContainer
         foreach (var player in players) _targetOption.AddItem(player.Name, player.PlayerId);
     }
 
+
     private void BindEvents(bool subscribe)
     {
         if (subscribe)
@@ -107,7 +110,12 @@ public partial class TableSidebarPanel : PanelContainer
     private void OnMinus5() => RefereeActionRequested?.Invoke(new RefereeAdjustLifeAction(0, SelectedTargetId, -5));
     private void OnMinus1() => RefereeActionRequested?.Invoke(new RefereeAdjustLifeAction(0, SelectedTargetId, -1));
     private void OnPlus1() => RefereeActionRequested?.Invoke(new RefereeAdjustLifeAction(0, SelectedTargetId, 1));
-    private void OnCreateToken() => RefereeActionRequested?.Invoke(new RefereeCreateTokenAction(0, SelectedTargetId, _tokenNameEdit.Text, 3, 3));
+    private void OnCreateToken()
+    {
+        var selectedId = _tokenOption.GetSelectedId();
+        if (RefereeTokenPresetCatalog.Get(selectedId) is not { } token) return;
+        RefereeActionRequested?.Invoke(new RefereeCreateTokenAction(0, SelectedTargetId, token.Name, token.Power, token.Toughness, token.Keywords));
+    }
     private void OnUndoPressed() => UndoRequested?.Invoke();
     private void OnConcedePressed() => ConcedeRequested?.Invoke();
     private void OnRestartPressed() => RestartRequested?.Invoke();

@@ -39,6 +39,7 @@ public sealed class BattlefieldLayerContext
         bool grantsForestGlobally,
         HashSet<int> basicLandGrantorControllers,
         HashSet<int> activeBelloControllers,
+        HashSet<int> foodGrantingYgraIds,
         IReadOnlyList<StaticBuffEffect> staticBuffs)
     {
         ActivePlayerId = activePlayerId;
@@ -46,6 +47,7 @@ public sealed class BattlefieldLayerContext
         GrantsForestGlobally = grantsForestGlobally;
         BasicLandGrantorControllers = basicLandGrantorControllers;
         ActiveBelloControllers = activeBelloControllers;
+        FoodGrantingYgraIds = foodGrantingYgraIds;
         StaticBuffs = staticBuffs;
     }
 
@@ -54,6 +56,7 @@ public sealed class BattlefieldLayerContext
     public bool GrantsForestGlobally { get; }
     public HashSet<int> BasicLandGrantorControllers { get; }
     public HashSet<int> ActiveBelloControllers { get; }
+    public HashSet<int> FoodGrantingYgraIds { get; }
     public IReadOnlyList<StaticBuffEffect> StaticBuffs { get; }
 
     public static BattlefieldLayerContext Create(GameState state)
@@ -63,6 +66,7 @@ public sealed class BattlefieldLayerContext
         var grantsForest = false;
         var basicGrantors = new HashSet<int>();
         var belloControllers = new HashSet<int>();
+        var foodGrantingYgraIds = new HashSet<int>();
         var buffs = new List<StaticBuffEffect>();
 
         foreach (var id in state.Battlefield)
@@ -74,10 +78,12 @@ public sealed class BattlefieldLayerContext
             if (IsEveryBasicLandTypeGrantor(def)) basicGrantors.Add(perm.ControllerId);
             if (perm.ControllerId == activePlayerId && ActiveTurnArtifactEnchantmentAnimators.Contains(def.Name))
                 belloControllers.Add(perm.ControllerId);
+            if (def.Name.Equals("Ygra, Eater of All", StringComparison.OrdinalIgnoreCase))
+                foodGrantingYgraIds.Add(perm.InstanceId);
             CollectStaticBuff(def, perm.ControllerId, activePlayerId, buffs);
         }
 
-        return new(activePlayerId, grantsSwamp, grantsForest, basicGrantors, belloControllers, buffs);
+        return new(activePlayerId, grantsSwamp, grantsForest, basicGrantors, belloControllers, foodGrantingYgraIds, buffs);
     }
 
     private static void CollectStaticBuff(CardDefinition def, int controllerId, int activePlayerId, List<StaticBuffEffect> buffs)

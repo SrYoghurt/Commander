@@ -156,13 +156,17 @@ public sealed class BulkCardsFilter
             return;
         }
 
-        var matchedKey = FindMatchedKey(fullName, pending);
-        if (matchedKey is null)
+        var matchedKeys = FindMatchedKeys(fullName, pending);
+        if (matchedKeys.Count == 0)
         {
             return;
         }
 
-        pending.Remove(matchedKey);
+        foreach (var matchedKey in matchedKeys)
+        {
+            pending.Remove(matchedKey);
+        }
+
         matched.Add(ScryfallCardMapper.Map(element));
     }
 
@@ -177,16 +181,17 @@ public sealed class BulkCardsFilter
         return !string.IsNullOrWhiteSpace(layout) && ExcludedLayouts.Contains(layout);
     }
 
-    private static string? FindMatchedKey(string fullName, Dictionary<string, string> pending)
+    private static IReadOnlyList<string> FindMatchedKeys(string fullName, Dictionary<string, string> pending)
     {
+        var matchedKeys = new List<string>();
         foreach (var candidate in CardNameNormalizer.GetFoldedCandidates(fullName))
         {
             if (pending.ContainsKey(candidate))
             {
-                return candidate;
+                matchedKeys.Add(candidate);
             }
         }
 
-        return null;
+        return matchedKeys;
     }
 }
