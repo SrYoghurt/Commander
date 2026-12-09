@@ -12,6 +12,9 @@ public sealed partial class TurnMachine
         state.CurrentPhase = TurnPhase.Ending;
         state.CurrentStep = TurnStep.Cleanup;
         events.Add(new PhaseChangedEvent(TurnPhase.Ending, TurnStep.Cleanup));
+        foreach (var permanentId in state.Battlefield
+                     .Where(id => state.GetCard(id).SacrificeAtNextCleanup).ToArray())
+            PermanentLifecycleHelper.SacrificePermanent(state, permanentId, events);
 
         foreach (var permanentId in state.Battlefield)
         {

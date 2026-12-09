@@ -10,6 +10,7 @@ internal static class OptionChoiceContinuations
     public const string TirelessProvisionerToken = "tireless_provisioner_token";
     public const string Fabricate = "fabricate";
     public const string GraveyardAuraUpkeepUntap = "graveyard_aura_upkeep_untap";
+    public const string AminatouControlShift = "aminatou_control_shift";
 
     public static void Run(GameState state, OptionChoiceContinuation continuation, int selectedOptionIndex, List<GameEvent> events)
     {
@@ -24,6 +25,12 @@ internal static class OptionChoiceContinuations
         if (continuation.Key == GraveyardAuraUpkeepUntap)
         {
             ResolveGraveyardAuraUpkeepUntap(state, continuation, selectedOptionIndex, events);
+            return;
+        }
+
+        if (continuation.Key == AminatouControlShift)
+        {
+            AminatouPlaneswalkerRules.ApplyDirectionalControlShift(state, continuation, selectedOptionIndex, events);
             return;
         }
 

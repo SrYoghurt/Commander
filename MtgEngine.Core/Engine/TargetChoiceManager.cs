@@ -37,6 +37,12 @@ public static partial class TargetChoiceManager
             targetKind, TargetChoiceEffectKind.CastSpellCopy, 0, isOptional: true, null, null, events);
     }
 
+    public static void QueueStackTarget(
+        GameState state, StackItem item, TargetKind targetKind, string prompt, List<GameEvent> events) =>
+        QueueInternal(state, item.ControllerId, item.SourceInstanceId,
+            item.DisplayLabel ?? CardFaceHelper.GetName(state.GetCard(item.SourceInstanceId)), prompt,
+            targetKind, TargetChoiceEffectKind.SetStackTarget, 0, isOptional: false, item, null, events);
+
     public static void CastSpellCopyOnStack(
         GameState state, int controllerId, int sourceCardId, IReadOnlyList<int> targetIds, string sourceLabel, List<GameEvent> events)
     {
@@ -203,6 +209,10 @@ public static partial class TargetChoiceManager
                 break;
             case TargetChoiceEffectKind.RedirectStackTarget:
                 StackManipulationRules.ApplyRedirectTarget(state, choice, targetId);
+                break;
+            case TargetChoiceEffectKind.SetStackTarget when !isPlayer && choice.PendingStackItem is not null:
+                var stackIndex = state.Stack.FindIndex(item => item.StackItemId == choice.PendingStackItem.StackItemId);
+                if (stackIndex >= 0) state.Stack[stackIndex] = state.Stack[stackIndex] with { TargetIds = [targetId] };
                 break;
         }
     }

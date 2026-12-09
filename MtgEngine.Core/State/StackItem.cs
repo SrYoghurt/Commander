@@ -14,6 +14,7 @@ public sealed record StackItem
     public bool IsCopy { get; init; }
     public bool IsHandAbility { get; init; }
     public bool IsGrantedFoodAbility { get; init; }
+    public bool WasCastOutsideSorceryWindow { get; init; }
     public int? AbilityIndex { get; init; }
     public string? TriggerKey { get; init; }
     public string? DisplayLabel { get; init; }

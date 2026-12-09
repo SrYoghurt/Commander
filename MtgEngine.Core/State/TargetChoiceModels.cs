@@ -19,7 +19,8 @@ public enum TargetChoiceEffectKind
     CreateTokenCopy,
     HazelBrewmasterExileAndFood,
     ExileColoredPermanent,
-    GiveControl
+    GiveControl,
+    SetStackTarget
 }
 
 /// <summary>

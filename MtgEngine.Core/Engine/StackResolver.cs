@@ -22,6 +22,7 @@ public sealed class StackResolver
         var player = state.GetPlayer(action.PlayerId);
         var card = state.GetCard(action.CardInstanceId);
         var sourceZone = card.CurrentZone;
+        var wasCastOutsideSorceryWindow = !ActionValidator.IsSorceryWindow(state, player.PlayerId);
 
         var manaBefore = player.ManaPool.Total + player.CreatureSpellManaPool.Total;
         StackCostPayer.PaySpellCost(state, player, card, sourceZone, action, events);
@@ -50,6 +51,7 @@ public sealed class StackResolver
             SourceInstanceId = card.InstanceId,
             ControllerId = player.PlayerId,
             IsSpell = true,
+            WasCastOutsideSorceryWindow = wasCastOutsideSorceryWindow,
             SacrificedManaValue = sacMv,
             DiscardedNonlandCard = nonlandDiscard,
             TargetIds = targets,
@@ -180,6 +182,8 @@ public sealed class StackResolver
         if (entersBattlefield)
         {
             card.ControllerId = topItem.ControllerId;
+            card.SacrificeAtNextCleanup = topItem.WasCastOutsideSorceryWindow
+                && CardTypeHelper.RequiresSacrificeAtNextCleanupIfCastOutsideSorceryTiming(card.Definition);
             card.KickedTimes = topItem.CastOption == CastOptionKind.Kicker ? topItem.KickerCount : 0;
             card.PromisedGiftRecipientPlayerId = topItem.GiftRecipientPlayerId;
             card.HasSummoningSickness = CardTypeHelper.IsCreature(card.Definition) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");

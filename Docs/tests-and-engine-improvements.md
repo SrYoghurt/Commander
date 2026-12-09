@@ -153,3 +153,16 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - Suite completa tras la integración: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
 - El launcher usa por defecto `https://github.com/SrYoghurt/Commander/releases/latest/download/manifest.json`; una prueba P-26 fija esta URL en la configuración inicial. El asset `latest` solo existe para una Release publicada, no para borradores.
 - `Tools/New-WindowsReleaseManifest.ps1` calcula el SHA-256 del ZIP y genera el manifiesto con URL del asset ligada al tag. La Release pública `v0.1.0` incluye `manifest.json`, el ZIP y `GameLauncher.exe`; se verificaron las URLs públicas y la coincidencia del hash. Falta validar instalación/actualización en otro Windows.
+
+## Actualización 2026-12-08 — P-21 Aminatou (reanimación, interacción y ETB)
+
+- Suite completa: `MtgEngine.Tests` 392/392, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Se añadieron diez casos P-21 al motor y un test del filtro de objetivos en el cliente.
+- Se implementaron `Living Death` (exilio por jugador, sacrificio global y retorno bajo el jugador correspondiente), `Swan Song` (filtro de hechizos y Bird 2/2 volador para el controlador del hechizo objetivo), el disparador opcional de `Peregrine Drake` (hasta cinco tierras de cualquier jugador, estén giradas o no) y las tres habilidades de `Aminatou, the Fateshifter`; `Path to Exile` ya estaba registrado y ahora tiene prueba de exilio/búsqueda básica girada.
+- La matriz registra Aminatou `33/22/4/38` y Multiverse Reforged `16/24/6/54`; `Path to Exile` pasa de solo registro a evidencia específica en ambos mazos, y Aminatou recibe la misma clasificación en los dos. `AminatouDeckCoverageTests` verifica ambas direcciones para el ultimate en cuatro jugadores y límites de objetivo; esto no acredita cobertura de todas las interacciones del mazo.
+- En ese corte P-21 seguía parcial y `Necromancy` aún estaba pendiente; la actualización siguiente de este documento registra su implementación focalizada. Aminatou y el resto de las cartas del mazo siguen sin auditoría funcional completa.
+
+## Actualización 2026-12-08 — P-21 Necromancy
+
+- Suite completa: `MtgEngine.Tests` 395/395, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
+- `Necromancy` elige su criatura como objetivo del disparador ETB, la devuelve desde cualquier cementerio bajo el control del jugador y la anexa; se permite lanzarla como si tuviera flash y, si se lanza fuera de una ventana de conjuro, se sacrifica al siguiente cleanup junto a la criatura. Se comprueba también el sacrificio de la criatura cuando el Aura sale; los casos no cubren todas las interacciones con objetivos o cambios de control.
+- La matriz P-21 pasa a Aminatou `34/22/4/37`; los otros mazos y la línea base histórica de nueve mazos no cambian. P-21 y la auditoría funcional de Aminatou siguen en curso.

@@ -213,6 +213,7 @@ public static partial class SpellTargetValidator
     {
         TargetKind.Creature or TargetKind.ControlledCreature => CardCharacteristicEvaluator.IsCreature(state, card),
         TargetKind.Permanent => true,
+        TargetKind.OwnedPermanent => card.OwnerId == casterPlayerId,
         TargetKind.NonlandPermanent => !CardFaceHelper.IsLand(card),
         TargetKind.Artifact => HasEffectiveType(state, card, "Artifact"),
         TargetKind.ArtifactOrEnchantment => HasEffectiveType(state, card, "Artifact") || HasEffectiveType(state, card, "Enchantment"),

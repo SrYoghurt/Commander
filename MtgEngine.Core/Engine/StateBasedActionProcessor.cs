@@ -96,7 +96,7 @@ public sealed class StateBasedActionProcessor
     private static bool ShouldDieFromState(GameState state, CardInstance card)
     {
         if (CardFaceHelper.IsPlaneswalker(card) && card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) <= 0) return true;
-        if (AuraRules.IsAura(card.Definition)
+        if (AuraRules.IsAura(card)
             && (card.AttachedToId is not int hostId
                 || !state.Cards.TryGetValue(hostId, out var host)
                 || !AuraRules.CanStayAttachedTo(state, card, host)))

@@ -55,6 +55,7 @@ public static class GameEventBurstLimiter
     {
         ZoneChangedEvent zc => $"cambio de zona ({zc.FromZone} -> {zc.ToZone})",
         PermanentTappedEvent pt => pt.IsTapped ? "giro de permanentes" : "enderezado de permanentes",
+        PermanentControlChangedEvent => "cambio de control de permanentes",
         CardDrawnEvent => "robo de cartas",
         _ => null
     };
@@ -67,6 +68,7 @@ public static class GameEventBurstLimiter
         CardDrawnEvent d => $"Jugador {d.PlayerId + 1} robó una carta",
         SpellPutOnStackEvent s => $"En pila: carta #{s.CardInstanceId} (J{s.ControllerId + 1})",
         PermanentEnteredBattlefieldEvent pe => $"Entró al campo: {pe.CardName} (J{pe.ControllerId + 1})",
+        PermanentControlChangedEvent cc => $"Control de permanente #{cc.PermanentId}: J{cc.OldControllerId + 1} -> J{cc.NewControllerId + 1}",
         DamageDealtEvent dm => $"Daño: {dm.Amount} -> #{dm.TargetId}{(dm.IsCommanderDamage ? " [CMDR]" : "")}",
         LifeChangedEvent lc => $"Vida J{lc.PlayerId + 1}: {lc.OldLife} -> {lc.NewLife}",
         PlayerLostEvent pl => $"J{pl.PlayerId + 1} perdió ({pl.Reason})",

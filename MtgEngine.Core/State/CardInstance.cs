@@ -45,6 +45,8 @@ public sealed class CardInstance
         ReturnToBattlefieldTappedOnDie = source.ReturnToBattlefieldTappedOnDie;
         ReturnControlAtEndOfTurnToPlayerId = source.ReturnControlAtEndOfTurnToPlayerId;
         AttachedToId = source.AttachedToId;
+        HasBecomeAura = source.HasBecomeAura;
+        SacrificeAtNextCleanup = source.SacrificeAtNextCleanup;
         LastBattlefieldAttachmentIds = [.. source.LastBattlefieldAttachmentIds];
         HazelBrewmasterExiledCreatureIds = [.. source.HazelBrewmasterExiledCreatureIds];
         Counters = new Dictionary<CounterType, int>(source.Counters);
@@ -85,6 +87,8 @@ public sealed class CardInstance
     public bool ReturnToBattlefieldTappedOnDie { get; set; }
     public int? ReturnControlAtEndOfTurnToPlayerId { get; set; }
     public int? AttachedToId { get; set; }
+    public bool HasBecomeAura { get; set; }
+    public bool SacrificeAtNextCleanup { get; set; }
     public List<int> LastBattlefieldAttachmentIds { get; } = [];
     public List<int> HazelBrewmasterExiledCreatureIds { get; } = [];
     public Dictionary<CounterType, int> Counters { get; } = [];

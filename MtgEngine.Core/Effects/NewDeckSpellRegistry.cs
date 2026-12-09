@@ -14,6 +14,8 @@ internal static class NewDeckSpellRegistry
 
     public static Dictionary<string, SpellEffectDefinition> Register(Dictionary<string, SpellEffectDefinition> map)
     {
+        AminatouDeckSpellRegistry.Register(map);
+
         // P-21: reanimación que exige una criatura no legendaria y añade el contador de Persist.
         map["Persist"] = new(TargetKind.CreatureInGraveyard, "Elige una criatura no legendaria de tu cementerio",
             ResolvePersist, ExtraTargetCheck: ValidatePersistTarget);

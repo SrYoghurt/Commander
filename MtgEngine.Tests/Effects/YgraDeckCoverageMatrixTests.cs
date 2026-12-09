@@ -180,8 +180,8 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixLines = File.ReadAllLines(matrixPath);
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Aminatou_control_B3.txt"] = (97, 28, 22, 5, 42),
-            ["Multiverse_Reforged.txt"] = (100, 14, 24, 7, 55)
+            ["Aminatou_control_B3.txt"] = (97, 34, 22, 4, 37),
+            ["Multiverse_Reforged.txt"] = (100, 16, 24, 6, 54)
         };
 
         foreach (var expected in expectedCounts)
@@ -199,8 +199,8 @@ public sealed class YgraDeckCoverageMatrixTests
             Assert.Equal(expected.Value.Definitions, counts.GetValueOrDefault(Categories[2]));
             Assert.Equal(expected.Value.Unidentified, counts.GetValueOrDefault(Categories[3]));
             var implementedCards = expected.Key.Equals("Aminatou_control_B3.txt", StringComparison.OrdinalIgnoreCase)
-                ? new[] { "Buried Alive", "Deadly Rollick", "Erode", "Flare of Denial", "Force of Despair", "Force of Negation", "Force of Will", "Mindbreak Trap", "Snuff Out" }
-                : new[] { "Deadly Rollick", "Loyal Tutor", "Ugin, Eye of the Storms" };
+                ? new[] { "Aminatou, the Fateshifter", "Buried Alive", "Deadly Rollick", "Erode", "Flare of Denial", "Force of Despair", "Force of Negation", "Force of Will", "Living Death", "Mindbreak Trap", "Necromancy", "Path to Exile", "Peregrine Drake", "Snuff Out", "Swan Song" }
+                : new[] { "Aminatou, the Fateshifter", "Deadly Rollick", "Loyal Tutor", "Path to Exile", "Ugin, Eye of the Storms" };
             Assert.All(implementedCards, card => Assert.Equal(Categories[0], classifications[card]));
             _output.WriteLine($"{expected.Key}: {cards.Count} únicas; "
                 + string.Join("; ", Categories.Select(category => $"{category}: {counts.GetValueOrDefault(category)}")));
@@ -278,6 +278,7 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(Categories[0], aminatou["Deadly Rollick"]);
         Assert.Equal(Categories[0], aminatou["Force of Will"]);
         Assert.Equal(Categories[0], aminatou["Mindbreak Trap"]);
+        Assert.Equal(Categories[0], aminatou["Necromancy"]);
         Assert.Equal(Categories[0], aminatou["Snuff Out"]);
         Assert.Equal(Categories[0], multiverse["Deadly Rollick"]);
         Assert.Equal(Categories[0], prosper["Gut Shot"]);

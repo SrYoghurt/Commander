@@ -14,4 +14,6 @@ public sealed record TriggerDefinition(
     Action<GameState, StackItem, List<GameEvent>> Resolve,
     Func<GameState, CardInstance, GameEvent, int?>? GetTriggeredPlayerId = null,
     Func<GameState, CardInstance, GameEvent, int>? GetTriggerValue = null,
-    Func<GameState, CardInstance, GameEvent, IReadOnlyList<int>>? GetTargetIds = null);
+    Func<GameState, CardInstance, GameEvent, IReadOnlyList<int>>? GetTargetIds = null,
+    TargetKind? TargetChoiceKind = null,
+    string? TargetChoicePrompt = null);

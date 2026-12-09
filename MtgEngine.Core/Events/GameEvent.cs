@@ -15,6 +15,7 @@ namespace MtgEngine.Core.Events;
 [JsonDerivedType(typeof(CardDrawnEvent), "card_drawn")]
 [JsonDerivedType(typeof(ZoneChangedEvent), "zone_changed")]
 [JsonDerivedType(typeof(PermanentTappedEvent), "permanent_tapped")]
+[JsonDerivedType(typeof(PermanentControlChangedEvent), "permanent_control_changed")]
 [JsonDerivedType(typeof(ManaAddedEvent), "mana_added")]
 [JsonDerivedType(typeof(SpellPutOnStackEvent), "spell_on_stack")]
 [JsonDerivedType(typeof(PermanentEnteredBattlefieldEvent), "permanent_entered")]
@@ -57,6 +58,8 @@ public sealed record CardDrawnEvent(int PlayerId, int CardInstanceId) : GameEven
 public sealed record ZoneChangedEvent(int CardInstanceId, Zone FromZone, Zone ToZone) : GameEvent;
 
 public sealed record PermanentTappedEvent(int PermanentId, bool IsTapped) : GameEvent;
+
+public sealed record PermanentControlChangedEvent(int PermanentId, int OldControllerId, int NewControllerId) : GameEvent;
 
 public sealed record ManaAddedEvent(int PlayerId, ManaColor Color, int Amount) : GameEvent;
 

@@ -24,7 +24,7 @@ public sealed partial class GameState
                 if (card.ReturnToBattlefieldTappedOnDie && !card.IsToken && !PendingDieReturnIds.Contains(card.InstanceId))
                     PendingDieReturnIds.Add(card.InstanceId);
             }
-            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
+            if (Effects.AuraRules.IsGraveyardCreatureAura(card) && card.AttachedToId is int animateHostId)
                 PendingForcedSacrificeIds.Add(animateHostId);
             GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
             ResetOnLeavingBattlefield(card);
@@ -46,7 +46,7 @@ public sealed partial class GameState
         var previousZone = card.CurrentZone;
         if (previousZone == Zone.Battlefield)
         {
-            if (Effects.AuraRules.IsGraveyardCreatureAura(card.Definition) && card.AttachedToId is int animateHostId)
+            if (Effects.AuraRules.IsGraveyardCreatureAura(card) && card.AttachedToId is int animateHostId)
                 PendingForcedSacrificeIds.Add(animateHostId);
             GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
             ResetOnLeavingBattlefield(card);
@@ -78,6 +78,8 @@ public sealed partial class GameState
         card.PromisedGiftRecipientPlayerId = null;
         card.CantBlockThisTurn = false;
         card.IsPrepared = false;
+        card.HasBecomeAura = false;
+        card.SacrificeAtNextCleanup = false;
         card.HazelBrewmasterExiledCreatureIds.Clear();
         card.LeftDoorUnlocked = false;
         card.RightDoorUnlocked = false;

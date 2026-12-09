@@ -212,6 +212,82 @@ public sealed class NewDeckCardCoverageTests
     }
 
     [Fact]
+    public void P21_NecromancyReanimatesFromAnyGraveyardAndSacrificesCreatureWhenItLeaves()
+    {
+        var (engine, state) = CreateMain1();
+        var creature = state.CreateCardInstance(Def("necromancy-target", "Target Creature", ["Creature"], "3", "3"), 1, Zone.Graveyard);
+        var otherCreature = state.CreateCardInstance(Def("other-target", "Other Creature", ["Creature"], "2", "2"), 2, Zone.Graveyard);
+        var necromancy = state.CreateCardInstance(NecromancyDefinition(), 0, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 2);
+
+        Run(engine, new CastSpellAction(0, necromancy.InstanceId));
+        Assert.Empty(Assert.Single(state.Stack).TargetIds);
+        PassUntil(engine, s => s.PendingTargetChoices.Count > 0, "objetivo del disparador de entrada de Necromancy");
+        var targetChoice = Assert.Single(state.PendingTargetChoices);
+        Assert.Equal(0, targetChoice.PlayerId);
+        Assert.Equal(new[] { creature.InstanceId, otherCreature.InstanceId }.Order(), targetChoice.EligibleCardIds.Order());
+        Run(engine, new ResolveTargetChoiceAction(0, targetChoice.ChoiceId, creature.InstanceId, TargetIsPlayer: false));
+        Assert.Equal([creature.InstanceId], Assert.Single(state.Stack).TargetIds);
+        ResolveTopOfStack(engine);
+
+        Assert.Equal(Zone.Battlefield, creature.CurrentZone);
+        Assert.Equal(0, creature.ControllerId);
+        Assert.Equal(necromancy.InstanceId, creature.Attachments.Single());
+
+        var disenchant = state.CreateCardInstance(Def("disenchant", "Disenchant", ["Instant"], manaCost: "{1}{W}", mv: 2), 0, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.White, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 1);
+        Run(engine, new CastSpellAction(0, disenchant.InstanceId, [necromancy.InstanceId]));
+        ResolveTopOfStack(engine);
+
+        Assert.Equal(Zone.Graveyard, necromancy.CurrentZone);
+        Assert.Equal(Zone.Graveyard, creature.CurrentZone);
+    }
+
+    [Fact]
+    public void P21_NecromancyCanBeCastAtInstantSpeedAndSacrificesItselfAtCleanup()
+    {
+        var (engine, state) = CreateMain1();
+        var turnNumber = state.TurnNumber;
+        var creature = state.CreateCardInstance(Def("necromancy-target", "Target Creature", ["Creature"], "3", "3"), 1, Zone.Graveyard);
+        var necromancy = state.CreateCardInstance(NecromancyDefinition(), 0, Zone.Hand);
+
+        AdvanceToStep(engine, TurnStep.EndStep);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 2);
+        Run(engine, new CastSpellAction(0, necromancy.InstanceId));
+        ResolveTopOfStack(engine);
+
+        Assert.Equal(Zone.Battlefield, necromancy.CurrentZone);
+        Assert.Equal(Zone.Battlefield, creature.CurrentZone);
+        var cleanupEvents = PassUntil(engine, s => s.TurnNumber > turnNumber, "limpieza después de lanzar Necromancy como si tuviera flash");
+
+        Assert.Equal(Zone.Graveyard, necromancy.CurrentZone);
+        Assert.Equal(Zone.Graveyard, creature.CurrentZone);
+        Assert.Contains(cleanupEvents.OfType<PermanentSacrificedEvent>(), item => item.PermanentId == necromancy.InstanceId);
+        Assert.Contains(cleanupEvents.OfType<PermanentSacrificedEvent>(), item => item.PermanentId == creature.InstanceId);
+    }
+
+    [Fact]
+    public void P21_NecromancyCastAtSorceryTimingRemainsAfterCleanup()
+    {
+        var (engine, state) = CreateMain1();
+        var turnNumber = state.TurnNumber;
+        var creature = state.CreateCardInstance(Def("necromancy-target", "Target Creature", ["Creature"], "3", "3"), 1, Zone.Graveyard);
+        var necromancy = state.CreateCardInstance(NecromancyDefinition(), 0, Zone.Hand);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Black, 1);
+        state.GetPlayer(0).ManaPool.Add(ManaColor.Colorless, 2);
+
+        Run(engine, new CastSpellAction(0, necromancy.InstanceId));
+        ResolveTopOfStack(engine);
+        PassUntil(engine, s => s.TurnNumber > turnNumber, "limpieza tras lanzar Necromancy a velocidad de conjuro");
+
+        Assert.Equal(Zone.Battlefield, necromancy.CurrentZone);
+        Assert.Equal(Zone.Battlefield, creature.CurrentZone);
+    }
+
+    [Fact]
     public void P21_DesparkExilesTargetPermanentWithManaValueAtLeastFour()
     {
         var (engine, state) = CreateMain1();
@@ -301,4 +377,10 @@ public sealed class NewDeckCardCoverageTests
         ResolveTopOfStack(engine);
         return (engine, state, dance, creature);
     }
+
+    private static CardDefinition NecromancyDefinition() => Def(
+        "necromancy", "Necromancy", ["Enchantment"], manaCost: "{2}{B}", mv: 3) with
+    {
+        OracleText = "You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.\nWhen this enchantment enters, if it's on the battlefield, it becomes an Aura with \"enchant creature put onto the battlefield with Necromancy.\" Put target creature card from a graveyard onto the battlefield under your control and attach this enchantment to it. When this enchantment leaves the battlefield, that creature's controller sacrifices it."
+    };
 }

@@ -23,9 +23,14 @@ public static partial class AuraRules
     public static bool IsAura(CardDefinition definition) =>
         definition.Subtypes.Any(st => st.Equals("Aura", StringComparison.OrdinalIgnoreCase));
 
+    public static bool IsAura(CardInstance card) => IsAura(card.Definition) || card.HasBecomeAura;
+
     public static bool IsGraveyardCreatureAura(CardDefinition definition) =>
         IsAura(definition)
         && definition.OracleText.Contains("Enchant creature card in a graveyard", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsGraveyardCreatureAura(CardInstance card) =>
+        IsGraveyardCreatureAura(card.Definition) || card.HasBecomeAura;
 
     public static bool ReturnsEnchantedCreatureTapped(CardDefinition definition) =>
         IsGraveyardCreatureAura(definition)
@@ -99,7 +104,7 @@ public static partial class AuraRules
     public static bool CanStayAttachedTo(GameState state, CardInstance aura, CardInstance host)
     {
         if (host.CurrentZone != Zone.Battlefield) return false;
-        if (IsGraveyardCreatureAura(aura.Definition)) return CardCharacteristicEvaluator.IsCreature(state, host);
+        if (IsGraveyardCreatureAura(aura)) return CardCharacteristicEvaluator.IsCreature(state, host);
 
         var oracle = aura.Definition.OracleText;
         if (oracle.Contains("Enchant Forest", StringComparison.OrdinalIgnoreCase))

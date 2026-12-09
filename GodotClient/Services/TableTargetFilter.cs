@@ -40,6 +40,7 @@ public static class TableTargetFilter
             TargetKind.OpponentNonbasicLand => card.ControllerId != viewerPlayerId
                 && HasType(card, "Land") && !HasType(card, "Basic"),
             TargetKind.Permanent => true,
+            TargetKind.OwnedPermanent => card.OwnerId == viewerPlayerId,
             TargetKind.NonlandPermanent => !HasType(card, "Land"),
             TargetKind.Artifact => HasType(card, "Artifact"),
             TargetKind.ArtifactOrEnchantment => HasType(card, "Artifact") || HasType(card, "Enchantment"),

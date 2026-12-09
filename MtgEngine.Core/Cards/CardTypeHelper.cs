@@ -24,7 +24,13 @@ public static class CardTypeHelper
         HasType(definition, "Instant") || HasType(definition, "Sorcery");
 
     public static bool CanCastAtInstantSpeed(CardDefinition definition) =>
-        HasType(definition, "Instant") || HasKeyword(definition, "Flash");
+        HasType(definition, "Instant") || HasKeyword(definition, "Flash")
+        || definition.OracleText.Contains("as though it had flash", StringComparison.OrdinalIgnoreCase);
+
+    public static bool RequiresSacrificeAtNextCleanupIfCastOutsideSorceryTiming(CardDefinition definition) =>
+        definition.OracleText.Contains(
+            "controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step",
+            StringComparison.OrdinalIgnoreCase);
 
     public static bool IsLegendary(CardDefinition definition) =>
         definition.Supertypes.Any(s => s.Equals("Legendary", StringComparison.OrdinalIgnoreCase))

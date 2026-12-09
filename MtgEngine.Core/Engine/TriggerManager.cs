@@ -162,6 +162,9 @@ public sealed class TriggerManager
                 };
                 state.Stack.Add(stackItem);
                 events.Add(new TriggerPutOnStackEvent(stackItem.StackItemId, source.InstanceId, source.ControllerId, def.Label));
+                if (def.TargetChoiceKind is TargetKind targetKind)
+                    TargetChoiceManager.QueueStackTarget(state, stackItem, targetKind,
+                        def.TargetChoicePrompt ?? "Elige un objetivo para la habilidad disparada", events);
             }
         }
     }

@@ -1,9 +1,9 @@
 # 07 — Plan de Resolución de Pendientes y Sincronía Docs ↔ Código
 
-> Documento operativo. Sincronizado desde la integración `1fd4a3e`, la clasificación P-21, el lote parcial P-24 de Prosper y el lote P-25 de costes alternativos el 2026-12-08; la auditoría global de cartas y código sigue siendo parcial.
+> Documento operativo. Sincronizado desde la integración `1fd4a3e`, la clasificación y continuación P-21 (incluida `Necromancy`), el lote parcial P-24 de Prosper y el lote P-25 de costes alternativos el 2026-12-08; la auditoría global de cartas y código sigue siendo parcial.
 > Etiquetas de origen: **[DOC]** declarado en docs · **[DED]** deducido · **[VERIF]** por verificar.
 > Estados: `Pendiente` · `En curso` · `Hecho` · `Sin verificar` (no se pudo comprobar en código).
-> **Aviso de alcance:** se revisaron íntegramente los 41 archivos de `MtgEngine.Tests/Effects`, además de `CombatTriggersAndTrampleTests` en `Engine` y `ForgeChoicesAndZethiBlockOneTests` en `Scripting`. No se revisaron exhaustivamente las demás carpetas de tests ni todos los textos Oracle: para P-21 se buscaron los 197 nombres; para P-24 se clasificaron nominalmente los 88 en `35/12/3/38` (específico/genérico/registro sin prueba/sin soporte identificado), y P-25 cubre nueve cartas que requieren costes alternativos en los mazos. Esta clasificación no equivale a una auditoría funcional habilidad por habilidad; las categorías sin prueba no demuestran ausencia de soporte. Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
+> **Aviso de alcance:** se revisaron íntegramente los 42 archivos de `MtgEngine.Tests/Effects`, además de `CombatTriggersAndTrampleTests` en `Engine` y `ForgeChoicesAndZethiBlockOneTests` en `Scripting`. No se revisaron exhaustivamente las demás carpetas de tests ni todos los textos Oracle: para P-21 se buscaron los 197 nombres; para P-24 se clasificaron nominalmente los 88 en `35/12/3/38` (específico/genérico/registro sin prueba/sin soporte identificado), y P-25 cubre nueve cartas que requieren costes alternativos en los mazos. Esta clasificación no equivale a una auditoría funcional habilidad por habilidad; las categorías sin prueba no demuestran ausencia de soporte. Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
 
 ---
 
@@ -40,7 +40,7 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-25 y P-26).
+Base de pruebas: `MtgEngine.Tests` 395/395, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-21, P-25 y P-26).
 
 ### Paso 0 — Guardas de sincronía
 
@@ -77,7 +77,7 @@ Base de pruebas: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLau
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
 | P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 12 mazos (meta 8–12), incluido `prosper.txt`; su archivo sigue sin seguimiento en Git en este checkout. |
-| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | La clasificación actualizada registra Aminatou (97) = 28 efectos específicos, 22 genéricos, 5 solo definición y 42 sin soporte identificado; Multiverse Reforged (100) = 14, 24, 7 y 55. Incluye evidencia P-25, entre ella `Mindbreak Trap`. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes. |
+| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | La clasificación registra Aminatou (97) = 34 efectos específicos, 22 genéricos, 4 solo definición y 37 sin soporte identificado; Multiverse Reforged (100) = 16, 24, 6 y 54. Las pruebas focalizadas cubren `Living Death`, `Swan Song`, `Peregrine Drake`, `Path to Exile`, las tres habilidades de `Aminatou, the Fateshifter` y `Necromancy` (incluidos objetivo ETB, flash, limpieza y sacrificio al salir); el resto de la auditoría por mecánicas sigue pendiente. |
 | P-24 | Auditoría e implementación inicial de Prosper | En curso (lote parcial) | Caché local valida las 100 cartas e imágenes; 18 pruebas P-24 cubren 12 cartas implementadas, incluidos `Aetherflux Reservoir` y el reemplazo de Treasure de `Xorn`. La matriz clasifica 88 nombres: 35 con evidencia específica (12 implementadas en P-24, 2 en P-25 y 21 con pruebas previas), 12 con soporte genérico limitado, 3 con registro sin prueba y 38 sin soporte identificado. Esta búsqueda focalizada no es auditoría completa habilidad por habilidad. `prosper.txt` está sin seguimiento en Git. |
 | P-25 | Costes alternativos presentes en los mazos | En curso (lote inicial) | Añade costes alternativos de maná/vida, exilio, sacrificio y devolución de permanentes; cubre nueve cartas con tests de motor y prompts UI. `Mindbreak Trap` requiere que un mismo oponente haya lanzado al menos tres hechizos; solo se implementa un objetivo de los cuatro permitidos. No cubre todas las formas de pago ni todas las combinaciones con costes adicionales; ver sección 9. |
 | P-22 | Partida real 4P por Tailscale | Pendiente | `[ ]` en `Docs/05`. Bitácora en `Docs/reference/bitacora-partidas.md`. |
@@ -137,11 +137,11 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
-- P-21: clasificación de los dos mazos nuevos terminada; la matriz actualizada registra Aminatou `28/22/5/42` y Multiverse `14/24/7/55`, incluidos los efectos P-25. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes.
+- P-21: clasificación nominal de los dos mazos nuevos terminada; la matriz registra Aminatou `34/22/4/37` y Multiverse `16/24/6/54`, incluidos los efectos P-25. Las pruebas focalizadas incluyen `Living Death`, `Swan Song`, `Peregrine Drake`, `Path to Exile`, las tres habilidades de `Aminatou, the Fateshifter` y `Necromancy`; el resto de la auditoría funcional sigue pendiente.
 - P-24: 12 cartas de Prosper tienen evidencia específica implementada y probada; las 88 cartas están clasificadas `35/12/3/38`, con dos nuevas pruebas P-25 para `Gut Shot` y `Snuff Out`. Se añadieron `Aetherflux Reservoir` y `Xorn`; la auditoría funcional de las demás habilidades sigue pendiente y el archivo del mazo continúa sin seguimiento en Git.
 - P-25: nueve cartas con costes alternativos probados, incluyendo la condición de *Mindbreak Trap*; su resolución solo admite un objetivo, aunque la carta permite hasta cuatro. Otras formas de pago y combinaciones quedan pendientes.
 - P-26: launcher Windows, núcleo y configuración para GitHub Releases implementados; `GameLauncher.Tests` pasa 16/16. La Release pública `v0.1.0` incluye `manifest.json`, el ZIP y `GameLauncher.exe`; los tres assets responden correctamente. Falta validar instalación y actualización desde otro Windows.
-- Revisión de `MtgEngine.Tests/Effects` terminada: 41/41 archivos leídos íntegramente y hallazgos incorporados en §9. También se abrió `CombatTriggersAndTrampleTests`; el resto de `Engine`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y `Scripting` no se revisó exhaustivamente.
+- Revisión de `MtgEngine.Tests/Effects` terminada: 42/42 archivos leídos íntegramente y hallazgos incorporados en §9. También se abrió `CombatTriggersAndTrampleTests`; el resto de `Engine`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y `Scripting` no se revisó exhaustivamente.
 
 ### Siguiente paso
 - Prioridad de cobertura: continuar P-25 solo después de comprobar otras formas de coste alternativo en tests y registros; completar P-00a como auditoría reproducible sin extrapolar.
@@ -156,7 +156,7 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 ## 8. Orden recomendado
 
 Prioridad inmediata — cobertura de cartas:
-1. [x] Clasificar nominalmente las 88 cartas de `prosper.txt` (35/12/3/38); mantener pendiente la auditoría habilidad por habilidad y revisar los registros/tests antes de afirmar que falta soporte.
+1. Continuar P-21 con la auditoría funcional de Aminatou, especialmente el resto de habilidades de sus cartas. `Necromancy` ya tiene cobertura focalizada; la clasificación no equivale a cobertura completa.
 2. Continuar P-25 con otros patrones alternativos solo tras revisar texto y pruebas; completar P-00a para automatizar la clasificación sin extrapolar la línea base de nueve mazos.
 
 Carril de calidad y cierre:
@@ -166,19 +166,19 @@ Carril de calidad y cierre:
 6. Bloque D solo si la auditoría demuestra que una mecánica es necesaria en los mazos actuales.
 7. P-12, P-13 y opcionales.
 
-## 9. Mecánicas con prueba que no estaban documentadas (41/41 archivos `Effects` revisados; auditoría global parcial, 2026-12-08)
+## 9. Mecánicas con prueba que no estaban documentadas (42/42 archivos `Effects` revisados; auditoría global parcial, 2026-12-08)
 
-Hallazgos previos: lectura de tests y búsqueda nominal de los catálogos nuevos en tests y Core. Se revisaron integralmente los 39 archivos anteriores y `AlternativeSpellCostTests`; para P-25 se comprobaron textos Oracle y registros de costes alternativos para las ocho cartas iniciales. La continuación revisó `AlternativeConditionalCostTests` y añade *Mindbreak Trap*, pero solo cubre un objetivo, no el máximo de cuatro de su texto Oracle. No se afirma que el resto de costes alternativos posibles esté cubierto. Para P-24 se clasificaron nominalmente las cartas Prosper y se abrieron las coincidencias que ejercitan comportamiento; esta búsqueda no fue una auditoría exhaustiva de reglas ni textos Oracle.
+Hallazgos previos: lectura de tests y búsqueda nominal de los catálogos nuevos en tests y Core. Se revisaron integralmente los 39 archivos anteriores, `AlternativeSpellCostTests`, `AlternativeConditionalCostTests` y el nuevo `AminatouDeckCoverageTests`; para P-25 se comprobaron textos Oracle y registros de costes alternativos. *Mindbreak Trap* solo cubre un objetivo, no el máximo de cuatro de su texto Oracle. La continuación P-21 añade tres pruebas focalizadas para `Necromancy` y no representa una auditoría completa del mazo. Para P-24 se clasificaron nominalmente las cartas Prosper y se abrieron coincidencias relevantes; esto no fue una auditoría exhaustiva de reglas ni textos Oracle.
 
 ### 9.1 Archivos de test revisados
 
-`ActivatedAbilitiesAndTriggersTests`, `AllSearchersPromptTests`, `AlternativeConditionalCostTests`, `AlternativeSpellCostTests`, `AurasAndVehiclesBlockThreeTests`, `CardAuditAndPhyrexianTests`, `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckCardsBlockTwoTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `DoubleFacedAndTokenTests`, `EmblemsAndConvokeTests`, `GroupFourRulingTests`, `GroupOneCardChoiceTests`, `GroupThreeTargetChoiceTests`, `GroupTwoRulingFixesTests`, `KeywordsAndPreventionBlockThreeTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `NewDeckCardCoverageTests`, `NewDeckCommanderMechanicsTests`, `NewDeckMissingEffectsTests`, `NewDeckProsperTests`, `PlayFromExileBlockTwoTests`, `PreparedAdventureRoomAndMorbidTests`, `RulingComplianceTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `StaticAndReplacementCardsTests`, `StationAndGiftTests`, `TutorsAndLandsRulingTests`, `YgraDeckCoverageMatrixTests` y `ZethiMultikickerTests` (41 archivos de `Effects`, lectura íntegra).
+`ActivatedAbilitiesAndTriggersTests`, `AllSearchersPromptTests`, `AlternativeConditionalCostTests`, `AlternativeSpellCostTests`, `AminatouDeckCoverageTests`, `AurasAndVehiclesBlockThreeTests`, `CardAuditAndPhyrexianTests`, `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceContractTests`, `CardChoiceSpellsTests`, `CardChoiceTriggerTests`, `DamageReplacementAndPowerDoublerTests`, `DeckCardsBlockTwoTests`, `DeckLibrarySearchTests`, `DiscardCostAndHandAbilitiesTests`, `DoubleFacedAndTokenTests`, `EmblemsAndConvokeTests`, `GroupFourRulingTests`, `GroupOneCardChoiceTests`, `GroupThreeTargetChoiceTests`, `GroupTwoRulingFixesTests`, `KeywordsAndPreventionBlockThreeTests`, `LayerAndDamageReplacementTests`, `ModalAndXSpellTests`, `MultiTargetAndCastOptionsBlockFourTests`, `NewDeckCardCoverageTests`, `NewDeckCommanderMechanicsTests`, `NewDeckMissingEffectsTests`, `NewDeckProsperTests`, `PlayFromExileBlockTwoTests`, `PreparedAdventureRoomAndMorbidTests`, `RulingComplianceTests`, `SpellEffectRegistryIntegrityTests`, `SpellEffectsAndTargetingTests`, `StackManipulationAndCopyTests`, `StarStatsAndLandAnimationTests`, `StaticAndReplacementCardsTests`, `StationAndGiftTests`, `TutorsAndLandsRulingTests`, `YgraDeckCoverageMatrixTests` y `ZethiMultikickerTests` (42 archivos de `Effects`, lectura íntegra).
 
 También se revisaron `ForgeChoicesAndZethiBlockOneTests` en `MtgEngine.Tests/Scripting` y `CombatTriggersAndTrampleTests` en `MtgEngine.Tests/Engine` (búsqueda focalizada P-24; no implica lectura exhaustiva de esas carpetas).
 
 ### 9.2 Alcance todavía no revisado exhaustivamente
 
-No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: se revisaron los 41 existentes. Sí quedan sin revisión exhaustiva los demás archivos de `Engine` (además de `CombatTriggersAndTrampleTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y el resto de `Scripting` (solo se leyó `ForgeChoicesAndZethiBlockOneTests`). Una búsqueda nominal negativa en estas carpetas no demuestra que una mecánica carezca de soporte.
+No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: se revisaron los 42 existentes. Sí quedan sin revisión exhaustiva los demás archivos de `Engine` (además de `CombatTriggersAndTrampleTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y el resto de `Scripting` (solo se leyó `ForgeChoicesAndZethiBlockOneTests`). Una búsqueda nominal negativa en estas carpetas no demuestra que una mecánica carezca de soporte.
 
 ### 9.3 Mecánicas y cartas con prueba
 
@@ -219,7 +219,13 @@ No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: 
 | Exilio en vez de morir | *Anger of the Gods* | `RulingComplianceTests` |
 | Efectos que benefician al controlador del objetivo | *Nature's Claim*, *Assassin's Trophy* | `RulingComplianceTests` |
 | Aura de reanimación que retorna una criatura y modifica sus características; sacrificio de la criatura cuando el Aura sale | *Animate Dead* | `AurasAndVehiclesBlockThreeTests` |
+| Reanimación masiva: exiliar las criaturas de cementerios, sacrificar las criaturas del campo y devolver las exiliadas bajo el jugador correspondiente | *Living Death* | `AminatouDeckCoverageTests` (P-21); verifica dos jugadores con criaturas, controladores y que una carta no criatura permanece en el cementerio |
+| Contrarrestar encantamiento/instantáneo/conjuro y dar un Bird 2/2 volador al controlador del hechizo objetivo | *Swan Song* | `AminatouDeckCoverageTests` (P-21); prueba objetivo de encantamiento, rechazo de hechizo de criatura y controlador correcto del token |
+| ETB opcional para enderezar hasta cinco tierras, sin restricción de controlador o estado | *Peregrine Drake* | `AminatouDeckCoverageTests` (P-21); incluye una tierra rival y otra ya enderezada entre las opciones |
+| Exiliar criatura objetivo y permitir que su controlador busque una tierra básica que entra girada | *Path to Exile* | `AminatouDeckCoverageTests` (P-21); valida zona de exilio, controlador que busca y entrada girada |
+| Habilidades de lealtad: robar y devolver una carta al tope, parpadear un permanente propio y transferir permanentes no tierra entre jugadores vecinos | *Aminatou, the Fateshifter* | `AminatouDeckCoverageTests` (P-21); prueba el objetivo propiedad del jugador, el retorno bajo su control y las dos direcciones en cuatro jugadores |
 | Aura de reanimación: criatura regresa girada, obtiene +1/+1, no se endereza en el paso de enderezar y puede enderezarse pagando `{1}{B}` en el mantenimiento de su controlador; al salir el Aura se sacrifica la criatura | *Dance of the Dead* | `NewDeckCardCoverageTests` (P-21); se prueba pagar o declinar, y que el maná genérico sin `{B}` no permite pagar |
+| Aura de reanimación con objetivo en disparador ETB, permiso de lanzamiento con flash y sacrificio al siguiente cleanup si se lanzó fuera de ventana de conjuro; la criatura se sacrifica cuando el Aura sale | *Necromancy* | `NewDeckCardCoverageTests` (P-21); incluye elección entre cartas de distintos cementerios; no cubre todas las interacciones de objetivo/control |
 | Buscar hasta tres criaturas propias y ponerlas en el cementerio | *Buried Alive* | `NewDeckMissingEffectsTests` (P-21); comprueba límite, filtro y destino |
 | Destruir criatura o planeswalker y permitir a su controlador buscar una básica girada | *Erode* | `NewDeckMissingEffectsTests` (P-21); valida objetivo inválido y búsqueda del controlador correcto |
 | Buscar, revelar, barajar y colocar un planeswalker al tope | *Loyal Tutor* | `NewDeckMissingEffectsTests` (P-21); comprueba filtro y evento de revelación |
@@ -289,7 +295,7 @@ No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: 
 | Capa continua que hace Swamp a todas las tierras | *Urborg, Tomb of Yawgmoth* | `SpellEffectsAndTargetingTests`; se comprueba maná negro, subtipo y reversión al salir |
 | Color de maná disponible para un artefacto | *Sol Ring* | `SpellEffectsAndTargetingTests`; solo comprueba el color incoloro disponible, no activación ni cantidad de maná |
 
-El barrido focalizado de pruebas ya existentes y P-25 amplió la evidencia explícita de la línea base de nueve mazos: la matriz acredita 119 nombres con efectos específicos probados, frente a los 36 previamente documentados. La lectura integral de 41/41 archivos de `Effects` reduce el riesgo de pasar por alto pruebas en esa carpeta, pero no clasifica todos sus casos por cada carta ni cubre las demás carpetas de tests; `Docs/DeckCoverageMatrix.md` conserva los límites de las ramas documentadas y no representa un inventario funcional completo.
+El barrido focalizado de pruebas ya existentes y P-25 amplió la evidencia explícita de la línea base de nueve mazos: la matriz acredita 119 nombres con efectos específicos probados, frente a los 36 previamente documentados. La lectura integral de 42/42 archivos de `Effects` reduce el riesgo de pasar por alto pruebas en esa carpeta, pero no clasifica todos sus casos por cada carta ni cubre las demás carpetas de tests; `Docs/DeckCoverageMatrix.md` conserva los límites de las ramas documentadas y no representa un inventario funcional completo.
 
 ### 9.4 Clasificación focalizada de Prosper (P-24/P-25)
 
@@ -297,4 +303,4 @@ La búsqueda nominal de las cartas pendientes, seguida de las pruebas de `Xorn` 
 
 ### 9.5 Consecuencia para las métricas
 
-`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 119 efectos específicos, 15 soportes genéricos, 255 referencias sin prueba categorizada y 282 sin soporte identificado), clasifica Aminatou (97: 28/22/5/42), Multiverse Reforged (100: 14/24/7/55) y `prosper.txt` (88: 35/12/3/38). Doce evidencias específicas de Prosper son del lote P-24, dos de P-25 y 21 de pruebas previas. La auditoría funcional de cada mazo sigue pendiente; “Sin soporte identificado” no equivale a una demostración de ausencia.
+`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 119 efectos específicos, 15 soportes genéricos, 255 referencias sin prueba categorizada y 282 sin soporte identificado), clasifica Aminatou (97: 34/22/4/37), Multiverse Reforged (100: 16/24/6/54) y `prosper.txt` (88: 35/12/3/38). Doce evidencias específicas de Prosper son del lote P-24, dos de P-25 y 21 de pruebas previas. La auditoría funcional de cada mazo sigue pendiente; “Sin soporte identificado” no equivale a una demostración de ausencia.

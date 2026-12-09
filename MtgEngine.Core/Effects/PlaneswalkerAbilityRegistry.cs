@@ -77,6 +77,18 @@ internal static class PlaneswalkerAbilityRegistry
             new ActivatedAbilityDefinition(2, "-7: Animar hasta 6 tierras 6/6", LoyaltyDelta: -7, SorcerySpeedOnly: true, Resolve: PlaneswalkerAndEquipHandlers.ResolveNissaSageMinusSeven)
         ];
 
+        // P-21: cubre robo/reordenación, parpadeo de un permanente propio y transferencia direccional multijugador.
+        map["Aminatou, the Fateshifter"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Robar una carta y poner una carta de tu mano en la parte superior de tu biblioteca",
+                LoyaltyDelta: 1, SorcerySpeedOnly: true, Resolve: AminatouPlaneswalkerRules.ResolvePlusOne),
+            new ActivatedAbilityDefinition(1, "-1: Exiliar y devolver otro permanente que posees", LoyaltyDelta: -1,
+                SorcerySpeedOnly: true, CannotTargetSelf: true, TargetKind: TargetKind.OwnedPermanent,
+                Resolve: AminatouPlaneswalkerRules.ResolveMinusOne),
+            new ActivatedAbilityDefinition(2, "-6: Elegir una dirección para transferir los permanentes no tierra", LoyaltyDelta: -6,
+                SorcerySpeedOnly: true, Resolve: AminatouPlaneswalkerRules.ResolveMinusSix)
+        ];
+
         // P-21: +2, 0 y -11 con valores de lealtad y resoluciones declaradas.
         map["Ugin, Eye of the Storms"] =
         [
