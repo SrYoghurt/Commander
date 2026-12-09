@@ -141,3 +141,9 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - Godot ofrece la opción y filtra candidatos; una prueba recorre el prompt de carta única y otra la selección de dos Islas distintas. Los costes se envían en campos separados de `AdditionalCostCardId` y el motor valida el contrato autoritativamente.
 - Suite completa después de P-25: `MtgEngine.Tests` 382/382 y `GodotClient.Tests` 22/22 (`dotnet test MtgCommander.sln`). P-25 sigue parcial: no pretende cubrir todas las clases de coste alternativo ni toda combinación con Kicker u otros costes adicionales. La matriz incorpora evidencia de Gush, Snuff Out y Gut Shot en mazos antiguos, y de siete cartas en Aminatou/Multiverse.
 - P-25 continúa con `Mindbreak Trap`: el coste gratis requiere que un mismo oponente haya lanzado al menos tres hechizos ese turno, y el hechizo objetivo se exilia. La prueba cubre un objetivo; la carta permite hasta cuatro, por lo que queda pendiente el soporte multiobjetivo completo (`AlternativeConditionalCostTests`).
+
+## Actualización 2026-12-08 — P-26 Launcher de Windows
+
+- Suite completa: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 15/15 (`dotnet test MtgCommander.sln`). El build Release del launcher y el publish self-contained `win-x64` compilan sin errores.
+- `Tools/GameLauncher` ofrece configuración de URL, comprobación de versión, descarga HTTPS, verificación SHA-256, modo sin conexión y arranque del juego. `Tools/GameLauncher.Core` valida manifiestos, limita tamaños, rechaza rutas peligrosas/enlaces simbólicos en ZIP y reemplaza la carpeta con restauración ante fallo.
+- P-26 sigue parcialmente pendiente: el endpoint/manifiesto público no existe aún y no se probó una instalación desde otro equipo. El repositorio de código es privado; no se incorporan tokens para acceder a sus releases.

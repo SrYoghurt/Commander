@@ -40,7 +40,7 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 382/382 y `GodotClient.Tests` 22/22 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-25 y la clasificación sincronizada).
+Base de pruebas: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 15/15 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-25 y P-26).
 
 ### Paso 0 — Guardas de sincronía
 
@@ -70,6 +70,7 @@ Base de pruebas: `MtgEngine.Tests` 382/382 y `GodotClient.Tests` 22/22 (`dotnet 
 | P-11 | UI de selección para Convoke | En curso | Igual que P-10. |
 | P-12 | Mazos favoritos en el Lobby | Pendiente | `[ ]` en `Docs/05`. |
 | P-13 | Estadísticas locales de partidas | Pendiente | `[ ]` en `Docs/05`. |
+| P-26 | Launcher de Windows con actualización segura | En curso | `Tools/GameLauncher` y `Tools/GameLauncher.Core`: consulta manifiesto HTTPS configurable, verifica SHA-256, valida ZIP y reemplaza instalación con rollback. Falta alojar el manifiesto/paquete en una URL pública; el repo Commander es privado. |
 
 ### Bloque C — Contenido de cartas
 
@@ -139,11 +140,13 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 - P-21: clasificación de los dos mazos nuevos terminada; la matriz actualizada registra Aminatou `28/22/5/42` y Multiverse `14/24/7/55`, incluidos los efectos P-25. `Necromancy` y el resto de la auditoría por mecánicas siguen pendientes.
 - P-24: 12 cartas de Prosper tienen evidencia específica implementada y probada; las 88 cartas están clasificadas `35/12/3/38`, con dos nuevas pruebas P-25 para `Gut Shot` y `Snuff Out`. Se añadieron `Aetherflux Reservoir` y `Xorn`; la auditoría funcional de las demás habilidades sigue pendiente y el archivo del mazo continúa sin seguimiento en Git.
 - P-25: nueve cartas con costes alternativos probados, incluyendo la condición de *Mindbreak Trap*; su resolución solo admite un objetivo, aunque la carta permite hasta cuatro. Otras formas de pago y combinaciones quedan pendientes.
+- P-26: launcher Windows y núcleo de actualización implementados; `GameLauncher.Tests` pasa 15/15. El publish self-contained x64 compila; falta publicar el manifiesto y paquete en un hosting público y validar una instalación en otro equipo.
 - Revisión de `MtgEngine.Tests/Effects` terminada: 41/41 archivos leídos íntegramente y hallazgos incorporados en §9. También se abrió `CombatTriggersAndTrampleTests`; el resto de `Engine`, `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y `Scripting` no se revisó exhaustivamente.
 
 ### Siguiente paso
 - Prioridad de cobertura: continuar P-25 solo después de comprobar otras formas de coste alternativo en tests y registros; completar P-00a como auditoría reproducible sin extrapolar.
 - Carril de calidad del motor: cerrar el checklist manual P-10/P-11; después P-00b y las tareas P-02/P-01. No desplazar la auditoría de cartas con estas tareas salvo que aparezca un bloqueo.
+- Distribución: completar P-26 al configurar un manifiesto público y probar la descarga/instalación en un Windows distinto.
 
 ## 7. Casillas de `Docs/05` por corregir
 

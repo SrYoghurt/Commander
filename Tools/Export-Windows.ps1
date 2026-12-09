@@ -2,12 +2,14 @@
 .SYNOPSIS
     Exporta Salen_Mesitas para Windows x64, empaqueta Data/ (sin oracle-cards.json) y genera el .zip distribuible.
 .EXAMPLE
+    .\Tools\Export-Windows.ps1 -GodotPath "C:\Tools\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
+.EXAMPLE
+    $env:GODOT_PATH = "C:\Tools\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
     .\Tools\Export-Windows.ps1
-    .\Tools\Export-Windows.ps1 -GodotPath "C:\Ruta\Godot_v4.7.2-stable_mono_win64_console.exe"
 #>
 [CmdletBinding()]
 param(
-    [string]$GodotPath = "$env:GODOT_PATH",
+    [string]$GodotPath = $env:GODOT_PATH,
     [string]$OutputName = "Salen_Mesitas",
     [switch]$SkipZip
 )
@@ -21,7 +23,10 @@ $releaseDir = Join-Path $buildRoot $OutputName
 $exePath = Join-Path $releaseDir "$OutputName.exe"
 $zipPath = Join-Path $buildRoot "$OutputName-win64.zip"
 
-if (-not (Test-Path $GodotPath)) {
+if ([string]::IsNullOrWhiteSpace($GodotPath)) {
+    throw "Indica la ruta del ejecutable de Godot con -GodotPath o configura la variable de entorno GODOT_PATH."
+}
+if (-not (Test-Path $GodotPath -PathType Leaf)) {
     throw "No se encontró el ejecutable de Godot en '$GodotPath'. Pasa -GodotPath con la ruta correcta."
 }
 

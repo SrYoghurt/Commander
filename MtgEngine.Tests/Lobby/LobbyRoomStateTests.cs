@@ -47,7 +47,7 @@ public sealed class LobbyRoomStateTests
         Assert.False(room.GetOrderedPlayers()[0].IsReadyToPlay);
 
         room.TryUpdateSelection(1, new LobbyDeckSelection(
-            "Milton",
+            "Player One",
             "Korvold.txt",
             ["Korvold, Fae-Cursed King"],
             ["images/korvold.jpg"],
@@ -57,7 +57,7 @@ public sealed class LobbyRoomStateTests
         Assert.True(room.TrySetReady(1, true));
         var player = room.GetOrderedPlayers()[0];
         Assert.True(player.IsReadyToPlay);
-        Assert.Equal("Milton", player.PlayerName);
+        Assert.Equal("Player One", player.PlayerName);
         Assert.Equal(["Korvold, Fae-Cursed King"], player.CommanderNames);
     }
 

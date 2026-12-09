@@ -66,7 +66,7 @@ public sealed class GameStateTests
     [Fact]
     public void PlayerState_ShouldTrackCommanderTaxAndLethalCommanderDamage()
     {
-        var player = new PlayerState(0, "Milton");
+        var player = new PlayerState(0, "Player One");
         const int commanderId = 101;
 
         Assert.Equal(0, player.GetCommanderTax(commanderId));
