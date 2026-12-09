@@ -5,6 +5,14 @@ namespace GameLauncher.Tests;
 public sealed class LauncherSettingsTests
 {
     [Fact]
+    public void P26_DefaultSettings_UseLatestGithubReleaseManifest()
+    {
+        Assert.Equal(
+            "https://github.com/SrYoghurt/Commander/releases/latest/download/manifest.json",
+            new LauncherSettings().ManifestUrl);
+    }
+
+    [Fact]
     public void P26_SettingsStore_RoundTripsManifestUrl()
     {
         using var temp = new TemporaryDirectory();

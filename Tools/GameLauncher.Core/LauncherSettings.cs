@@ -4,7 +4,9 @@ namespace GameLauncher.Core;
 
 public sealed record LauncherSettings
 {
-    public string ManifestUrl { get; init; } = string.Empty;
+    public const string DefaultManifestUrl = "https://github.com/SrYoghurt/Commander/releases/latest/download/manifest.json";
+
+    public string ManifestUrl { get; init; } = DefaultManifestUrl;
 }
 
 public static class LauncherSettingsStore

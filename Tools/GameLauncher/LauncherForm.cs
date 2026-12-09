@@ -10,8 +10,8 @@ internal sealed class LauncherForm : Form
     private const string GameProcessName = "Salen_Mesitas";
     private readonly string _dataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SalenMesitas");
-    private readonly TextBox _manifestUrl = new() { Dock = DockStyle.Fill };
-    private readonly Label _status = new() { AutoSize = true, Text = "Configura la URL pública del manifiesto de actualizaciones." };
+    private readonly TextBox _manifestUrl = new() { Dock = DockStyle.Fill, Text = LauncherSettings.DefaultManifestUrl };
+    private readonly Label _status = new() { AutoSize = true, Text = "Se comprobará la última versión publicada en GitHub Releases." };
     private readonly ProgressBar _progress = new() { Dock = DockStyle.Fill, Minimum = 0, Maximum = 100 };
     private readonly Button _checkButton = new() { Text = "Comprobar, actualizar y jugar", AutoSize = true };
     private readonly Button _playButton = new() { Text = "Jugar sin conexión", AutoSize = true };
@@ -54,7 +54,7 @@ internal sealed class LauncherForm : Form
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.Controls.Add(new Label { Text = "Manifiesto HTTPS:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
+        layout.Controls.Add(new Label { Text = "Manifiesto de Releases:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
         layout.Controls.Add(_manifestUrl, 1, 0);
         layout.Controls.Add(_saveButton, 1, 1);
         layout.Controls.Add(_status, 0, 2);
@@ -74,7 +74,10 @@ internal sealed class LauncherForm : Form
     {
         try
         {
-            _manifestUrl.Text = LauncherSettingsStore.Load(SettingsPath).ManifestUrl;
+            var settings = LauncherSettingsStore.Load(SettingsPath);
+            _manifestUrl.Text = string.IsNullOrWhiteSpace(settings.ManifestUrl)
+                ? LauncherSettings.DefaultManifestUrl
+                : settings.ManifestUrl;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {

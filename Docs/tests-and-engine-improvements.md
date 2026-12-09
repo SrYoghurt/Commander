@@ -146,4 +146,10 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 
 - Suite completa: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 15/15 (`dotnet test MtgCommander.sln`). El build Release del launcher y el publish self-contained `win-x64` compilan sin errores.
 - `Tools/GameLauncher` ofrece configuración de URL, comprobación de versión, descarga HTTPS, verificación SHA-256, modo sin conexión y arranque del juego. `Tools/GameLauncher.Core` valida manifiestos, limita tamaños, rechaza rutas peligrosas/enlaces simbólicos en ZIP y reemplaza la carpeta con restauración ante fallo.
-- P-26 sigue parcialmente pendiente: el endpoint/manifiesto público no existe aún y no se probó una instalación desde otro equipo. El repositorio de código es privado; no se incorporan tokens para acceder a sus releases.
+- P-26 sigue parcialmente pendiente: falta publicar un manifiesto y probar una instalación desde otro equipo. No se incorporan tokens para acceder a GitHub.
+
+## Actualización 2026-12-08 — P-26 integración con GitHub Releases
+
+- Suite completa tras la integración: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
+- El launcher usa por defecto `https://github.com/SrYoghurt/Commander/releases/latest/download/manifest.json`; una prueba P-26 fija esta URL en la configuración inicial. El asset `latest` solo existe para una Release publicada, no para borradores.
+- `Tools/New-WindowsReleaseManifest.ps1` calcula el SHA-256 del ZIP y genera el manifiesto con URL del asset ligada al tag. La Release pública `v0.1.0` incluye `manifest.json`, el ZIP y `GameLauncher.exe`; se verificaron las URLs públicas y la coincidencia del hash. Falta validar instalación/actualización en otro Windows.

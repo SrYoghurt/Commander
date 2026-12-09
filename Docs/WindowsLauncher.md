@@ -1,15 +1,15 @@
 # Launcher de Windows — P-26
 
-El launcher separado permite comprobar la versión, descargar el paquete del juego, verificar SHA-256, instalarlo bajo `%LOCALAPPDATA%\SalenMesitas\Game` y ejecutarlo. También permite iniciar sin conexión una versión ya instalada. No modifica la exportación de Godot ni requiere permisos de administrador.
+El launcher separado permite comprobar la última versión publicada en GitHub Releases, descargar el paquete del juego, verificar SHA-256, instalarlo bajo `%LOCALAPPDATA%\SalenMesitas\Game` y ejecutarlo. También permite iniciar sin conexión una versión ya instalada. No modifica la exportación de Godot ni requiere permisos de administrador.
 
 ## Manifiesto
 
-El launcher necesita una URL HTTPS pública que devuelva un JSON como este:
+Por defecto, el launcher consulta `https://github.com/SrYoghurt/Commander/releases/latest/download/manifest.json`. Puede cambiarse por otra URL HTTPS en la caja de texto y guardarse. GitHub solo resuelve `latest` a una Release publicada; los borradores no están disponibles para los jugadores.
 
 ```json
 {
   "version": "0.1.1",
-  "packageUrl": "https://descargas.example.org/Salen_Mesitas-Windows-x64.zip",
+  "packageUrl": "https://github.com/SrYoghurt/Commander/releases/download/v0.1.1/Salen_Mesitas-v0.1.1-Windows-x64.zip",
   "sha256": "64 caracteres hexadecimales del SHA-256 del ZIP",
   "archiveRoot": "Salen_Mesitas",
   "releaseNotes": "Correcciones y mejoras"
@@ -20,18 +20,21 @@ El launcher necesita una URL HTTPS pública que devuelva un JSON como este:
 
 ## Publicar una actualización
 
-1. Exporta el preset `Windows Desktop` desde la misma versión de Godot .NET usada para desarrollar.
-2. Comprime la exportación completa, incluido el ejecutable, `Data` y el runtime .NET. Si comprimes la carpeta `Salen_Mesitas` en vez de su contenido, fija `archiveRoot` a `Salen_Mesitas`.
-3. Sube el ZIP y el JSON a un hosting que permita descargas públicas por HTTPS; pega en el launcher la URL directa al JSON y pulsa **Guardar URL**.
-4. Calcula el hash del ZIP y copia solo su valor hexadecimal al manifiesto:
+1. Exporta el preset `Windows Desktop` desde la misma versión de Godot .NET usada para desarrollar. `Tools\Export-Windows.ps1` genera `Build\Salen_Mesitas-win64.zip` con el ejecutable, `Data` y el runtime .NET.
+2. Ponle al ZIP el nombre que subirás como asset de la Release, por ejemplo `Salen_Mesitas-v0.1.1-Windows-x64.zip`.
+3. Genera `Build\manifest.json`; el script calcula SHA-256 del archivo local y construye `packageUrl` con el repositorio, tag y nombre exactos del ZIP:
 
    ```powershell
-   Get-FileHash '.\Salen_Mesitas-Windows-x64.zip' -Algorithm SHA256
+   Copy-Item '.\Build\Salen_Mesitas-win64.zip' '.\Build\Salen_Mesitas-v0.1.1-Windows-x64.zip'
+   .\Tools\New-WindowsReleaseManifest.ps1 -Version '0.1.1' `
+       -PackagePath '.\Build\Salen_Mesitas-v0.1.1-Windows-x64.zip' `
+       -ReleaseNotes 'Correcciones y mejoras'
    ```
 
-5. Publica primero el ZIP y después el manifiesto actualizado. Los jugadores descargan una vez `GameLauncher.exe`; en adelante el launcher comprueba, verifica, instala y abre el juego.
+4. Crea una Release con tag `v0.1.1` y adjunta el ZIP y `manifest.json`. Adjunta también `GameLauncher.exe` para los jugadores que aún no tengan el launcher.
+5. Publica la Release. Desde entonces el launcher descargado consulta automáticamente el manifiesto de esa última versión publicada, verifica el hash, instala el ZIP y abre el juego. Para cada actualización repite el proceso con un nuevo número/tag; el `packageUrl` generado siempre apunta al asset de su Release concreta.
 
-El repositorio Commander es privado, así que los amigos no podrán descargar sus assets de GitHub de forma anónima. No guardes un token dentro del launcher. Usa un repositorio público separado solo para binarios o un hosting/CDN público; el manifiesto no debe apuntar a la release privada actual.
+El repositorio Commander es público. No guardes tokens de GitHub dentro del launcher ni del manifiesto. El ZIP del juego y el manifiesto se publican como assets de Release; la URL `latest/download/manifest.json` es estable, pero solo funciona cuando existe una Release publicada.
 
 ## Compilar y publicar el launcher
 
@@ -41,8 +44,8 @@ Desde la raíz del repositorio:
 dotnet publish 'Tools\GameLauncher\GameLauncher.csproj' -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-Distribuye `GameLauncher.exe` de `Tools\GameLauncher\bin\Release\net11.0-windows\win-x64\publish`. Esta publicación contiene el launcher, no el juego; el paquete del juego se obtiene del manifiesto.
+Distribuye `GameLauncher.exe` de `Tools\GameLauncher\bin\Release\net11.0-windows\win-x64\publish`. Esta publicación contiene el launcher, no el juego; el paquete del juego se obtiene del manifiesto. El launcher en sí no se autoactualiza: si cambia, comparte su nuevo ejecutable en otra Release.
 
 ## Alcance actual
 
-La implementación base y sus pruebas están integradas en `MtgCommander.sln`; `GameLauncher.Tests` pasa 15/15 y el publish self-contained `win-x64` compila. Sigue pendiente alojar una URL pública real y probar el flujo completo en un Windows limpio. SHA-256 detecta daños o discrepancias con el manifiesto, pero la autenticidad del manifiesto depende del hosting HTTPS y de mantener segura esa cuenta.
+La implementación y el generador de manifiesto están integrados en `MtgCommander.sln` y `Tools\New-WindowsReleaseManifest.ps1`; el launcher usa la URL de Releases por defecto. La Release pública `v0.1.0` incluye `manifest.json`, el ZIP del juego y `GameLauncher.exe`; los tres assets se verificaron con respuestas HTTP 200 y el SHA-256 del ZIP coincide con el manifiesto. Falta probar instalación y actualización en otro Windows. SHA-256 detecta daños o discrepancias con el manifiesto, pero la autenticidad del manifiesto depende de GitHub y de proteger la cuenta.
