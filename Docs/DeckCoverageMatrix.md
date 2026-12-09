@@ -24,7 +24,7 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Insatiable Frugivore | Sin soporte identificado | Sin resolución específica identificada. |
 | Marionette Master | Efecto específico probado | Fabricate 3 y pérdida de vida igual a la fuerza por artefacto propio al cementerio. |
 | Mazirek, Kraul Death Priest | Efecto específico probado | Trigger de sacrificio y contadores; `NewDeckCommanderMechanicsTests`. |
-| Prosperous Innkeeper | Sin soporte identificado | Sin resolución específica identificada. |
+| Prosperous Innkeeper | Efecto específico probado | Crea Treasure al entrar y ganas 1 vida cuando otra criatura propia entra; se prueba que no cuenta su propia entrada, criaturas rivales ni permanentes no criatura; `NewDeckCommanderMechanicsTests` (P-21). |
 | Savvy Hunter | Efecto específico probado | Robar al girarse/sacrificar dos Foods; triggers de ataque/bloqueo registrados sin prueba directa. |
 | Marionette Apprentice | Efecto específico probado | Fabricate 1 y pérdida de vida al morir otra criatura/artefacto propio. |
 | Mirkwood Bats | Efecto específico probado | Creación/sacrificio de fichas, pérdida de vida y ganancia propia; pruebas de `NewDeckCommanderMechanicsTests` y `ActivatedAbilitiesAndTriggersTests`. |
@@ -97,10 +97,10 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 
 | Estado | Cartas |
 |---|---:|
-| Efecto específico probado | 27 |
+| Efecto específico probado | 28 |
 | Soporte genérico probado | 15 |
 | Solo definición o script | 13 |
-| Sin soporte identificado | 31 |
+| Sin soporte identificado | 30 |
 | Script externo solamente | 0 confirmadas |
 | Total único | 86 |
 
@@ -260,10 +260,10 @@ La línea base reproducible es de **671 nombres distintos en la unión** y **793
 | `neko waifu.txt` | 92 | 14 | 2 | 15 | 61 |
 | `polilla.txt` | 88 | 10 | 1 | 49 | 28 |
 | `rootha_casino mage.txt` | 87 | 6 | 0 | 6 | 75 |
-| `ygra_beatdown.txt` | 86 | 27 | 15 | 13 | 31 |
-| Unión de los nueve catálogos | 671 | 119 | 15 | 255 | 282 |
+| `ygra_beatdown.txt` | 86 | 28 | 15 | 13 | 30 |
+| Unión de los nueve catálogos | 671 | 120 | 15 | 255 | 281 |
 
-La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. La lectura integral de `DiscardCostAndHandAbilitiesTests` y otras suites añade evidencia explícita para `Culling the Weak`, `Infernal Plunge` y `Lightning Bolt`; los conteos de esta línea base se actualizaron en consecuencia. Esta clasificación es una línea base de auditoría, **no una cobertura funcional completa ni un porcentaje de cartas terminadas**: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
+La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. La lectura integral de `DiscardCostAndHandAbilitiesTests` y otras suites añade evidencia explícita para `Culling the Weak`, `Infernal Plunge` y `Lightning Bolt`; la prueba de `Prosperous Innkeeper` eleva la evidencia específica de Ygra y de la unión en una carta (P-21). Esta clasificación es una línea base de auditoría, **no una cobertura funcional completa ni un porcentaje de cartas terminadas**: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
 
 ## Aminatou y Multiverse Reforged — clasificación P-21
 

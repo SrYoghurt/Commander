@@ -39,10 +39,11 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(deckCards.Count, matrixCards.Length);
         Assert.Equal(matrixCards.Length, matrixCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(deckCards.SetEquals(matrixCards), "La matriz debe cubrir todas las cartas únicas del mazo y ninguna otra.");
-        Assert.Equal(27, matrixRows.Count(row => row[2] == "Efecto específico probado"));
+        Assert.Equal(28, matrixRows.Count(row => row[2] == "Efecto específico probado"));
         Assert.Equal(15, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
         Assert.Equal(13, matrixRows.Count(row => row[2] == "Solo definición o script"));
-        Assert.Equal(31, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
+        Assert.Equal(30, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
+        Assert.Contains(matrixRows, row => row[1] == "Prosperous Innkeeper" && row[2] == Categories[0]);
     }
 
     [Fact]

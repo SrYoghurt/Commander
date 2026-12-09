@@ -1,6 +1,6 @@
 # 07 — Plan de Resolución de Pendientes y Sincronía Docs ↔ Código
 
-> Documento operativo. Sincronizado desde la integración `1fd4a3e`, la clasificación y continuación P-21 (incluida `Necromancy`), el lote parcial P-24 de Prosper y el lote P-25 de costes alternativos el 2026-12-08; la auditoría global de cartas y código sigue siendo parcial.
+> Documento operativo. Sincronizado desde la integración `1fd4a3e`, la clasificación y continuación P-21 (incluidas `Necromancy` y `Prosperous Innkeeper` en Ygra), el lote parcial P-24 de Prosper y el lote P-25 de costes alternativos el 2026-12-08; la auditoría global de cartas y código sigue siendo parcial.
 > Etiquetas de origen: **[DOC]** declarado en docs · **[DED]** deducido · **[VERIF]** por verificar.
 > Estados: `Pendiente` · `En curso` · `Hecho` · `Sin verificar` (no se pudo comprobar en código).
 > **Aviso de alcance:** se revisaron íntegramente los 42 archivos de `MtgEngine.Tests/Effects`, además de `CombatTriggersAndTrampleTests` en `Engine` y `ForgeChoicesAndZethiBlockOneTests` en `Scripting`. No se revisaron exhaustivamente las demás carpetas de tests ni todos los textos Oracle: para P-21 se buscaron los 197 nombres; para P-24 se clasificaron nominalmente los 88 en `35/12/3/38` (específico/genérico/registro sin prueba/sin soporte identificado), y P-25 cubre nueve cartas que requieren costes alternativos en los mazos. Esta clasificación no equivale a una auditoría funcional habilidad por habilidad; las categorías sin prueba no demuestran ausencia de soporte. Lo marcado `Pendiente` o `Sin verificar` puede estar implementado; verifica antes de programar.
@@ -40,13 +40,13 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-08)
 
-Base de pruebas: `MtgEngine.Tests` 395/395, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-21, P-25 y P-26).
+Base de pruebas: `MtgEngine.Tests` 397/397, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`, 2026-12-08; incluye P-21, P-25 y P-26).
 
 ### Paso 0 — Guardas de sincronía
 
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
-| P-00a | `DeckCardCoverageAuditTests` que genera `Docs/reference/cobertura-cartas.md` | Pendiente (parcial) | `YgraDeckCoverageMatrixTests` conserva la línea base de nueve mazos, clasifica P-21 de Aminatou y Multiverse (97 + 100 entradas; 167 nombres en la unión) y valida las 88 cartas de Prosper (`35/12/3/38`). Aún no audita automáticamente contra todos los registros ni compara cada habilidad; ver sección 9. |
+| P-00a | `DeckCardCoverageAuditTests` que genera `Docs/reference/cobertura-cartas.md` | Pendiente (parcial) | `YgraDeckCoverageMatrixTests` conserva la línea base de nueve mazos y valida las categorías de Ygra (`28/15/13/30`), Aminatou y Multiverse (97 + 100 entradas; 167 nombres en la unión) y las 88 cartas de Prosper (`35/12/3/38`). Aún no audita automáticamente contra todos los registros ni compara cada habilidad; ver sección 9. |
 | P-00b | `DocsConsistencyTests` (tipos citados en docs existen; contador `N/N`) | Pendiente | `tests-and-engine-improvements.md` lo declara pendiente. |
 
 ### Bloque A — Estabilidad del motor
@@ -77,7 +77,7 @@ Base de pruebas: `MtgEngine.Tests` 395/395, `GodotClient.Tests` 23/23 y `GameLau
 | ID | Tarea | Estado | Evidencia |
 | :-- | :-- | :-- | :-- |
 | P-20 | Importar mazos restantes | Hecho | `Data/decks/` tiene 12 mazos (meta 8–12), incluido `prosper.txt`; su archivo sigue sin seguimiento en Git en este checkout. |
-| P-21 | Auditar e implementar cobertura de cartas de los mazos nuevos | En curso | La clasificación registra Aminatou (97) = 34 efectos específicos, 22 genéricos, 4 solo definición y 37 sin soporte identificado; Multiverse Reforged (100) = 16, 24, 6 y 54. Las pruebas focalizadas cubren `Living Death`, `Swan Song`, `Peregrine Drake`, `Path to Exile`, las tres habilidades de `Aminatou, the Fateshifter` y `Necromancy` (incluidos objetivo ETB, flash, limpieza y sacrificio al salir); el resto de la auditoría por mecánicas sigue pendiente. |
+| P-21 | Auditar e implementar cobertura de cartas de los mazos | En curso | La matriz clasifica Ygra (86) = 28 efectos específicos, 15 genéricos, 13 solo definición y 30 sin soporte identificado; Aminatou (97) = 34/22/4/37 y Multiverse Reforged (100) = 16/24/6/54. `Prosperous Innkeeper` añade pruebas para crear Treasure y ganar vida al entrar otra criatura propia; la cobertura de `Necromancy` y las pruebas focalizadas de Aminatou también están registradas. El resto de la auditoría por mecánicas sigue pendiente. |
 | P-24 | Auditoría e implementación inicial de Prosper | En curso (lote parcial) | Caché local valida las 100 cartas e imágenes; 18 pruebas P-24 cubren 12 cartas implementadas, incluidos `Aetherflux Reservoir` y el reemplazo de Treasure de `Xorn`. La matriz clasifica 88 nombres: 35 con evidencia específica (12 implementadas en P-24, 2 en P-25 y 21 con pruebas previas), 12 con soporte genérico limitado, 3 con registro sin prueba y 38 sin soporte identificado. Esta búsqueda focalizada no es auditoría completa habilidad por habilidad. `prosper.txt` está sin seguimiento en Git. |
 | P-25 | Costes alternativos presentes en los mazos | En curso (lote inicial) | Añade costes alternativos de maná/vida, exilio, sacrificio y devolución de permanentes; cubre nueve cartas con tests de motor y prompts UI. `Mindbreak Trap` requiere que un mismo oponente haya lanzado al menos tres hechizos; solo se implementa un objetivo de los cuatro permitidos. No cubre todas las formas de pago ni todas las combinaciones con costes adicionales; ver sección 9. |
 | P-22 | Partida real 4P por Tailscale | Pendiente | `[ ]` en `Docs/05`. Bitácora en `Docs/reference/bitacora-partidas.md`. |
@@ -156,7 +156,7 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 ## 8. Orden recomendado
 
 Prioridad inmediata — cobertura de cartas:
-1. Continuar P-21 con la auditoría funcional de Aminatou, especialmente el resto de habilidades de sus cartas. `Necromancy` ya tiene cobertura focalizada; la clasificación no equivale a cobertura completa.
+1. Continuar P-21 con la auditoría funcional de Ygra y Aminatou. `Prosperous Innkeeper` añade cobertura focalizada a Ygra; `Necromancy` y algunas cartas de Aminatou también tienen pruebas parciales. La clasificación no equivale a cobertura completa.
 2. Continuar P-25 con otros patrones alternativos solo tras revisar texto y pruebas; completar P-00a para automatizar la clasificación sin extrapolar la línea base de nueve mazos.
 
 Carril de calidad y cierre:
@@ -168,7 +168,7 @@ Carril de calidad y cierre:
 
 ## 9. Mecánicas con prueba que no estaban documentadas (42/42 archivos `Effects` revisados; auditoría global parcial, 2026-12-08)
 
-Hallazgos previos: lectura de tests y búsqueda nominal de los catálogos nuevos en tests y Core. Se revisaron integralmente los 39 archivos anteriores, `AlternativeSpellCostTests`, `AlternativeConditionalCostTests` y el nuevo `AminatouDeckCoverageTests`; para P-25 se comprobaron textos Oracle y registros de costes alternativos. *Mindbreak Trap* solo cubre un objetivo, no el máximo de cuatro de su texto Oracle. La continuación P-21 añade tres pruebas focalizadas para `Necromancy` y no representa una auditoría completa del mazo. Para P-24 se clasificaron nominalmente las cartas Prosper y se abrieron coincidencias relevantes; esto no fue una auditoría exhaustiva de reglas ni textos Oracle.
+Hallazgos previos: lectura de tests y búsqueda nominal de los catálogos nuevos en tests y Core. Se revisaron integralmente los 39 archivos anteriores, `AlternativeSpellCostTests`, `AlternativeConditionalCostTests` y el nuevo `AminatouDeckCoverageTests`; para P-25 se comprobaron textos Oracle y registros de costes alternativos. *Mindbreak Trap* solo cubre un objetivo, no el máximo de cuatro de su texto Oracle. P-21 añade pruebas focalizadas para `Necromancy` y los dos disparadores de `Prosperous Innkeeper`; esto no representa una auditoría completa de Aminatou ni de Ygra. Para P-24 se clasificaron nominalmente las cartas Prosper y se abrieron coincidencias relevantes; esto no fue una auditoría exhaustiva de reglas ni textos Oracle.
 
 ### 9.1 Archivos de test revisados
 
@@ -261,6 +261,7 @@ No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: 
 | Impuesto por atacante pagado desde el pool | *Propaganda* | `StaticAndReplacementCardsTests` |
 | Daño modificado por tipo de criatura elegido y contadores Fire | *Fated Firepower*, *Collective Inferno* | `StaticAndReplacementCardsTests` |
 | Animar artefactos y encantamientos por valor de maná, aplicar capas y dar indestructible/haste/trample; robar al hacer daño de combate | *Bello, Bard of the Brambles* + *Gilded Lotus*, *Street Riot* | `LayerAndDamageReplacementTests`; se comprueba que deja de animar en el turno rival |
+| ETB crea Treasure; otra criatura propia que entra da 1 vida | *Prosperous Innkeeper* | `NewDeckCommanderMechanicsTests` (P-21); se excluyen la propia entrada, criaturas rivales y permanentes no criatura |
 | Orden y alcance de reemplazos de daño, incluyendo daño no de combate, combate y autodaño | *Tomik, Izzet Sparkmage*, *Solphim, Mayhem Dominus*, *Torbran, Thane of Red Fell*, *City on Fire*, *Gratuitous Violence*, *Ancient Tomb* | `DamageReplacementAndPowerDoublerTests`, `LayerAndDamageReplacementTests`; no todos los posibles órdenes de reemplazo |
 | Destruir objetivos por tipo y criaturas animadas; Landfall que genera Insects y duplica al llegar a seis tierras | *Bedevil*, *Scute Swarm*, *Bello, Bard of the Brambles* | `GroupTwoRulingFixesTests`; se filtran objetivos y se prueba crecimiento exponencial de tokens |
 | Elección y continuación tras costes/efectos de sacrificio o descarte | *Korvold, Fae-Cursed King*, *The Gitrog Monster*, *Lord Windgrace*, *Time Wipe*, *Roiling Regrowth*, *Planar Engineering* | `CardChoiceCommanderTests`, `CardChoiceContinuationTests`, `CardChoiceTriggerTests`; incluye casos de elección opcional, única opción y sin opciones |
@@ -295,7 +296,7 @@ No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: 
 | Capa continua que hace Swamp a todas las tierras | *Urborg, Tomb of Yawgmoth* | `SpellEffectsAndTargetingTests`; se comprueba maná negro, subtipo y reversión al salir |
 | Color de maná disponible para un artefacto | *Sol Ring* | `SpellEffectsAndTargetingTests`; solo comprueba el color incoloro disponible, no activación ni cantidad de maná |
 
-El barrido focalizado de pruebas ya existentes y P-25 amplió la evidencia explícita de la línea base de nueve mazos: la matriz acredita 119 nombres con efectos específicos probados, frente a los 36 previamente documentados. La lectura integral de 42/42 archivos de `Effects` reduce el riesgo de pasar por alto pruebas en esa carpeta, pero no clasifica todos sus casos por cada carta ni cubre las demás carpetas de tests; `Docs/DeckCoverageMatrix.md` conserva los límites de las ramas documentadas y no representa un inventario funcional completo.
+El barrido focalizado de pruebas ya existentes y P-25 amplió la evidencia explícita de la línea base de nueve mazos: la matriz acredita 120 nombres con efectos específicos probados, frente a los 36 previamente documentados. P-21 añade además cobertura focalizada para `Prosperous Innkeeper` en Ygra. La lectura integral de 42/42 archivos de `Effects` reduce el riesgo de pasar por alto pruebas en esa carpeta, pero no clasifica todos sus casos por cada carta ni cubre las demás carpetas de tests; `Docs/DeckCoverageMatrix.md` conserva los límites de las ramas documentadas y no representa un inventario funcional completo.
 
 ### 9.4 Clasificación focalizada de Prosper (P-24/P-25)
 
@@ -303,4 +304,4 @@ La búsqueda nominal de las cartas pendientes, seguida de las pruebas de `Xorn` 
 
 ### 9.5 Consecuencia para las métricas
 
-`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 119 efectos específicos, 15 soportes genéricos, 255 referencias sin prueba categorizada y 282 sin soporte identificado), clasifica Aminatou (97: 34/22/4/37), Multiverse Reforged (100: 16/24/6/54) y `prosper.txt` (88: 35/12/3/38). Doce evidencias específicas de Prosper son del lote P-24, dos de P-25 y 21 de pruebas previas. La auditoría funcional de cada mazo sigue pendiente; “Sin soporte identificado” no equivale a una demostración de ausencia.
+`DeckCoverageMatrix` conserva por separado la línea base cuantitativa de nueve mazos (671 nombres: 120 efectos específicos, 15 soportes genéricos, 255 referencias sin prueba categorizada y 281 sin soporte identificado), clasifica Ygra (86: 28/15/13/30), Aminatou (97: 34/22/4/37), Multiverse Reforged (100: 16/24/6/54) y `prosper.txt` (88: 35/12/3/38). Doce evidencias específicas de Prosper son del lote P-24, dos de P-25 y 21 de pruebas previas. La auditoría funcional de cada mazo sigue pendiente; “Sin soporte identificado” no equivale a una demostración de ausencia.

@@ -6,7 +6,7 @@ Mejorar la calidad de `MtgEngine.Tests/Engine` y aumentar la robustez y mantenib
 
 ## Estado de avance
 
-Estado sincronizado desde la integración `1fd4a3e` y las actualizaciones P-24/P-25 del 2026-12-08; las entradas fechadas abajo conservan sus resultados históricos.
+Estado sincronizado desde la integración `1fd4a3e` y las actualizaciones P-21/P-24/P-25 del 2026-12-08; las entradas fechadas abajo conservan sus resultados históricos.
 
 ### Aplicado
 
@@ -166,3 +166,9 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - Suite completa: `MtgEngine.Tests` 395/395, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
 - `Necromancy` elige su criatura como objetivo del disparador ETB, la devuelve desde cualquier cementerio bajo el control del jugador y la anexa; se permite lanzarla como si tuviera flash y, si se lanza fuera de una ventana de conjuro, se sacrifica al siguiente cleanup junto a la criatura. Se comprueba también el sacrificio de la criatura cuando el Aura sale; los casos no cubren todas las interacciones con objetivos o cambios de control.
 - La matriz P-21 pasa a Aminatou `34/22/4/37`; los otros mazos y la línea base histórica de nueve mazos no cambian. P-21 y la auditoría funcional de Aminatou siguen en curso.
+
+## Actualización 2026-12-08 — P-21 Ygra (Prosperous Innkeeper)
+
+- Suite completa: `MtgEngine.Tests` 397/397, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
+- Se implementan y prueban los dos disparadores de `Prosperous Innkeeper`: crear Treasure al entrar y ganar 1 vida cuando otra criatura bajo el mismo control entra. Los tests excluyen su propia entrada, criaturas rivales y permanentes no criatura.
+- Ygra pasa a `28/15/13/30`; la línea base de nueve mazos pasa a `120/15/255/281`. La prueba es focalizada y no completa la auditoría funcional del mazo.

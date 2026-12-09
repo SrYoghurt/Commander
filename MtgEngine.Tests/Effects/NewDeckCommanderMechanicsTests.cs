@@ -143,6 +143,51 @@ public sealed class NewDeckCommanderMechanicsTests
     }
 
     [Fact]
+    public void P21_ProsperousInnkeeperEtbCreatesTreasureWithoutGainingLifeFromItself()
+    {
+        var (engine, state) = CreateMatch();
+        var innkeeper = state.CreateCardInstance(ProsperousInnkeeperDefinition(), 0, Zone.Hand);
+        state.Players[0].ManaPool.Add(ManaColor.Green, 1);
+        state.Players[0].ManaPool.Add(ManaColor.Colorless, 1);
+
+        Run(engine, new CastSpellAction(0, innkeeper.InstanceId));
+        var enterEvents = ResolveTopOfStack(engine);
+
+        Assert.Contains(enterEvents.OfType<TriggerPutOnStackEvent>(), item => item.TriggerLabel.Contains("Treasure", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(40, state.GetPlayer(0).Life);
+
+        Assert.Single(state.Battlefield.Select(state.GetCard), card => card.IsToken && card.Definition.Name == "Treasure");
+        Assert.Equal(40, state.GetPlayer(0).Life);
+    }
+
+    [Fact]
+    public void P21_ProsperousInnkeeperGainsLifeOnlyWhenAnotherCreatureYouControlEnters()
+    {
+        var (engine, state) = CreateMatch();
+        var innkeeper = state.CreateCardInstance(ProsperousInnkeeperDefinition(), 0, Zone.Battlefield);
+        var bear = state.CreateCardInstance(Def("bear", "Bear", "{1}{G}", ["Creature"], ["Bear"], "", "2", "2", 2), 0, Zone.Hand);
+        var trigger = Assert.Single(TriggerRegistry.GetTriggers(innkeeper.Definition), item =>
+            item.TriggerKey == "prosperous_innkeeper_another_creature_enters");
+        state.Players[0].ManaPool.Add(ManaColor.Green, 1);
+        state.Players[0].ManaPool.Add(ManaColor.Colorless, 1);
+
+        Run(engine, new CastSpellAction(0, bear.InstanceId));
+        var enterEvents = ResolveTopOfStack(engine);
+
+        Assert.Contains(enterEvents.OfType<TriggerPutOnStackEvent>(), item =>
+            item.TriggerLabel.Contains("Otra criatura propia entra", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(41, state.GetPlayer(0).Life);
+
+        var opposingCreature = state.CreateCardInstance(Def("opponent-bear", "Opponent Bear", "{1}{G}",
+            ["Creature"], ["Bear"], "", "2", "2", 2), 1, Zone.Battlefield);
+        Assert.False(trigger.Matches(state, innkeeper,
+            new PermanentEnteredBattlefieldEvent(opposingCreature.InstanceId, opposingCreature.Definition.Name, 1, false)));
+        var food = CreateFood(state, 0);
+        Assert.False(trigger.Matches(state, innkeeper,
+            new PermanentEnteredBattlefieldEvent(food.InstanceId, food.Definition.Name, 0, false)));
+    }
+
+    [Fact]
     public void Ygra_ShouldMakeOtherCreaturesFoodsAndTheirSacrificeAbilityShouldTriggerCounters()
     {
         var (engine, state) = CreateMatch();
@@ -736,6 +781,11 @@ public sealed class NewDeckCommanderMechanicsTests
         BaseToughness = string.IsNullOrEmpty(toughness) ? null : toughness,
         ColorIdentity = colors ?? []
     };
+
+    private static CardDefinition ProsperousInnkeeperDefinition() => Def(
+        "prosperous-innkeeper", "Prosperous Innkeeper", "{1}{G}", ["Creature"], ["Halfling", "Citizen"],
+        "When this creature enters, create a Treasure token. Whenever another creature you control enters, you gain 1 life.",
+        "1", "1", 2, ["G"]);
 
     private static CardInstance CreateFood(GameState state, int controllerId) => state.CreateCardInstance(new CardDefinition
     {

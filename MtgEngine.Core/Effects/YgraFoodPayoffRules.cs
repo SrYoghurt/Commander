@@ -13,6 +13,7 @@ internal static class YgraFoodPayoffRules
         RegisterFabricate(map);
         RegisterArtifactPayoffs(map);
         RegisterHaywireMite(map);
+        RegisterProsperousInnkeeper(map);
     }
 
     private static void RegisterHazel(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
@@ -136,6 +137,27 @@ internal static class YgraFoodPayoffRules
                 (_, self, ev) => ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } changed
                     && changed.CardInstanceId == self.InstanceId,
                 (s, item, events) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(item.ControllerId), 2, events))
+        ];
+    }
+
+    // P-21: registra los dos disparadores de Treasure y ganancia de vida con condiciones de control explícitas.
+    private static void RegisterProsperousInnkeeper(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        map["Prosperous Innkeeper"] =
+        [
+            new TriggerDefinition("prosperous_innkeeper_create_treasure", TriggerKind.EntersBattlefield,
+                "Al entrar: crear un Treasure",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent entered && entered.PermanentId == self.InstanceId,
+                (s, item, events) => ResourceEffectHandlers.CreateToken(s, item.ControllerId, "Treasure", 0, 0, events,
+                    "Artifact Token — Treasure")),
+            new TriggerDefinition("prosperous_innkeeper_another_creature_enters", TriggerKind.EntersBattlefield,
+                "Otra criatura propia entra: ganar 1 vida",
+                (s, self, ev) => ev is PermanentEnteredBattlefieldEvent entered
+                    && entered.PermanentId != self.InstanceId
+                    && entered.ControllerId == self.ControllerId
+                    && s.Cards.TryGetValue(entered.PermanentId, out var permanent)
+                    && CardCharacteristicEvaluator.IsCreature(s, permanent),
+                (s, item, events) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(item.ControllerId), 1, events))
         ];
     }
 
