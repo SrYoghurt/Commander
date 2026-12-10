@@ -64,11 +64,23 @@ internal static class LandAndManaActionExecutor
             events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
         }
 
-        if (state.HighTideCountThisTurn > 0
-            && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card).Any(st => st.Equals("Island", StringComparison.OrdinalIgnoreCase)))
+        var subtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
+        if (state.HighTideCountThisTurn > 0 && subtypes.Any(st => st.Equals("Island", StringComparison.OrdinalIgnoreCase)))
         {
             player.ManaPool.Add(ManaColor.Blue, state.HighTideCountThisTurn);
             events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Blue, state.HighTideCountThisTurn));
+        }
+
+        if (state.BubblingMuckCountThisTurn > 0 && subtypes.Any(st => st.Equals("Swamp", StringComparison.OrdinalIgnoreCase)))
+        {
+            player.ManaPool.Add(ManaColor.Black, state.BubblingMuckCountThisTurn);
+            events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Black, state.BubblingMuckCountThisTurn));
+        }
+
+        if (player.MoltenTideCountThisTurn > 0 && subtypes.Any(st => st.Equals("Mountain", StringComparison.OrdinalIgnoreCase)))
+        {
+            player.ManaPool.Add(ManaColor.Red, player.MoltenTideCountThisTurn);
+            events.Add(new ManaAddedEvent(player.PlayerId, ManaColor.Red, player.MoltenTideCountThisTurn));
         }
 
         foreach (var attId in card.Attachments)

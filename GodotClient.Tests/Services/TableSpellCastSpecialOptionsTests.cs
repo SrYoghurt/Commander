@@ -105,6 +105,30 @@ public sealed class TableSpellCastSpecialOptionsTests
     }
 
     [Fact]
+    public void P21_ToxicDeluge_ShouldPromptForLifePaidXAndIncludeItInCastAction()
+    {
+        var deluge = HandSpell(1) with
+        {
+            Name = "Toxic Deluge",
+            ManaCost = "{2}{B}",
+            XCount = 1,
+            MaxAffordableX = 12,
+            CanAffordWithAutoTap = true
+        };
+        var state = StateWith() with { ViewerHand = [deluge] };
+        var prompts = new TableActionPromptState();
+
+        Assert.True(prompts.TryResolveCardClick(state, deluge, out var initialAction));
+        Assert.Null(initialAction);
+        Assert.True(prompts.SpellCast.NeedsX);
+
+        var xPrompt = SpellCastPromptBuilder.Build(state, prompts);
+        var cast = Assert.IsType<CastSpellAction>(xPrompt.Options.Single(option => option.Text == "X = 6").Execute());
+
+        Assert.Equal(6, cast.XValue);
+    }
+
+    [Fact]
     public void P25_AlternativeCostWithMultipleCards_ShouldCollectDistinctCardsAndSendTheFullSelection()
     {
         var spell = HandSpell(1) with

@@ -32,12 +32,16 @@ public static class TableActionPromptSelectionExtensions
     {
         if (prompt.PendingHandMenu is CardView handCard)
         {
+            var anchor = prompt.CardPromptAnchor ?? handCard;
             prompt.Clear();
+            prompt.CardPromptAnchor = anchor;
             return prompt.Abilities.SelectHandAbility(viewerId, handCard, abilityIndex);
         }
 
         if (prompt.PendingPermanentMenu is not CardView permanentCard) return null;
+        var permanentAnchor = prompt.CardPromptAnchor ?? permanentCard;
         prompt.Clear();
+        prompt.CardPromptAnchor = permanentAnchor;
         return prompt.Abilities.SelectPermanentAbility(viewerId, permanentCard, abilityIndex);
     }
 }

@@ -227,11 +227,14 @@ public static partial class CardChoiceContinuations
             return;
         }
 
+        var context = new CardChoiceContinuationContext(state, continuation, sourceName, chosenCardIds, events);
+        if (TryRunProsperContinuation(context)) return;
+
         if (!Handlers.TryGetValue(continuation.Key, out var handler))
         {
             throw new InvalidOperationException($"Continuación de elección de cartas desconocida: '{continuation.Key}'.");
         }
 
-        handler(new CardChoiceContinuationContext(state, continuation, sourceName, chosenCardIds, events));
+        handler(context);
     }
 }

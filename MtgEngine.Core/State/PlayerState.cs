@@ -61,6 +61,10 @@ public sealed class PlayerState
         LifeTotalCantChangeUntilNextTurn = source.LifeTotalCantChangeUntilNextTurn;
         HasProtectionFromEverythingUntilNextTurn = source.HasProtectionFromEverythingUntilNextTurn;
         PendingNextSpellCopiesThisTurn = source.PendingNextSpellCopiesThisTurn;
+        CanCastSpellsAsThoughTheyHadFlashThisTurn = source.CanCastSpellsAsThoughTheyHadFlashThisTurn;
+        KeepsRedManaUntilEndOfTurn = source.KeepsRedManaUntilEndOfTurn;
+        MoltenTideCountThisTurn = source.MoltenTideCountThisTurn;
+        ParadigmExiledCardIds = [.. source.ParadigmExiledCardIds];
         CardsDrawnThisTurn = source.CardsDrawnThisTurn;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
@@ -99,6 +103,10 @@ public sealed class PlayerState
     public bool LifeTotalCantChangeUntilNextTurn { get; set; }
     public bool HasProtectionFromEverythingUntilNextTurn { get; set; }
     public int PendingNextSpellCopiesThisTurn { get; set; }
+    public bool CanCastSpellsAsThoughTheyHadFlashThisTurn { get; set; }
+    public bool KeepsRedManaUntilEndOfTurn { get; set; }
+    public int MoltenTideCountThisTurn { get; set; }
+    public List<int> ParadigmExiledCardIds { get; } = [];
     public int CardsDrawnThisTurn { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }

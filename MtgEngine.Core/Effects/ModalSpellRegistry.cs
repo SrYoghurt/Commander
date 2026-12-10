@@ -38,6 +38,18 @@ internal static class ModalSpellRegistry
                 (s, _, e) => InteractionEffectHandlers.DestroyAllMatching(s, c => CardCharacteristicEvaluator.IsCreature(s, c), e),
                 AdditionalManaCost: "{3}{W}{W}")
         ]);
+
+        // P-21: exilio modal de tipos de permanentes y cementerios usado en Multiverse Reforged.
+        map["Farewell"] = new(TargetKind.None, string.Empty, (_, _, _) => { }, AllowMultipleModes: true, Modes:
+        [
+            new("Exilia todos los artefactos", TargetKind.None, string.Empty,
+                (s, _, e) => ExilePermanentsOfType(s, "Artifact", e)),
+            new("Exilia todas las criaturas", TargetKind.None, string.Empty,
+                (s, _, e) => ExilePermanentsOfType(s, "Creature", e)),
+            new("Exilia todos los encantamientos", TargetKind.None, string.Empty,
+                (s, _, e) => ExilePermanentsOfType(s, "Enchantment", e)),
+            new("Exilia todos los cementerios", TargetKind.None, string.Empty, ExileAllGraveyards)
+        ]);
     }
 
     private static SpellEffectDefinition Modal(params SpellModeDefinition[] modes) =>
@@ -76,5 +88,25 @@ internal static class ModalSpellRegistry
         if (item.TargetIds.Count == 0 || !state.Cards.TryGetValue(item.TargetIds[0], out var target)) return;
         if (!InteractionEffectHandlers.IsBlueCard(target.Definition)) return;
         InteractionEffectHandlers.DestroyTarget(state, item, false, false, 0, events);
+    }
+
+    private static void ExilePermanentsOfType(GameState state, string type, List<GameEvent> events)
+    {
+        foreach (var permanentId in state.Battlefield.ToArray())
+        {
+            var permanent = state.GetCard(permanentId);
+            if (!LayerEvaluator.Evaluate(state, permanent).Types.Contains(type, StringComparer.OrdinalIgnoreCase)) continue;
+            state.MoveCardZone(permanentId, Zone.Exile);
+            events.Add(new ZoneChangedEvent(permanentId, Zone.Battlefield, Zone.Exile));
+        }
+    }
+
+    private static void ExileAllGraveyards(GameState state, StackItem _, List<GameEvent> events)
+    {
+        foreach (var cardId in state.Players.SelectMany(player => player.Graveyard).ToArray())
+        {
+            state.MoveCardZone(cardId, Zone.Exile);
+            events.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Exile));
+        }
     }
 }

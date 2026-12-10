@@ -78,6 +78,8 @@ public sealed partial class GameState
         ConsecutivePasses = source.ConsecutivePasses;
         CreaturesDiedThisTurnCount = source.CreaturesDiedThisTurnCount;
         HighTideCountThisTurn = source.HighTideCountThisTurn;
+        BubblingMuckCountThisTurn = source.BubblingMuckCountThisTurn;
+        BonusRoundCountThisTurn = source.BonusRoundCountThisTurn;
         _nextInstanceId = source._nextInstanceId;
         _nextStackItemId = source._nextStackItemId;
         _nextSearchId = source._nextSearchId;
@@ -96,6 +98,8 @@ public sealed partial class GameState
     public int ConsecutivePasses { get; set; }
     public int CreaturesDiedThisTurnCount { get; set; }
     public int HighTideCountThisTurn { get; set; }
+    public int BubblingMuckCountThisTurn { get; set; }
+    public int BonusRoundCountThisTurn { get; set; }
     public IReadOnlyList<PlayerState> Players => _players;
     public IReadOnlyDictionary<int, CardInstance> Cards => _cards;
     public List<int> Battlefield => _battlefield;

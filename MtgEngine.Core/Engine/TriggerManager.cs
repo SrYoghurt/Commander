@@ -18,7 +18,7 @@ public sealed class TriggerManager
         }
 
         var endIndex = events.Count;
-        var pending = new List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)>();
+        var pending = new List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, int? TriggeredPermanentId, IReadOnlyList<int> TargetIds)>();
         var queuedFoodSacrificeTriggers = new HashSet<(int SourceId, int BatchId)>();
         for (var i = startIndex; i < endIndex; i++)
         {
@@ -38,7 +38,7 @@ public sealed class TriggerManager
     private static void CollectTriggersForEvent(
         GameState state,
         GameEvent ev,
-        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, int? TriggeredPermanentId, IReadOnlyList<int> TargetIds)> pending,
         HashSet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
     {
         var context = TriggerEventClassifier.Classify(state, ev);
@@ -63,7 +63,7 @@ public sealed class TriggerManager
         GameEvent gameEvent,
         CardInstance source,
         TriggerEventContext context,
-        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, int? TriggeredPermanentId, IReadOnlyList<int> TargetIds)> pending,
         HashSet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
     {
         if (gameEvent is DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } damage
@@ -71,7 +71,7 @@ public sealed class TriggerManager
             && source.InstanceId == damage.SourceId
             && LayerEvaluator.IsBelloAnimated(context.LayerContext, source))
             pending.Add((CombatDamageTriggerRegistry.BelloAnimatedCombatDraw, source, context.TriggerValue,
-                context.TriggeredPlayerId, context.TargetIds));
+                context.TriggeredPlayerId, null, context.TargetIds));
 
         foreach (var definition in TriggerRegistry.GetTriggers(source.Definition).Concat(KeywordTriggerRegistry.GetTriggersFor(state, source)))
         {
@@ -80,11 +80,12 @@ public sealed class TriggerManager
 
             var triggeredPlayerId = definition.GetTriggeredPlayerId?.Invoke(state, source, gameEvent)
                 ?? context.TriggeredPlayerId;
+            var triggeredPermanentId = definition.GetTriggeredPermanentId?.Invoke(state, source, gameEvent);
             var triggerValue = definition.GetTriggerValue?.Invoke(state, source, gameEvent) ?? context.TriggerValue;
             var targetIds = definition.GetTargetIds?.Invoke(state, source, gameEvent) ?? context.TargetIds;
             var copies = TriggerMultiplierCalculator.GetMultiplier(state, source, definition.Kind, gameEvent);
             for (var copy = 0; copy < copies; copy++)
-                pending.Add((definition, source, triggerValue, triggeredPlayerId, targetIds));
+                pending.Add((definition, source, triggerValue, triggeredPlayerId, triggeredPermanentId, targetIds));
         }
     }
 
@@ -92,14 +93,17 @@ public sealed class TriggerManager
         TriggerDefinition definition,
         CardInstance source,
         GameEvent gameEvent,
-        IReadOnlyCollection<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        IReadOnlyCollection<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, int? TriggeredPermanentId, IReadOnlyList<int> TargetIds)> pending,
         ISet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
     {
         if (definition.TriggerKey == "gitrog_land_gy"
             && pending.Any(item => item.Def.TriggerKey == "gitrog_land_gy" && item.Source.InstanceId == source.InstanceId)) return true;
-        return definition.TriggerKey == "camellia_food_sacrificed"
-            && gameEvent is PermanentSacrificedEvent { WasFood: true } sacrifice
-            && !queuedFoodSacrificeTriggers.Add((source.InstanceId, sacrifice.BatchId));
+        return (definition.TriggerKey == "camellia_food_sacrificed"
+                && gameEvent is PermanentSacrificedEvent { WasFood: true } sacrifice
+                && !queuedFoodSacrificeTriggers.Add((source.InstanceId, sacrifice.BatchId)))
+            || (definition.TriggerKey == "professional_face_breaker_combat"
+                && gameEvent is DamageDealtEvent { IsCombatDamage: true } combat
+                && !queuedFoodSacrificeTriggers.Add((source.InstanceId, combat.TargetId)));
     }
 
     private static IEnumerable<CardInstance> EnumerateCandidateSources(GameState state, GameEvent ev)
@@ -109,10 +113,20 @@ public sealed class TriggerManager
             yield return state.GetCard(id);
         }
 
-        if (ev is ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } zc
+        if (ev is ZoneChangedEvent { FromZone: Zone.Battlefield } zc
             && !state.Battlefield.Contains(zc.CardInstanceId))
         {
             yield return state.GetCard(zc.CardInstanceId);
+        }
+
+        if (ev is PhaseChangedEvent { Step: TurnStep.Main1 })
+        {
+            var activePlayer = state.Players[state.ActivePlayerIndex];
+            foreach (var paradigmId in activePlayer.ParadigmExiledCardIds)
+            {
+                if (state.Cards.TryGetValue(paradigmId, out var paradigmCard) && paradigmCard.CurrentZone == Zone.Exile)
+                    yield return paradigmCard;
+            }
         }
 
         if (ev is DamageDealtEvent { IsCombatDamage: true } dd
@@ -139,14 +153,14 @@ public sealed class TriggerManager
 
     private static void PushInApnapOrder(
         GameState state,
-        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, IReadOnlyList<int> TargetIds)> pending,
+        List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, int? TriggeredPermanentId, IReadOnlyList<int> TargetIds)> pending,
         List<GameEvent> events)
     {
         for (var offset = 0; offset < state.Players.Count; offset++)
         {
             var playerIdx = (state.ActivePlayerIndex + offset) % state.Players.Count;
             var playerId = state.Players[playerIdx].PlayerId;
-            foreach (var (def, source, triggerValue, triggeredPlayerId, targetIds) in pending.Where(p => p.Source.ControllerId == playerId))
+            foreach (var (def, source, triggerValue, triggeredPlayerId, triggeredPermanentId, targetIds) in pending.Where(p => p.Source.ControllerId == playerId))
             {
                 var stackItem = new StackItem
                 {
@@ -157,6 +171,7 @@ public sealed class TriggerManager
                     TriggerKey = def.TriggerKey,
                     TriggerValue = triggerValue,
                     TriggeredPlayerId = triggeredPlayerId,
+                    TriggeredPermanentId = triggeredPermanentId,
                     TargetIds = [.. targetIds],
                     DisplayLabel = $"{source.Definition.Name}: {def.Label}"
                 };

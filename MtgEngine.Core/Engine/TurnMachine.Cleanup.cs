@@ -31,10 +31,12 @@ public sealed partial class TurnMachine
             permanent.UntilEndOfTurnPowerBonus = 0;
             permanent.UntilEndOfTurnToughnessBonus = 0;
             permanent.UntilEndOfTurnKeywords.Clear();
+            permanent.UntilEndOfTurnAddedTypes.Clear();
             if (permanent.AnimationEffect?.ExpiresAtEndOfTurn == true) permanent.AnimationEffect = null;
         }
 
-        EmptyAllManaPools(state);
+        foreach (var card in state.Cards.Values) card.GrantedFlashbackUntilEndOfTurn = false;
+        EmptyAllManaPools(state, isCleanup: true);
         var activePlayer = state.Players[state.ActivePlayerIndex];
         ExpireExilePlayPermissions(state, activePlayer.PlayerId);
         var excess = activePlayer.Hand.Count - PlayerState.DefaultMaxHandSize;
@@ -87,6 +89,8 @@ public sealed partial class TurnMachine
         state.SpellsCantBeCastThisTurn = false;
         state.CreaturesDiedThisTurnCount = 0;
         state.HighTideCountThisTurn = 0;
+        state.BubblingMuckCountThisTurn = 0;
+        state.BonusRoundCountThisTurn = 0;
         foreach (var player in state.Players)
         {
             player.BonusLandsThisTurn = 0;
@@ -101,6 +105,9 @@ public sealed partial class TurnMachine
             player.SpellsCannotBeCounteredThisTurn = false;
             player.CantGainLifeThisTurn = false;
             player.PendingNextSpellCopiesThisTurn = 0;
+            player.CanCastSpellsAsThoughTheyHadFlashThisTurn = false;
+            player.KeepsRedManaUntilEndOfTurn = false;
+            player.MoltenTideCountThisTurn = 0;
             player.CardsDrawnThisTurn = 0;
         }
     }
@@ -118,11 +125,13 @@ public sealed partial class TurnMachine
         }
     }
 
-    private static void EmptyAllManaPools(GameState state)
+    private static void EmptyAllManaPools(GameState state, bool isCleanup = false)
     {
         foreach (var player in state.Players)
         {
+            var retainedRed = StaticPermissionRules.KeepsUnspentRedMana(state, player, isCleanup) ? player.ManaPool.Red : 0;
             player.ManaPool.Empty();
+            if (retainedRed > 0) player.ManaPool.Add(Mana.ManaColor.Red, retainedRed);
             player.CreatureSpellManaPool.Empty();
         }
     }

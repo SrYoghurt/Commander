@@ -58,6 +58,12 @@ public static class AbilityValidator
             if (sacError is not null) return sacError;
         }
 
+        if (ability.TapControlledCreatureCost)
+        {
+            var tapError = AbilityCostCardValidator.ValidateTapCreatureCostCards(state, player, action.CostCardIds);
+            if (tapError is not null) return tapError;
+        }
+
         if (ability.CannotTargetSelf && action.TargetIds?.Contains(card.InstanceId) == true)
         {
             return $"{card.Definition.Name} no puede hacerse objetivo a sí mismo.";
@@ -181,6 +187,9 @@ public static class AbilityValidator
 
         if (ability.ForageCost && !AbilityCostCardValidator.HasForageCostAvailable(state, player))
             return "Para forrajear necesitas un Food que controles o al menos tres cartas en tu cementerio.";
+
+        if (ability.TapControlledCreatureCost && !AbilityCostCardValidator.HasUntappedControlledCreature(state, player))
+            return "Debes controlar una criatura enderezada para pagar el coste.";
 
         return ability.ExtraValidator?.Invoke(state, card);
     }

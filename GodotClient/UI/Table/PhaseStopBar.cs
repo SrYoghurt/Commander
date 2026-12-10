@@ -67,7 +67,10 @@ public partial class PhaseStopBar : PanelContainer
         _confirmCombatButton.Text = state.CurrentStep == TurnStep.DeclareAttackers ? $"Atacar ({pendingCombatCount})" : $"Bloquear ({pendingCombatCount})";
 
         _passPriorityButton.Disabled = !isMyPriority || hasPendingPrompt;
+        _passPriorityButton.TooltipText = hasPendingPrompt ? "Completa o cancela la elección pendiente antes de pasar prioridad."
+            : isMyPriority ? "Pasar prioridad. Atajo de teclado: Espacio." : "Solo puedes pasar prioridad cuando te corresponde.";
         _turnActionButton.Disabled = state.IsInMulliganPhase;
+        _turnActionButton.TooltipText = state.IsInMulliganPhase ? "Las acciones de turno están disponibles después del Mulligan." : "Acciones de turno. F6 alterna Auto-Pass.";
         _turnActionButton.Text = viewerAutoPass ? "Auto-Pass ▾" : (hasBots ? "Turno / Bots ▾" : "Turno ▾");
         _turnActionButton.Modulate = isMyPriority ? new Color(1.0f, 0.92f, 0.62f) : Colors.White;
     }
@@ -100,16 +103,7 @@ public partial class PhaseStopBar : PanelContainer
     private void OnTurnActionButtonPressed()
     {
         if (_lastState is null || _lastState.IsInMulliganPhase) return;
-        var isMyPriority = _lastState.PriorityPlayerId == _lastState.ViewerPlayerId;
-        var canEndTurn = isMyPriority && _lastState.ActivePlayerId == _lastState.ViewerPlayerId && _lastState.Stack.Count == 0;
-        var autoPass = _lastState.Players.FirstOrDefault(p => p.PlayerId == _lastState.ViewerPlayerId)?.AutoPassTurn == true;
-
-        _turnActionPopup.Clear();
-        AddMenuItem(_turnActionPopup, "Terminar turno", ActionEndTurn, !canEndTurn);
-        _turnActionPopup.AddSeparator();
-        _turnActionPopup.AddCheckItem("Auto-Pass turno (F6)", ActionToggleAutoPass);
-        _turnActionPopup.SetItemChecked(_turnActionPopup.ItemCount - 1, autoPass);
-        if (_hasBots) AddMenuItem(_turnActionPopup, "Pasar prioridad de bots", ActionPassBots, isMyPriority);
+        TurnActionMenuBuilder.Populate(_turnActionPopup, _lastState, _hasBots);
         PopupBelow(_turnActionPopup, _turnActionButton);
     }
 
@@ -142,7 +136,6 @@ public partial class PhaseStopBar : PanelContainer
     }
 
     private static string FindPlayerName(PlayerViewState s, int id) => s.Players.FirstOrDefault(p => p.PlayerId == id)?.Name ?? $"J{id + 1}";
-    private static void AddMenuItem(PopupMenu menu, string text, int id, bool disabled) { menu.AddItem(text, id); menu.SetItemDisabled(menu.ItemCount - 1, disabled); }
     private static void PopupBelow(PopupMenu popup, Control anchor) { popup.ResetSize(); popup.Position = WindowBoundsGuard.ClampPopupPosition(popup, anchor.GetGlobalRect(), anchor.GetViewportRect()); popup.Popup(); }
     private void OnPassPriorityPressed() => PassPriorityRequested?.Invoke();
     private void OnConfirmCombat() => ConfirmCombatRequested?.Invoke();

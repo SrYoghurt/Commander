@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using MtgEngine.Core.Actions;
 using MtgEngine.Core.Views;
@@ -16,29 +17,56 @@ public static class TableShortcutHandler
         Control? focusOwner,
         bool hasPendingPrompt = false)
     {
-        if (!tableVisible || state is null || state.IsInMulliganPhase
-            || state.PendingLibrarySearch is not null || state.PendingCardChoice is not null
-            || state.PendingTargetChoice is not null || state.PriorityPlayerId != state.ViewerPlayerId)
+        if (@event is not InputEventKey key)
         {
             return null;
         }
 
-        if (focusOwner is LineEdit or TextEdit)
+        return TryBuildActionForKey(
+            key.Keycode,
+            key.Pressed,
+            key.Echo,
+            hasModifiers: key.CtrlPressed || key.AltPressed || key.MetaPressed || key.ShiftPressed,
+            tableVisible,
+            state,
+            focusOwner is LineEdit or TextEdit,
+            hasPendingPrompt);
+    }
+
+    public static PlayerAction? TryBuildActionForKey(
+        Key key,
+        bool pressed,
+        bool echo,
+        bool hasModifiers,
+        bool tableVisible,
+        PlayerViewState? state,
+        bool focusIsTextInput,
+        bool hasPendingPrompt = false)
+    {
+        if (!tableVisible || state is null || state.IsInMulliganPhase)
         {
             return null;
         }
 
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (focusIsTextInput || !pressed || echo || hasModifiers)
         {
             return null;
         }
 
-        if (key.CtrlPressed || key.AltPressed || key.MetaPressed || key.ShiftPressed)
+        if (key == Key.F6)
+        {
+            var isEnabled = state.Players.FirstOrDefault(player => player.PlayerId == state.ViewerPlayerId)?.AutoPassTurn == true;
+            return new ToggleAutoPassTurnAction(state.ViewerPlayerId, !isEnabled);
+        }
+
+        if (state.PendingLibrarySearch is not null || state.PendingCardChoice is not null
+            || state.PendingOptionChoice is not null || state.PendingTargetChoice is not null
+            || state.PriorityPlayerId != state.ViewerPlayerId)
         {
             return null;
         }
 
-        return key.Keycode switch
+        return key switch
         {
             Key.Z => new UndoManaAction(state.ViewerPlayerId),
             Key.Space when !hasPendingPrompt => new PassPriorityAction(state.ViewerPlayerId),

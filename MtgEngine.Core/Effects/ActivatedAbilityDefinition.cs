@@ -35,4 +35,6 @@ public sealed record ActivatedAbilityDefinition(
     Func<GameState, CardInstance, int>? ManaChoiceCount = null,
     Action<GameState, StackItem, IReadOnlyList<ManaColor>, List<GameEvent>>? ResolveManaChoices = null,
     CounterType? CounterCostType = null,
-    int CounterCostAmount = 0);
+    int CounterCostAmount = 0,
+    bool ReturnSelfToHand = false,
+    bool TapControlledCreatureCost = false);

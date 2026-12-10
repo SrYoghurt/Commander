@@ -49,7 +49,8 @@ public sealed record PromptOption(
     string Text,
     Func<PlayerAction?> Execute,
     bool Disabled = false,
-    ManaColor? AccentMana = null);
+    ManaColor? AccentMana = null,
+    bool ManaSymbolOnly = false);
 
 public sealed record ActionPromptContent(
     string Title,

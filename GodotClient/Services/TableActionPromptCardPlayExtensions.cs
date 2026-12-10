@@ -28,6 +28,47 @@ public static class TableActionPromptCardPlayExtensions
         return new PlayLandAction(viewerId, card.InstanceId);
     }
 
+    public static PlayerAction? SelectPlayExileCard(this TableActionPromptState prompt, int viewerId)
+    {
+        if (prompt.PendingExileMenu is not { } card) return null;
+        prompt.Clear();
+        if (card.HasOptionalPayLifeOnEnter)
+        {
+            prompt.CardPromptAnchor = card;
+            prompt.PendingShockland = card;
+            return null;
+        }
+        return new PlayLandAction(viewerId, card.InstanceId);
+    }
+
+    public static PlayerAction? SelectPlayExileBackFaceAsLand(this TableActionPromptState prompt, int viewerId)
+    {
+        if (prompt.PendingExileMenu is not { CanPlayBackFaceAsLand: true } card) return null;
+        prompt.Clear();
+        return new PlayLandAction(viewerId, card.InstanceId, PlayBackFace: true);
+    }
+
+    public static PlayerAction? SelectHandCastOption(
+        this TableActionPromptState prompt,
+        PlayerViewState state,
+        CastOptionKind castOption)
+    {
+        if (prompt.PendingHandMenu is not { } card) return null;
+        prompt.Clear();
+        return StartCastOption(prompt, state.ViewerPlayerId, card, castOption);
+    }
+
+    public static PlayerAction? SelectExileCastCard(
+        this TableActionPromptState prompt,
+        int viewerId,
+        CastOptionKind castOption)
+    {
+        if (prompt.PendingExileMenu is not { } card
+            || castOption == CastOptionKind.Alternative && card.AlternativeCost is null) return null;
+        prompt.Clear();
+        return StartCastOption(prompt, viewerId, card, castOption);
+    }
+
     public static PlayerAction? SelectCastGraveyardCard(
         this TableActionPromptState prompt,
         int viewerId,
@@ -36,7 +77,21 @@ public static class TableActionPromptCardPlayExtensions
         if (prompt.PendingGraveyardMenu is not { } card
             || !card.GraveyardCastPermissions.Any(permission => permission.CastOption == castOption)) return null;
         prompt.Clear();
-        if (prompt.SpellCast.TryStart(card, castOption)) return null;
-        return new CastSpellAction(viewerId, card.InstanceId, CastOption: castOption);
+        return StartCastOption(prompt, viewerId, card, castOption);
+    }
+
+    private static PlayerAction? StartCastOption(
+        TableActionPromptState prompt,
+        int viewerId,
+        CardView card,
+        CastOptionKind castOption)
+    {
+        if (!prompt.SpellCast.TryStart(card, castOption))
+            return new CastSpellAction(viewerId, card.InstanceId, CastOption: castOption);
+
+        prompt.CardPromptAnchor = card;
+        return castOption == CastOptionKind.Normal && prompt.SpellCast.NeedsCastOption
+            ? prompt.SpellCast.SelectCastOption(viewerId, CastOptionKind.Normal)
+            : null;
     }
 }

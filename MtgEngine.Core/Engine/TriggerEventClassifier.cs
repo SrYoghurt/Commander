@@ -33,8 +33,9 @@ internal static class TriggerEventClassifier
             : [TriggerKind.EntersBattlefield],
         ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } changed =>
             CardTypeHelper.IsLand(state.GetCard(changed.CardInstanceId).Definition)
-                ? [TriggerKind.Dies, TriggerKind.LandToGraveyard]
-                : [TriggerKind.Dies],
+                ? [TriggerKind.Dies, TriggerKind.LandToGraveyard, TriggerKind.LeavesBattlefield]
+                : [TriggerKind.Dies, TriggerKind.LeavesBattlefield],
+        ZoneChangedEvent { FromZone: Zone.Battlefield } => [TriggerKind.LeavesBattlefield],
         ZoneChangedEvent { FromZone: Zone.Graveyard } => [TriggerKind.CardLeftGraveyard],
         ZoneChangedEvent { ToZone: Zone.Graveyard } changed => GetNonBattlefieldGraveyardKinds(state.GetCard(changed.CardInstanceId).Definition),
         PermanentSacrificedEvent => [TriggerKind.Sacrificed],
@@ -80,7 +81,7 @@ internal static class TriggerEventClassifier
         CountersAddedEvent counters => counters.ControllerId,
         LifeChangedEvent life => life.PlayerId,
         PermanentTappedEvent tapped => state.GetCard(tapped.PermanentId).ControllerId,
-        ZoneChangedEvent { FromZone: Zone.Battlefield, ToZone: Zone.Graveyard } changed => state.GetCard(changed.CardInstanceId).ControllerId,
+        ZoneChangedEvent { FromZone: Zone.Battlefield } changed => state.GetCard(changed.CardInstanceId).LastBattlefieldControllerId,
         DamageDealtEvent damage when state.Players.Any(player => player.PlayerId == damage.TargetId) => damage.TargetId,
         _ => null
     };

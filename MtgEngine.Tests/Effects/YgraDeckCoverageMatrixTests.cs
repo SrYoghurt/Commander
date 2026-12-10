@@ -182,7 +182,7 @@ public sealed class YgraDeckCoverageMatrixTests
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
             ["Aminatou_control_B3.txt"] = (97, 34, 22, 4, 37),
-            ["Multiverse_Reforged.txt"] = (100, 16, 24, 6, 54)
+            ["Multiverse_Reforged.txt"] = (100, 19, 24, 6, 51)
         };
 
         foreach (var expected in expectedCounts)
@@ -201,7 +201,7 @@ public sealed class YgraDeckCoverageMatrixTests
             Assert.Equal(expected.Value.Unidentified, counts.GetValueOrDefault(Categories[3]));
             var implementedCards = expected.Key.Equals("Aminatou_control_B3.txt", StringComparison.OrdinalIgnoreCase)
                 ? new[] { "Aminatou, the Fateshifter", "Buried Alive", "Deadly Rollick", "Erode", "Flare of Denial", "Force of Despair", "Force of Negation", "Force of Will", "Living Death", "Mindbreak Trap", "Necromancy", "Path to Exile", "Peregrine Drake", "Snuff Out", "Swan Song" }
-                : new[] { "Aminatou, the Fateshifter", "Deadly Rollick", "Loyal Tutor", "Path to Exile", "Ugin, Eye of the Storms" };
+                : new[] { "Aminatou, the Fateshifter", "Deadly Rollick", "Farewell", "Loyal Tutor", "Path to Exile", "Toxic Deluge", "Ugin, Eye of the Storms", "Vandalblast" };
             Assert.All(implementedCards, card => Assert.Equal(Categories[0], classifications[card]));
             _output.WriteLine($"{expected.Key}: {cards.Count} únicas; "
                 + string.Join("; ", Categories.Select(category => $"{category}: {counts.GetValueOrDefault(category)}")));
@@ -230,7 +230,7 @@ public sealed class YgraDeckCoverageMatrixTests
             "Light Up the Stage", "Lightning Bolt", "Lotus Petal", "Malakir Rebirth // Malakir Mire",
             "Mayhem Devil", "Rakdos Charm", "Reanimate", "Storm-Kiln Artist", "Underworld Breach"
         };
-        var sectionStart = Array.FindIndex(matrixLines, line => line.StartsWith("## Prosper — avance parcial P-24", StringComparison.Ordinal));
+        var sectionStart = Array.FindIndex(matrixLines, line => line.StartsWith("## Prosper — avance", StringComparison.Ordinal));
         Assert.True(sectionStart >= 0, "Falta la sección de Prosper P-24 en la matriz.");
         var sectionLines = matrixLines.Skip(sectionStart + 1)
             .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal));
@@ -241,20 +241,37 @@ public sealed class YgraDeckCoverageMatrixTests
             .Select(cells => cells[1])
             .ToArray();
 
-        var newlyVerifiedCards = new[] { "Aetherflux Reservoir", "Gut Shot", "Ragavan, Nimble Pilferer", "Snuff Out", "Sol Ring", "Urborg, Tomb of Yawgmoth", "Xorn" };
+        var newlyVerifiedCards = new[]
+        {
+            "Abrade", "Aetherflux Reservoir", "Arcane Signet",
+            "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Blightstep Pathway // Searstep Pathway",
+            "Bloodsoaked Insight // Sanguine Morass", "Bolas's Citadel", "Bonus Round", "Bubbling Muck",
+            "Cabal Coffers", "Cabal Ritual", "Command Beacon", "Dragon's Rage Channeler", "Dragonskull Summit",
+            "Electro, Assaulting Battery", "Emergence Zone", "Faithless Looting", "Fellwar Stone",
+            "Foreboding Ruins", "Goldspan Dragon", "Grinning Ignus", "Gut Shot", "Haunted Ridge",
+            "Helm of Awakening", "Improvisation Capstone", "Jeska's Will",
+            "Lindblum, Industrial Regency // Mage Siege", "Liquimetal Torque", "Luxury Suite", "Mana Geyser",
+            "Mox Amber", "Nadier's Nightblade", "Party Thrasher", "Past in Flames", "Peer into the Abyss",
+            "Professional Face-Breaker", "Pyre Rhymer // Molten Tide", "Ragavan, Nimble Pilferer",
+            "Reckless Fireweaver", "Rite of Flame", "Ruby Medallion", "Seething Song", "Sensei's Divining Top",
+            "Shadowblood Ridge", "Smoldering Marsh", "Snuff Out", "Sol Ring", "Springleaf Drum",
+            "Talisman of Indulgence", "Tendrils of Agony", "The Scarlet Witch", "Toxic Deluge",
+            "Treasonous Ogre", "Urborg, Tomb of Yawgmoth", "Winter, Team Player", "Xorn",
+            "You Find Some Prisoners", "Zenith Festival"
+        };
         var expectedVerifiedCards = previouslyDocumentedCards.Concat(newlyVerifiedCards).ToArray();
         var remainingClassifications = ReadNewDeckClassifications(matrixLines, "prosper.txt");
 
         Assert.Equal(88, cards.Count);
-        Assert.Equal(35, expectedVerifiedCards.Length);
-        Assert.Equal(35, documentedCards.Length);
-        Assert.Equal(35, documentedCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(86, expectedVerifiedCards.Length);
+        Assert.Equal(86, documentedCards.Length);
+        Assert.Equal(86, documentedCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(expectedVerifiedCards.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(documentedCards));
         Assert.Equal(60, remainingClassifications.Count);
-        Assert.Equal(7, remainingClassifications.Values.Count(status => status == Categories[0]));
-        Assert.Equal(12, remainingClassifications.Values.Count(status => status == Categories[1]));
-        Assert.Equal(3, remainingClassifications.Values.Count(status => status == Categories[2]));
-        Assert.Equal(38, remainingClassifications.Values.Count(status => status == Categories[3]));
+        Assert.Equal(58, remainingClassifications.Values.Count(status => status == Categories[0]));
+        Assert.Equal(2, remainingClassifications.Values.Count(status => status == Categories[1]));
+        Assert.Equal(0, remainingClassifications.Values.Count(status => status == Categories[2]));
+        Assert.Equal(0, remainingClassifications.Values.Count(status => status == Categories[3]));
         Assert.True(cards.Except(previouslyDocumentedCards, StringComparer.OrdinalIgnoreCase)
             .ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(remainingClassifications.Keys));
         Assert.All(expectedVerifiedCards, card =>

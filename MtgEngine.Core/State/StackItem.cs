@@ -20,6 +20,7 @@ public sealed record StackItem
     public string? DisplayLabel { get; init; }
     public int TriggerValue { get; init; }
     public int? TriggeredPlayerId { get; init; }
+    public int? TriggeredPermanentId { get; init; }
     public IReadOnlyList<int> TargetIds { get; init; } = [];
     public IReadOnlyList<int> SelectedModes { get; init; } = [];
     public int XValue { get; init; }

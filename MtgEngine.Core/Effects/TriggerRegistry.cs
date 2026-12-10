@@ -61,6 +61,7 @@ public static class TriggerRegistry
         LibrarySearchTriggerRegistry.Register(map);
         LandfallAndUpkeepTriggerRegistry.Register(map);
         DeckSpecificTriggerRegistry.Register(map);
+        WarstormSurgeRules.RegisterTriggers(map);
         StationRules.RegisterTriggers(map);
         GiftRules.RegisterTriggers(map);
         StackManipulationSpellRegistry.RegisterTriggers(map);

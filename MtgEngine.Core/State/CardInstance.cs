@@ -48,12 +48,15 @@ public sealed class CardInstance
         HasBecomeAura = source.HasBecomeAura;
         SacrificeAtNextCleanup = source.SacrificeAtNextCleanup;
         LastBattlefieldAttachmentIds = [.. source.LastBattlefieldAttachmentIds];
+        LastBattlefieldControllerId = source.LastBattlefieldControllerId;
         HazelBrewmasterExiledCreatureIds = [.. source.HazelBrewmasterExiledCreatureIds];
         Counters = new Dictionary<CounterType, int>(source.Counters);
         Attachments = [.. source.Attachments];
         UntilEndOfTurnKeywords = [.. source.UntilEndOfTurnKeywords];
+        UntilEndOfTurnAddedTypes = [.. source.UntilEndOfTurnAddedTypes];
         UntilEndOfTurnPowerBonus = source.UntilEndOfTurnPowerBonus;
         UntilEndOfTurnToughnessBonus = source.UntilEndOfTurnToughnessBonus;
+        GrantedFlashbackUntilEndOfTurn = source.GrantedFlashbackUntilEndOfTurn;
         AnimationEffect = source.AnimationEffect;
         ExilePlayPermission = source.ExilePlayPermission;
         KickedTimes = source.KickedTimes;
@@ -90,12 +93,15 @@ public sealed class CardInstance
     public bool HasBecomeAura { get; set; }
     public bool SacrificeAtNextCleanup { get; set; }
     public List<int> LastBattlefieldAttachmentIds { get; } = [];
+    public int LastBattlefieldControllerId { get; set; }
     public List<int> HazelBrewmasterExiledCreatureIds { get; } = [];
     public Dictionary<CounterType, int> Counters { get; } = [];
     public List<int> Attachments { get; } = [];
     public List<string> UntilEndOfTurnKeywords { get; } = [];
+    public List<string> UntilEndOfTurnAddedTypes { get; } = [];
     public int UntilEndOfTurnPowerBonus { get; set; }
     public int UntilEndOfTurnToughnessBonus { get; set; }
+    public bool GrantedFlashbackUntilEndOfTurn { get; set; }
     public PermanentAnimationEffect? AnimationEffect { get; set; }
     public PlayFromExilePermission? ExilePlayPermission { get; set; }
     public int KickedTimes { get; set; }

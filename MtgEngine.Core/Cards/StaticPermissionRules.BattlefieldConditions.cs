@@ -96,6 +96,15 @@ public static partial class StaticPermissionRules
             return permanent.ControllerId == controllerId && CardFaceHelper.IsLand(permanent);
         });
 
+    private static readonly HashSet<string> PermanentRedManaRetentionPermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Electro, Assaulting Battery"
+    };
+
+    public static bool KeepsUnspentRedMana(GameState state, PlayerState player, bool isCleanup) =>
+        (!isCleanup && player.KeepsRedManaUntilEndOfTurn)
+        || ControlsAny(state, player.PlayerId, PermanentRedManaRetentionPermits);
+
     private static bool ControlsAny(GameState state, int controllerId, HashSet<string> names) =>
         state.Battlefield.Any(id =>
         {

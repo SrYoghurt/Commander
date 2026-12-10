@@ -4,6 +4,54 @@
 [ext_resource type="Script" path="res://Services/LobbyNetworkService.cs" id="2_net"]
 [ext_resource type="PackedScene" path="res://UI/Lobby/LobbyPlayerCard.tscn" id="3_card"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ready_normal"]
+bg_color = Color(0.82, 0.56, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.82, 0.42, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ready_hover"]
+bg_color = Color(0.94, 0.68, 0.24, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.9, 0.58, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ready_pressed"]
+bg_color = Color(0.22, 0.52, 0.38, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.86, 0.66, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ready_disabled"]
+bg_color = Color(0.25, 0.27, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.37, 0.4, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="LobbyView" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -151,7 +199,7 @@ theme_override_constants/separation = 10
 
 [node name="LocalCommanderTexture" type="TextureRect" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox/PreviewRow"]
 texture_filter = 6
-custom_minimum_size = Vector2(104, 145)
+custom_minimum_size = Vector2(144, 201)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -170,9 +218,19 @@ theme_override_font_sizes/font_size = 12
 text = "Cargando catálogo..."
 
 [node name="ReadyButton" type="Button" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 toggle_mode = true
 disabled = true
+theme_override_colors/font_color = Color(0.12, 0.1, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.08, 0.04, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 1, 0.96, 1)
+theme_override_colors/font_disabled_color = Color(0.61, 0.62, 0.64, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_ready_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ready_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ready_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_ready_disabled")
 text = "Marcar Listo"
 
 [node name="StartMatchRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
@@ -200,6 +258,13 @@ popup/item_2/id = 4
 layout_mode = 2
 disabled = true
 text = "Prueba Solo"
+
+[node name="StartMatchReasonLabel" type="Label" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.72, 0.43, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
 
 [node name="RigRow" type="HBoxContainer" parent="Margin/RootVBox/ContentSplit/SidebarPanel/SidebarMargin/SidebarVBox"]
 layout_mode = 2

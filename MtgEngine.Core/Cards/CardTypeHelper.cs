@@ -6,8 +6,9 @@ namespace MtgEngine.Core.Cards;
 public static class CardTypeHelper
 {
     public static bool HasType(CardDefinition definition, string typeName) =>
-        definition.Types.Any(t => t.Equals(typeName, StringComparison.OrdinalIgnoreCase))
-        || definition.TypeLine.Contains(typeName, StringComparison.OrdinalIgnoreCase);
+        definition.Types.Count > 0
+            ? definition.Types.Any(t => t.Equals(typeName, StringComparison.OrdinalIgnoreCase))
+            : CardFaceHelper.GetFrontFaceTypeLine(definition).Contains(typeName, StringComparison.OrdinalIgnoreCase);
 
     public static bool HasType(CardFaceDefinition face, string typeName) =>
         face.Types.Any(t => t.Equals(typeName, StringComparison.OrdinalIgnoreCase))

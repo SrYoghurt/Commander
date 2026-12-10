@@ -17,12 +17,20 @@ public partial class CardRowContainer : ScrollContainer
     private readonly List<Control> _entries = [];
     private HBoxContainer _cardsBox = null!;
 
+    [Export]
+    public bool CenterContent { get; set; }
+
     public event Action<CardView>? CardHovered;
     public event Action<CardView>? CardClicked;
 
     public override void _Ready()
     {
         _cardsBox = GetNode<HBoxContainer>("CardsHBox");
+        if (CenterContent)
+        {
+            _cardsBox.Alignment = BoxContainer.AlignmentMode.Center;
+            _cardsBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
     }
 
     public override void _ExitTree() => ClearTiles();

@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using GodotClient.Services;
 using MtgEngine.Core.Actions;
-using MtgEngine.Core.Mana;
 using MtgEngine.Core.Views;
 
 namespace GodotClient.UI.Table;
@@ -14,12 +12,13 @@ namespace GodotClient.UI.Table;
 /// </summary>
 public partial class ActionPromptBar : PanelContainer
 {
-    private const int MaxOptionChars = 54;
     private readonly List<(Button Button, Action Handler)> _dynamicButtons = [];
     private Label _promptLabel = null!;
     private ScrollContainer _optionsScroll = null!;
     private HFlowContainer _optionsRow = null!;
     private Button _cancelButton = null!;
+    private ActionFeedbackBanner _feedbackBanner = null!;
+    private bool _hasActivePrompt;
 
     public event Action<PlayerAction?>? OptionTriggered;
     public event Action? Cancelled;
@@ -30,18 +29,32 @@ public partial class ActionPromptBar : PanelContainer
         _optionsScroll = GetNode<ScrollContainer>("Margin/VBox/OptionsScroll");
         _optionsRow = GetNode<HFlowContainer>("Margin/VBox/OptionsScroll/OptionsRow");
         _cancelButton = GetNode<Button>("Margin/VBox/HeaderRow/CancelButton");
+        _feedbackBanner = GetNode<ActionFeedbackBanner>("Margin/VBox/FeedbackBanner");
         _cancelButton.Pressed += OnCancelPressed;
+        _feedbackBanner.Dismissed += OnFeedbackDismissed;
     }
 
     public override void _ExitTree()
     {
         _cancelButton.Pressed -= OnCancelPressed;
+        _feedbackBanner.Dismissed -= OnFeedbackDismissed;
         ClearOptionButtons();
     }
 
-    public void UpdateState(PlayerViewState state, TableActionPromptState ps)
+    public void ShowFeedback(string message)
+    {
+        _feedbackBanner.ShowMessage(message);
+        Visible = true;
+    }
+
+    public void UpdateState(PlayerViewState state, TableActionPromptState ps, bool suppressCardPrompt = false)
     {
         ClearOptionButtons();
+        _hasActivePrompt = state.PendingLibrarySearch is not null || !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName)
+            || state.PendingCardChoice is not null || !string.IsNullOrWhiteSpace(state.WaitingForCardChoicePlayerName)
+            || state.PendingOptionChoice is not null || !string.IsNullOrWhiteSpace(state.WaitingForOptionChoicePlayerName)
+            || state.PendingTargetChoice is not null || !string.IsNullOrWhiteSpace(state.WaitingForTargetChoicePlayerName)
+            || ps.HasPendingPrompt && !suppressCardPrompt;
         if (state.PendingLibrarySearch is null && !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName))
         {
             ShowWaitingMessage($"Esperando a que {state.WaitingForLibrarySearchPlayerName} busque en su biblioteca...");
@@ -73,8 +86,8 @@ public partial class ActionPromptBar : PanelContainer
             return;
         }
 
-        Visible = ps.HasPendingPrompt;
-        if (!ps.HasPendingPrompt) return;
+        Visible = _hasActivePrompt || _feedbackBanner.Visible;
+        if (!ps.HasPendingPrompt || suppressCardPrompt) return;
         ShowPromptContent(ActionPromptOptionBuilder.Build(state, ps), allowCancel: true);
     }
 
@@ -96,31 +109,15 @@ public partial class ActionPromptBar : PanelContainer
         var count = content.Options.Count;
         _optionsScroll.Visible = count > 0;
         _optionsScroll.ScrollVertical = 0;
-        if (count > 0) _optionsScroll.CustomMinimumSize = new Vector2(0, count > 4 ? 50 : 28);
+        if (count > 0) _optionsScroll.CustomMinimumSize = new Vector2(0, count > 4 ? 104 : 54);
     }
 
     private void AddOptionButton(PromptOption option)
     {
-        var displayText = option.Text.Length > MaxOptionChars ? $"{option.Text[..(MaxOptionChars - 1)]}…" : option.Text;
-        var button = new Button { Text = displayText, TooltipText = option.Text, Disabled = option.Disabled };
-        button.AddThemeFontSizeOverride("font_size", 11);
-        if (option.AccentMana is ManaColor manaColor) ApplyManaButtonStyle(button, manaColor);
-
         Action handler = () => OptionTriggered?.Invoke(option.Execute());
-        button.Pressed += handler;
+        var button = PromptOptionButtonFactory.Create(option, handler);
         _optionsRow.AddChild(button);
         _dynamicButtons.Add((button, handler));
-    }
-
-    private static void ApplyManaButtonStyle(Button button, ManaColor color)
-    {
-        var palette = ManaVisualPalette.Get(color);
-        button.AddThemeStyleboxOverride("normal", ManaVisualPalette.CreateButtonStyle(color));
-        button.AddThemeStyleboxOverride("hover", ManaVisualPalette.CreateButtonStyle(color, hover: true));
-        button.AddThemeStyleboxOverride("pressed", ManaVisualPalette.CreateButtonStyle(color));
-        button.AddThemeColorOverride("font_color", palette.TextColor);
-        button.AddThemeColorOverride("font_hover_color", palette.TextColor);
-        button.AddThemeColorOverride("font_pressed_color", palette.TextColor);
     }
 
     private void ClearOptionButtons()
@@ -136,4 +133,9 @@ public partial class ActionPromptBar : PanelContainer
     }
 
     private void OnCancelPressed() => Cancelled?.Invoke();
+
+    private void OnFeedbackDismissed()
+    {
+        if (!_hasActivePrompt) Visible = false;
+    }
 }

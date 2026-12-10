@@ -64,7 +64,7 @@ public static partial class SpellTargetValidator
         GameState state, int casterId, string cardName, SpellEffectDefinition def,
         IReadOnlyList<SpellModeDefinition> modes, IReadOnlyList<int>? targetIds, IReadOnlyList<int>? selectedModes)
     {
-        var modeCheck = SpellCastRules.ValidateSelectedModes(def, cardName, selectedModes);
+        var modeCheck = SpellCastRules.ValidateSelectedModes(state, casterId, def, cardName, selectedModes);
         if (modeCheck is not null) return modeCheck;
 
         var targetModes = selectedModes!.Select(idx => modes[idx]).Where(m => m.TargetKind != TargetKind.None).ToArray();

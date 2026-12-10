@@ -16,4 +16,5 @@ public sealed record TriggerDefinition(
     Func<GameState, CardInstance, GameEvent, int>? GetTriggerValue = null,
     Func<GameState, CardInstance, GameEvent, IReadOnlyList<int>>? GetTargetIds = null,
     TargetKind? TargetChoiceKind = null,
-    string? TargetChoicePrompt = null);
+    string? TargetChoicePrompt = null,
+    Func<GameState, CardInstance, GameEvent, int?>? GetTriggeredPermanentId = null);

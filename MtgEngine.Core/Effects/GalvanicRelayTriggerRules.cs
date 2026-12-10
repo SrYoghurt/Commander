@@ -11,19 +11,26 @@ internal static class GalvanicRelayTriggerRules
         // P-24: Storm captura los hechizos anteriores de todos los jugadores.
         map["Galvanic Relay"] =
         [
-            new TriggerDefinition("galvanic_relay_storm", TriggerKind.SpellCast,
-                "Storm: copia este hechizo por cada hechizo lanzado antes este turno",
-                (s, self, ev) => ev is SpellPutOnStackEvent spell
-                    && spell.CardInstanceId == self.InstanceId
-                    && NewDeckCommanderTriggerRules.IsNotCopy(s, spell),
-                ResolveStormCopies,
-                GetTriggerValue: (s, _, ev) => ev is SpellPutOnStackEvent spell
-                    ? Math.Max(0, s.Players.Sum(player => player.SpellsCastThisTurn) - 1)
-                    : 0)
+            CreateStormTrigger("galvanic_relay_storm", allowNewTargetChoice: false)
+        ];
+        map["Tendrils of Agony"] =
+        [
+            CreateStormTrigger("tendrils_of_agony_storm", allowNewTargetChoice: true)
         ];
     }
 
-    private static void ResolveStormCopies(GameState state, StackItem item, List<GameEvent> events)
+    private static TriggerDefinition CreateStormTrigger(string triggerKey, bool allowNewTargetChoice) =>
+        new(triggerKey, TriggerKind.SpellCast,
+            "Storm: copia este hechizo por cada hechizo lanzado antes este turno",
+            (s, self, ev) => ev is SpellPutOnStackEvent spell
+                && spell.CardInstanceId == self.InstanceId
+                && NewDeckCommanderTriggerRules.IsNotCopy(s, spell),
+            (s, item, events) => ResolveStormCopies(s, item, events, allowNewTargetChoice),
+            GetTriggerValue: (s, _, ev) => ev is SpellPutOnStackEvent
+                ? Math.Max(0, s.Players.Sum(player => player.SpellsCastThisTurn) - 1)
+                : 0);
+
+    private static void ResolveStormCopies(GameState state, StackItem item, List<GameEvent> events, bool allowNewTargetChoice)
     {
         var originalSpellId = state.Stack
             .FirstOrDefault(candidate => candidate.SourceInstanceId == item.SourceInstanceId
@@ -32,6 +39,6 @@ internal static class GalvanicRelayTriggerRules
 
         for (var copy = 0; copy < item.TriggerValue; copy++)
             StackManipulationRules.CopySpellOnStack(state, item.ControllerId, stackItemId,
-                "Storm", events, allowNewTargetChoice: false);
+                "Storm", events, allowNewTargetChoice: allowNewTargetChoice);
     }
 }

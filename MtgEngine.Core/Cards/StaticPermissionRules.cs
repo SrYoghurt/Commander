@@ -38,13 +38,20 @@ public static partial class StaticPermissionRules
     private static readonly HashSet<string> TopLibraryLandPlayPermits = new(StringComparer.OrdinalIgnoreCase)
     {
         "Augur of Autumn",
-        "Oracle of Mul Daya"
+        "Oracle of Mul Daya",
+        "Bolas's Citadel"
     };
 
     private static readonly HashSet<string> TopLibraryPeekPermits = new(StringComparer.OrdinalIgnoreCase)
     {
         "Augur of Autumn",
-        "Oracle of Mul Daya"
+        "Oracle of Mul Daya",
+        "Bolas's Citadel"
+    };
+
+    private static readonly HashSet<string> TopLibrarySpellLifePermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Bolas's Citadel"
     };
 
     private static readonly HashSet<string> CovenTopLibraryCreaturePermits = new(StringComparer.OrdinalIgnoreCase)
@@ -101,8 +108,10 @@ public static partial class StaticPermissionRules
         if (card.OwnerId != player.PlayerId || card.CurrentZone != Zone.Graveyard || CardFaceHelper.IsLand(card)) return [];
 
         var permissions = new List<GraveyardCastPermissionView>();
-        if (SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _))
+        if (card.GrantedFlashbackUntilEndOfTurn || SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _))
             permissions.Add(new("Flashback", CastOptionKind.Flashback));
+        if (SpellCastOptionResolver.TryGetHarmonizeCost(card.Definition, out _))
+            permissions.Add(new("Harmonize", CastOptionKind.Harmonize));
         if (ControlsAny(state, player.PlayerId, GraveyardEscapePermits))
             permissions.Add(new("Underworld Breach", CastOptionKind.Escape));
         if (IsNonlandPermanent(card.Definition) && ControlsAny(state, player.PlayerId, GraveyardRetracePermits))
@@ -128,7 +137,14 @@ public static partial class StaticPermissionRules
     public static bool CanCastWithFlashbackFromGraveyard(PlayerState player, CardInstance card) =>
         card.OwnerId == player.PlayerId
         && card.CurrentZone == Zone.Graveyard
-        && SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _);
+        && (card.GrantedFlashbackUntilEndOfTurn || SpellCastOptionResolver.TryGetFlashbackCost(card.Definition, out _));
+
+    public static bool CanCastTopLibraryPayingLife(GameState state, PlayerState player, CardInstance card) =>
+        card.OwnerId == player.PlayerId
+        && card.CurrentZone == Zone.Library
+        && !CardTypeHelper.IsLand(card.Definition)
+        && IsTopOfLibrary(player, card.InstanceId)
+        && ControlsAny(state, player.PlayerId, TopLibrarySpellLifePermits);
 
     public static bool CanCastWithEscapeFromGraveyard(GameState state, PlayerState player, CardInstance card) =>
         GetGraveyardCastPermissions(state, player, card).Any(p => p.CastOption == CastOptionKind.Escape);
@@ -159,6 +175,7 @@ public static partial class StaticPermissionRules
         if (card.CurrentZone == Zone.Graveyard && GetGraveyardCastPermissions(state, player, card).Count > 0) return true;
         if (card.CurrentZone == Zone.Library)
         {
+            if (CanCastTopLibraryPayingLife(state, player, card)) return true;
             return IsTopOfLibrary(player, card.InstanceId)
                 && CardTypeHelper.IsCreature(card.Definition)
                 && ControlsAny(state, player.PlayerId, CovenTopLibraryCreaturePermits)

@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://UI/Table/LibrarySearchDialog.tscn" id="12_search"]
 [ext_resource type="Script" path="res://UI/Table/ManaPoolBar.cs" id="13_mana"]
 [ext_resource type="Script" path="res://UI/Table/SidePanelToggleButton.cs" id="14_toggle"]
+[ext_resource type="PackedScene" path="res://UI/Table/CardActionPrompt.tscn" id="15_card_prompt"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle"]
 bg_color = Color(0.10, 0.13, 0.19, 0.94)
@@ -246,6 +247,7 @@ text_overrun_behavior = 3
 [node name="CommandZoneRow" parent="MainHBox/CenterVBox/BoardSplit/CommandZonePanel/VBox" instance=ExtResource("6_row")]
 layout_mode = 2
 size_flags_vertical = 3
+CenterContent = true
 
 [node name="PlayerBattlefieldPanel" parent="MainHBox/CenterVBox/BoardSplit" instance=ExtResource("11_bfpanel")]
 layout_mode = 2
@@ -300,3 +302,6 @@ layout_mode = 1
 
 [node name="LibrarySearchDialog" parent="." instance=ExtResource("12_search")]
 layout_mode = 1
+
+[node name="CardActionPrompt" parent="." instance=ExtResource("15_card_prompt")]
+layout_mode = 0

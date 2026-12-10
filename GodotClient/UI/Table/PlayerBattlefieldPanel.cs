@@ -21,9 +21,9 @@ public partial class PlayerBattlefieldPanel : VBoxContainer
 
     public override void _Ready()
     {
-        _creaturesRow = GetNode<CardRowContainer>("CreaturesLane/VBox/CreaturesRow");
-        _landsRow = GetNode<CardRowContainer>("BottomSupportSplit/LandsLane/VBox/LandsRow");
-        _supportRow = GetNode<CardRowContainer>("BottomSupportSplit/SupportLane/VBox/SupportRow");
+        _creaturesRow = GetNode<CardRowContainer>("CreaturesLane/CreaturesRow");
+        _landsRow = GetNode<CardRowContainer>("BottomSupportSplit/LandsLane/LandsRow");
+        _supportRow = GetNode<CardRowContainer>("BottomSupportSplit/SupportLane/SupportRow");
         SubscribeRows(true);
     }
 

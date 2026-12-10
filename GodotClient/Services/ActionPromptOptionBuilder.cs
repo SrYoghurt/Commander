@@ -27,6 +27,7 @@ public static class ActionPromptOptionBuilder
         }
         if (ps.PendingHandMenu is CardView hc) return BuildHandMenu(state, hc, ps);
         if (ps.PendingGraveyardMenu is CardView gy) return BuildGraveyardMenu(state, gy, ps);
+        if (ps.PendingExileMenu is CardView ex) return BuildExileMenu(state, ex, ps);
         if (ps.PendingPermanentMenu is CardView pc) return BuildPermanentMenu(state.ViewerPlayerId, pc, ps);
         if (ps.Abilities.Discard is { } ad) return BuildAbilityDiscard(state, ad, ps);
         if (ps.Abilities.Target is { } at) return BuildTargets(state, at.Card.Name, at.Ability.RequiredTargetKind, ps);
@@ -41,17 +42,60 @@ public static class ActionPromptOptionBuilder
         ]);
 
     private static ActionPromptContent BuildMana(int viewerId, string title, IEnumerable<ManaColor> colors, TableActionPromptState ps) =>
-        new(title, colors.Select(c => new PromptOption($"● {TableTargetFilter.FormatManaLabel(c)}", () => ps.SelectManaColor(viewerId, c), AccentMana: c)).ToArray());
+        new(title, colors.Select(c => new PromptOption(TableTargetFilter.FormatManaLabel(c),
+            () => ps.SelectManaColor(viewerId, c), AccentMana: c, ManaSymbolOnly: true)).ToArray());
 
     private static ActionPromptContent BuildHandMenu(PlayerViewState state, CardView card, TableActionPromptState ps)
     {
-        var frontLabel = card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase) ? "Jugar tierra" : $"Lanzar: {card.Name}";
-        var options = new List<PromptOption> { new(frontLabel, () => ps.SelectPlayHandCard(state)) };
+        var isLand = card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase);
+        var options = new List<PromptOption>();
+        if (isLand)
+        {
+            options.Add(new($"Jugar tierra: {card.Name}", () => ps.SelectPlayHandCard(state),
+                !TablePromptHelpers.CanAttemptLandPlay(state)));
+        }
+        else if (card.AlternativeCost is not null)
+        {
+            options.Add(new($"Lanzar normalmente: {card.Name}", () => ps.SelectHandCastOption(state, CastOptionKind.Normal),
+                !card.CanAffordWithAutoTap));
+            options.Add(new(SpellCastPromptRules.BuildAlternativeCostLabel(card),
+                () => ps.SelectHandCastOption(state, CastOptionKind.Alternative)));
+        }
+        else
+        {
+            options.Add(new($"Lanzar: {card.Name}", () => ps.SelectPlayHandCard(state), !card.CanAffordWithAutoTap));
+        }
         if (card.CanPlayBackFaceAsLand && card.BackFace is { } back)
             options.Add(new($"Jugar tierra: {back.Name}", () => ps.SelectPlayHandCard(state, true), !TablePromptHelpers.CanAttemptLandPlay(state)));
         foreach (var ab in card.AvailableHandAbilities)
             options.Add(new(ab.Label, () => ps.SelectAbility(state.ViewerPlayerId, ab.AbilityIndex), !ab.CanActivateNow));
-        return new($"Opciones para {card.Name}:", options);
+        var title = !isLand && !card.CanAffordWithAutoTap && card.AlternativeCost is null
+            ? $"Maná insuficiente para {card.Name}:"
+            : $"Opciones para {card.Name}:";
+        return new(title, options);
+    }
+
+    private static ActionPromptContent BuildExileMenu(PlayerViewState state, CardView card, TableActionPromptState ps)
+    {
+        var options = new List<PromptOption>();
+        if (card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase))
+        {
+            options.Add(new($"Jugar tierra: {card.Name}", () => ps.SelectPlayExileCard(state.ViewerPlayerId),
+                !TablePromptHelpers.CanAttemptLandPlay(state)));
+        }
+        else
+        {
+            options.Add(new($"Lanzar normalmente: {card.Name}",
+                () => ps.SelectExileCastCard(state.ViewerPlayerId, CastOptionKind.Normal), !card.CanAffordWithAutoTap));
+            if (card.AlternativeCost is not null)
+                options.Add(new(SpellCastPromptRules.BuildAlternativeCostLabel(card),
+                    () => ps.SelectExileCastCard(state.ViewerPlayerId, CastOptionKind.Alternative)));
+        }
+
+        if (card.CanPlayBackFaceAsLand && card.BackFace is { } back)
+            options.Add(new($"Jugar tierra: {back.Name}", () => ps.SelectPlayExileBackFaceAsLand(state.ViewerPlayerId),
+                !TablePromptHelpers.CanAttemptLandPlay(state)));
+        return new($"Acciones para {card.Name} desde el exilio:", options);
     }
 
     private static ActionPromptContent BuildGraveyardMenu(PlayerViewState state, CardView card, TableActionPromptState ps)
@@ -82,7 +126,8 @@ public static class ActionPromptOptionBuilder
         var options = new List<PromptOption>();
         if (!card.IsTapped)
             foreach (var c in card.AvailableTapManaColors)
-                options.Add(new($"Agregar {TableTargetFilter.FormatManaLabel(c)}", () => ps.SelectManaColor(viewerId, c), AccentMana: c));
+                options.Add(new(TableTargetFilter.FormatManaLabel(c), () => ps.SelectManaColor(viewerId, c),
+                    AccentMana: c, ManaSymbolOnly: true));
         foreach (var ab in card.AvailableAbilities)
             options.Add(new(ab.Label, () => ps.SelectAbility(viewerId, ab.AbilityIndex), !ab.CanActivateNow));
         return new($"Habilidades de {card.Name}:", options);

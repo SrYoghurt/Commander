@@ -6,7 +6,7 @@ Mejorar la calidad de `MtgEngine.Tests/Engine` y aumentar la robustez y mantenib
 
 ## Estado de avance
 
-Estado sincronizado desde la integración `1fd4a3e` y las actualizaciones P-21/P-24/P-25 del 2026-12-08; las entradas fechadas abajo conservan sus resultados históricos.
+Estado sincronizado desde la integración `1fd4a3e`, las actualizaciones P-21/P-24/P-25 del 2026-12-08 y P-27 del 2026-12-09; las entradas fechadas abajo conservan sus resultados históricos.
 
 ### Aplicado
 
@@ -172,3 +172,45 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - Suite completa: `MtgEngine.Tests` 397/397, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
 - Se implementan y prueban los dos disparadores de `Prosperous Innkeeper`: crear Treasure al entrar y ganar 1 vida cuando otra criatura bajo el mismo control entra. Los tests excluyen su propia entrada, criaturas rivales y permanentes no criatura.
 - Ygra pasa a `28/15/13/30`; la línea base de nueve mazos pasa a `120/15/255/281`. La prueba es focalizada y no completa la auditoría funcional del mazo.
+
+## Actualización 2026-12-08 — P-21 Bello (`Warstorm Surge`)
+
+- Suite completa: `MtgEngine.Tests` 401/401, `GodotClient.Tests` 23/23 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
+- Se implementa el disparador de `Warstorm Surge` al entrar una criatura bajo tu control; se elige jugador, criatura o planeswalker y la criatura es la fuente del daño. Se comprueba fuerza actual al resolver, interacción con `Gratuitous Violence`, captura de fuerza antes de que el movimiento de zona limpie bonificadores y que no se dañe un objetivo que deja el campo. Battles y otras interacciones no están cubiertos.
+- Se añadió `TriggeredPermanentId` a `StackItem`; `TriggerManager` lo conserva, `GameState.CardMovement` captura fuerza de disparadores pendientes antes de limpiar la criatura y `TargetChoiceManager` persiste también objetivos jugador al completar `SetStackTarget`.
+- En ese corte, la matriz clasificaba Bello en `14/2/34/35` y la línea base de nueve mazos en `121/15/255/280`; se habían revisado íntegramente los 43 archivos de `MtgEngine.Tests/Effects`. La auditoría funcional de Bello y del resto del catálogo seguía parcial.
+
+## Actualización 2026-12-08 — P-21 Barrido de cartas en los mazos
+
+- Suite completa: `MtgEngine.Tests` 405/405, `GodotClient.Tests` 24/24 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). `NewDeckSweepSpellTests`: 4/4.
+- `Farewell` permite elegir uno o más modos y exilia las categorías seleccionadas y/o todos los cementerios; `Vandalblast` cubre el objetivo normal y Overload solo contra artefactos de oponentes.
+- `Toxic Deluge` añade soporte declarativo para pagar X vidas como coste adicional, proyecta X en `CardView`/Godot y da `-X/-X` a todas las criaturas. Se prueba el rechazo por vida insuficiente, resolución, reducción en varios controladores, selección interactiva de X y el pago incluso al lanzarlo gratis desde el exilio.
+- `Multiverse_Reforged.txt` pasa a `19/24/6/51`; `prosper.txt`, a `36/12/3/37`. La auditoría por habilidad del catálogo sigue parcial; no se infiere ausencia a partir de las categorías restantes.
+
+## Actualización 2026-12-09 — P-27 UX de mesa y Lobby
+
+- Suite completa: `MtgEngine.Tests` 406/406, `GodotClient.Tests` 36/36 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Doce pruebas P-27 del cliente cubren F6, bloqueo de Espacio durante `PendingOptionChoice`, formato de prompts, motivos de inicio del Lobby, tamaño de la miniatura, estilo de «Marcar Listo», indicadores de carta y selección de caras MDFC; una prueba P-27 del motor cubre la ruta de tierra posterior de un Pathway.
+- `TableView` conserva elecciones al alternar Auto-Pass; la mesa muestra atajos, motivos para pasar prioridad de bots y rechazos temporales junto al prompt. El Lobby explica por qué Iniciar está deshabilitado y muestra tooltips en controles bloqueados.
+- Las opciones largas se ajustan a dos líneas y conservan el texto completo en tooltip; se amplió la altura/tamaño de fuente. La miniatura local del comandante mide 144×201 px; «Marcar Listo» destaca con estilo dorado, estados hover/listo diferenciados y contraste para el estado deshabilitado. En `CardTileView`, el mareo de invocación se representa con un pulso azul y distintivo `MS`, las habilidades activadas con `ACT` y se quitó el rótulo textual `TAP` (la carta conserva rotación y tinte al girarse).
+- La revisión de `Malakir Rebirth // Malakir Mire` y `Blightstep Pathway // Searstep Pathway` encontró que el tipo/texto combinado del registro hacía tratar un Pathway como si solo pudiera entrar por la cara frontal y exponía ambas habilidades de maná a la vez. Ahora se usa el tipo estructurado de la cara frontal, se separan tipo/texto frontal y posterior, y se permite `PlayBackFace` cuando la otra cara también es tierra; la vista muestra nombre, arte y habilidad de la cara elegida. Pruebas focalizadas y carga headless de `CardTileView.tscn`/`TableView.tscn` pasan; la revisión visual en editor sigue pendiente. La agrupación futura por perfil requiere definir perfiles y asignaciones, ya que el catálogo actual solo contiene archivos planos.
+
+## Actualización 2026-12-09 — P-24 Prosper (cobertura completa del mazo)
+
+- Suite completa: `MtgEngine.Tests` 448/448, `GodotClient.Tests` 42/42 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Se añadieron 36 nuevas pruebas P-24 distribuidas en `ProsperManaAndArtifactsTests`, `ProsperSpellsTests` y `ProsperCreaturesTests`.
+- Maná, tierras y artefactos: `Arcane Signet`, `Fellwar Stone`, `Mox Amber`, `Talisman of Indulgence` (daño propio por artefacto), `Ruby Medallion`, `Helm of Awakening` (reducción global), `Springleaf Drum` (coste `TapControlledCreatureCost`), `Liquimetal Torque` (`UntilEndOfTurnAddedTypes` en Capa 4), `Sensei's Divining Top` (`CardChoiceOperation.ReorderTopOfLibrary` + robo y retorno al tope), `Bolas's Citadel` (ver tope, jugar tierra, lanzar hechizo del tope pagando vidas iguales al MV y sacrificar 10 no-tierras), `Command Beacon`, `Emergence Zone` (`CanCastSpellsAsThoughTheyHadFlashThisTurn`), `Cabal Coffers`, `Shadowblood Ridge`, tierras condicionales (`Dragonskull Summit`, `Foreboding Ruins`, `Haunted Ridge`, `Luxury Suite`, `Smoldering Marsh`) y `Lindblum, Industrial Regency // Mage Siege` (Adventure en carta con cara frontal tierra).
+- Instantáneos y conjuros: `Seething Song`, `Cabal Ritual` (Threshold), `Rite of Flame`, `Mana Geyser`, `Bubbling Muck`, `Faithless Looting` (con Flashback), `Peer into the Abyss`, `Abrade`, `Jeska's Will` (ambos modos si controlas comandante), `You Find Some Prisoners`, `Bloodsoaked Insight // Sanguine Morass`, `Bonus Round`, `Past in Flames` (`GrantedFlashbackUntilEndOfTurn`), `Tendrils of Agony` (Storm con redirección), `Zenith Festival` (`CastOptionKind.Harmonize` con giro opcional de criatura para descuento) e `Improvisation Capstone` (`Paradigm` en Main 1 posterior vía `OptionChoiceManager`).
+- Criaturas y disparadores: `TriggerKind.LeavesBattlefield`, `LastBattlefieldControllerId` y `CastOptionKind.BackFace` (MDFC no-tierra) cubriendo `Reckless Fireweaver`, `Nadier's Nightblade`, `Winter, Team Player`, `The Scarlet Witch`, `Treasonous Ogre`, `Grinning Ignus` (`ReturnSelfToHand`), `Dragon's Rage Channeler` (Surveil 1 + Delirium en Capa 6/7c), `Goldspan Dragon` (ataque/objetivo + doble maná en Treasures), `Professional Face-Breaker`, `Birgi, God of Storytelling // Harnfel, Horn of Bounty`, `Electro, Assaulting Battery` (retención permanente de maná rojo + descarga al salir), `Party Thrasher` (Convoke desde exilio + Main 1 impulse), `Pyre Rhymer // Molten Tide` (Prepared + bonus de Mountains) y el bono estático de poder de `Storm-Kiln Artist`.
+- `prosper.txt` pasa de `36/12/3/37` a `86/2/0/0` en `Docs/DeckCoverageMatrix.md` y `YgraDeckCoverageMatrixTests` (86 cartas con efecto específico probado + 2 tierras básicas de nieve). Ningún archivo nuevo o editado en `MtgEngine.Core` supera 250 líneas.
+
+## Ampliación 2026-12-09 — P-27 prompts sobre cartas e indicadores visuales
+
+- Suite completa: `MtgEngine.Tests` 412/412, `GodotClient.Tests` 40/40 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Se añaden seis casos P-27 del clasificador estático y cuatro pruebas P-27 de prompts contextuales; las pruebas cubren también el menú de lanzamiento desde exilio.
+- `CardTileView` reemplaza `MS`/`ACT` por pulsos de color: azul para mareo, ámbar para habilidades activadas y violeta para habilidades estáticas; las tierras giradas mantienen rotación/tinte sin `TAP` textual.
+- `CardActionPrompt` ancla las elecciones a la carta y oculta la barra inferior de prompts locales. Los botones de maná muestran símbolos, las acciones sin maná aparecen deshabilitadas, y mano/cementerio/exilio reutilizan los permisos de juego que el motor ya expone, incluidos los costes alternativos disponibles desde exilio.
+- La carga headless de `TableView.tscn` y `CardTileView.tscn` no sustituye la revisión de ubicación/legibilidad en el editor. El motor aún no proyecta habilidades activadas específicas de cementerio/exilio; no se ofrecen acciones que no pueda validar.
+
+## Ampliación 2026-12-09 — P-27 zonas compactas y comandante centrado
+
+- Suite completa: `MtgEngine.Tests` 448/448, `GodotClient.Tests` 42/42 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Se añadieron dos pruebas P-27 para verificar la retirada de encabezados, la jerarquía compacta y el centrado exclusivo de la fila de comandantes.
+- `PlayerBattlefieldPanel.tscn` ya no muestra los rótulos de criaturas, tierras ni artefactos/encantamientos; se aplanó la jerarquía de filas y redujeron márgenes/separaciones. `CardRowContainer` permite centrar contenido y solo se activa para la zona de comandante.
+- Se sincronizó `Docs/DeckCoverageMatrix.md`: el test reproducible indicó `121/15/259/276` en la línea base de nueve mazos. Godot 4.7.2 aún debe revisarse visualmente en el editor para confirmar la proporción de las zonas.

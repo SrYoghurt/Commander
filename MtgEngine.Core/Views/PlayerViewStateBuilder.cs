@@ -135,7 +135,7 @@ public static class PlayerViewStateBuilder
         return new()
         {
             InstanceId = card.InstanceId,
-            Name = CardFaceHelper.GetName(card),
+            Name = card.CurrentZone == Zone.Battlefield ? CardFaceHelper.GetDisplayName(card) : CardFaceHelper.GetName(card),
             ManaCost = manaCostText,
             Colors = [.. new[] { "W", "U", "B", "R", "G" }.Where(color => CardTypeHelper.HasColor(card.Definition, color))],
             TypeLine = chars.TypeLine,
@@ -148,6 +148,7 @@ public static class PlayerViewStateBuilder
             IsToken = card.IsToken,
             IsTapped = card.IsTapped,
             HasSummoningSickness = card.HasSummoningSickness,
+            HasStaticAbilities = CardAbilityClassifier.HasStaticAbilities(CardFaceHelper.GetOracleText(card), chars.Keywords),
             DamageMarked = card.DamageMarked,
             EffectivePower = chars.Power,
             EffectiveToughness = chars.Toughness,
@@ -161,8 +162,8 @@ public static class PlayerViewStateBuilder
                 ?? (AuraRules.IsAura(card.Definition) ? AuraRules.GetEnchantTargetKind(card.Definition) : TargetKind.None),
             RequiredAdditionalCost = spellDef?.AdditionalCost ?? SpellAdditionalCostKind.None,
             AlternativeCost = spellDef?.AlternativeCost,
-            XCount = ManaCostParser.Parse(manaCostText).XCount,
-            MaxAffordableX = canCastZone ? SpellCostCalculator.GetMaxAffordableX(state, payer, card, card.CurrentZone) : 0,
+            XCount = Math.Max(ManaCostParser.Parse(manaCostText).XCount, spellDef?.LifeCostPerX > 0 ? 1 : 0),
+            MaxAffordableX = GetMaxAffordableX(state, payer, card, card.CurrentZone, manaCostText, spellDef, canCastZone, autoTapPlan.CanAfford),
             HasKicker = hasKicker,
             IsMultikicker = isMultikicker,
             KickerCostText = kickerCostText,
@@ -202,6 +203,22 @@ public static class PlayerViewStateBuilder
         spellDef?.Modes is not { Count: > 0 } modes
             ? []
             : modes.Select((m, index) => new SpellModeView(index, m.Label, m.TargetKind)).ToArray();
+
+    private static int GetMaxAffordableX(
+        GameState state, PlayerState payer, CardInstance card, Zone sourceZone, string manaCostText,
+        SpellEffectDefinition? spellDef, bool canCastZone, bool canAffordBaseCost)
+    {
+        if (!canCastZone) return 0;
+        var lifeCostPerX = Math.Max(0, spellDef?.LifeCostPerX ?? 0);
+        if (lifeCostPerX == 0) return SpellCostCalculator.GetMaxAffordableX(state, payer, card, sourceZone);
+        if (!canAffordBaseCost || payer.LifeTotalCantChangeUntilNextTurn) return 0;
+
+        var lifeMax = payer.Life / lifeCostPerX;
+        var manaXCount = ManaCostParser.Parse(manaCostText).XCount;
+        return manaXCount == 0
+            ? lifeMax
+            : Math.Min(lifeMax, SpellCostCalculator.GetMaxAffordableX(state, payer, card, sourceZone));
+    }
 
     private static CardFaceView? BuildBackFaceView(CardFaceDefinition? back) =>
         back is null ? null : new CardFaceView(

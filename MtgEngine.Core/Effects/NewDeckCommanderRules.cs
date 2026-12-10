@@ -9,6 +9,7 @@ internal static class NewDeckCommanderRules
         AminatouDeckTriggerRules.Register(map);
         NewDeckSpellCastTriggerRules.Register(map);
         ProsperCommanderTriggerRules.Register(map);
+        ProsperCreatureTriggerRules.Register(map);
         GlimpseDelayedTriggerRules.Register(map);
         GalvanicRelayTriggerRules.Register(map);
         AetherfluxReservoirRules.RegisterTriggers(map);

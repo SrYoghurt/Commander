@@ -27,6 +27,8 @@ public static class LayerEvaluator
         var keywords = new List<string>(CardFaceHelper.GetKeywords(card));
 
         // Capa 4: Cambios de tipo y subtipo (tierras, animación explícita y animación condicional tipo Bello)
+        if (card.CurrentZone == Zone.Battlefield)
+            foreach (var addedType in card.UntilEndOfTurnAddedTypes) AddUnique(types, addedType);
         ApplyLandSubtypes(context, card, types, subtypes);
         var activeAnim = card.CurrentZone == Zone.Battlefield ? card.AnimationEffect : null;
         if (activeAnim is not null)
@@ -123,6 +125,7 @@ public static class LayerEvaluator
         }
 
         if (card.CurrentZone != Zone.Battlefield || !isCreature) return;
+        ProsperStaticRules.ApplySelfKeywords(state, card, keywords);
         var isAttacking = state.Combat.AttackerToDefender.ContainsKey(card.InstanceId);
         foreach (var buff in context.StaticBuffs)
         {
@@ -169,6 +172,9 @@ public static class LayerEvaluator
                 power += buff.PowerDelta;
                 toughness += buff.ToughnessDelta;
             }
+            var (selfPower, selfToughness) = ProsperStaticRules.GetSelfStatBonus(state, card);
+            power += selfPower;
+            toughness += selfToughness;
         }
 
         return (power, toughness);

@@ -32,7 +32,8 @@ public static class CardChoiceManager
             state.AllocateChoiceId(), chooserId, sourceName, promptText, sourceZone, scope, filter, operation,
             Math.Clamp(minSelect, 0, effectiveMax), effectiveMax, eligible, then, grantedExilePlayPermission);
 
-        if (choice.MinSelect == eligible.Count)
+        if (choice.MinSelect == eligible.Count
+            && !(choice.Operation == CardChoiceOperation.ReorderTopOfLibrary && eligible.Count > 1))
         {
             Apply(state, choice, eligible, events);
             CardChoiceContinuations.Run(then, state, sourceName, eligible, events);
@@ -107,6 +108,12 @@ public static class CardChoiceManager
             return;
         }
 
+        if (choice.Operation == CardChoiceOperation.ReorderTopOfLibrary)
+        {
+            ReorderTopOfLibrary(state, choice.PlayerId, selected);
+            return;
+        }
+
         foreach (var cardId in selected)
         {
             switch (choice.Operation)
@@ -160,6 +167,13 @@ public static class CardChoiceManager
         events.Add(new PermanentEnteredBattlefieldEvent(cardId, card.Definition.Name, controllerId, entersTapped));
     }
 
+    private static void ReorderTopOfLibrary(GameState state, int playerId, IReadOnlyList<int> topToBottomOrder)
+    {
+        var library = state.GetPlayer(playerId).Library;
+        foreach (var cardId in topToBottomOrder) library.Remove(cardId);
+        for (var i = topToBottomOrder.Count - 1; i >= 0; i--) library.Add(topToBottomOrder[i]);
+    }
+
     private static void MoveToBottomOfLibrary(GameState state, int cardId, List<GameEvent> events)
     {
         var fromZone = state.GetCard(cardId).CurrentZone;
@@ -192,6 +206,7 @@ public static class CardChoiceManager
             CardChoiceOperation.Discard or CardChoiceOperation.PutOnTopOfLibrary => sourceZone == Zone.Hand,
             CardChoiceOperation.PutOnBottomOfLibrary or CardChoiceOperation.PutIntoGraveyard => sourceZone is Zone.Hand or Zone.Library,
             CardChoiceOperation.GrantExilePlayPermission => sourceZone == Zone.Exile,
+            CardChoiceOperation.ReorderTopOfLibrary => sourceZone == Zone.Library,
             _ => true
         };
 

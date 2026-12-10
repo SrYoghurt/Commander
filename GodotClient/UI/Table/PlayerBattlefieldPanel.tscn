@@ -14,16 +14,16 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-content_margin_left = 6.0
-content_margin_top = 3.0
-content_margin_right = 6.0
-content_margin_bottom = 3.0
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
 
 [node name="PlayerBattlefieldPanel" type="VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 script = ExtResource("1_bfpanel")
 
 [node name="CreaturesLane" type="PanelContainer" parent="."]
@@ -31,26 +31,14 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_lane")
 
-[node name="VBox" type="VBoxContainer" parent="CreaturesLane"]
-layout_mode = 2
-theme_override_constants/separation = 1
-
-[node name="CreaturesLabel" type="Label" parent="CreaturesLane/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 0.95, 1)
-theme_override_font_sizes/font_size = 10
-text = "Criaturas"
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="CreaturesRow" parent="CreaturesLane/VBox" instance=ExtResource("2_row")]
+[node name="CreaturesRow" parent="CreaturesLane" instance=ExtResource("2_row")]
 layout_mode = 2
 size_flags_vertical = 3
 
 [node name="BottomSupportSplit" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
 [node name="LandsLane" type="PanelContainer" parent="BottomSupportSplit"]
 layout_mode = 2
@@ -58,19 +46,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.65
 theme_override_styles/panel = SubResource("StyleBoxFlat_lane")
 
-[node name="VBox" type="VBoxContainer" parent="BottomSupportSplit/LandsLane"]
-layout_mode = 2
-theme_override_constants/separation = 1
-
-[node name="LandsLabel" type="Label" parent="BottomSupportSplit/LandsLane/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.88, 0.68, 1)
-theme_override_font_sizes/font_size = 10
-text = "Tierras"
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="LandsRow" parent="BottomSupportSplit/LandsLane/VBox" instance=ExtResource("2_row")]
+[node name="LandsRow" parent="BottomSupportSplit/LandsLane" instance=ExtResource("2_row")]
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -80,18 +56,6 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.15
 theme_override_styles/panel = SubResource("StyleBoxFlat_lane")
 
-[node name="VBox" type="VBoxContainer" parent="BottomSupportSplit/SupportLane"]
-layout_mode = 2
-theme_override_constants/separation = 1
-
-[node name="SupportLabel" type="Label" parent="BottomSupportSplit/SupportLane/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.78, 0.98, 1)
-theme_override_font_sizes/font_size = 10
-text = "Artefactos y Encantamientos"
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="SupportRow" parent="BottomSupportSplit/SupportLane/VBox" instance=ExtResource("2_row")]
+[node name="SupportRow" parent="BottomSupportSplit/SupportLane" instance=ExtResource("2_row")]
 layout_mode = 2
 size_flags_vertical = 3

@@ -20,7 +20,8 @@ public enum TargetChoiceEffectKind
     HazelBrewmasterExileAndFood,
     ExileColoredPermanent,
     GiveControl,
-    SetStackTarget
+    SetStackTarget,
+    ElectroDischarge
 }
 
 /// <summary>

@@ -19,9 +19,13 @@ public static class TableActionPromptCardClickExtensions
 
         if (card.CurrentZone == Zone.Hand && card.OwnerId == state.ViewerPlayerId)
         {
-            if (card.AvailableHandAbilities.Count > 0 || card.CanPlayBackFaceAsLand)
+            var requiresSpellPrompt = TableSpellCastFlow.RequiresPrompt(card);
+            var isLand = card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase);
+            if (card.AvailableHandAbilities.Count > 0 || card.CanPlayBackFaceAsLand
+                || !isLand && !requiresSpellPrompt && !card.CanAffordWithAutoTap)
             {
                 prompt.Clear();
+                prompt.CardPromptAnchor = card;
                 prompt.PendingHandMenu = card;
                 return true;
             }
@@ -34,6 +38,7 @@ public static class TableActionPromptCardClickExtensions
             if (card.AvailableAbilities.Count > 0)
             {
                 prompt.Clear();
+                prompt.CardPromptAnchor = card;
                 prompt.PendingPermanentMenu = card;
                 return true;
             }
@@ -48,6 +53,7 @@ public static class TableActionPromptCardClickExtensions
             if (card.GraveyardLandPlayPermissionSources.Count > 0 || card.GraveyardCastPermissions.Count > 0)
             {
                 prompt.Clear();
+                prompt.CardPromptAnchor = card;
                 prompt.PendingGraveyardMenu = card;
                 return true;
             }
@@ -56,35 +62,21 @@ public static class TableActionPromptCardClickExtensions
         if (TableTargetFilter.IsPlayableExileCard(state, card))
         {
             if (state.PriorityPlayerId != state.ViewerPlayerId) return true;
-            if (card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase))
-            {
-                if (card.HasOptionalPayLifeOnEnter && TablePromptHelpers.CanAttemptLandPlay(state))
-                {
-                    prompt.Clear();
-                    prompt.PendingShockland = card;
-                    return true;
-                }
-
-                prompt.Clear();
-                immediateAction = new PlayLandAction(state.ViewerPlayerId, card.InstanceId);
-                return true;
-            }
-
-            if (TableSpellCastFlow.RequiresPrompt(card))
-            {
-                prompt.Clear();
-                return prompt.SpellCast.TryStart(card);
-            }
-
             prompt.Clear();
-            immediateAction = new CastSpellAction(state.ViewerPlayerId, card.InstanceId);
+            prompt.CardPromptAnchor = card;
+            prompt.PendingExileMenu = card;
             return true;
         }
 
-        if (TableTargetFilter.IsSpellCastSource(state.ViewerPlayerId, card) && TableSpellCastFlow.RequiresPrompt(card))
+        if (TableTargetFilter.IsSpellCastSource(state.ViewerPlayerId, card)
+            && (TableSpellCastFlow.RequiresPrompt(card) || !card.CanAffordWithAutoTap || card.AlternativeCost is not null))
         {
+            if (state.PriorityPlayerId != state.ViewerPlayerId) return true;
             prompt.Clear();
-            return prompt.SpellCast.TryStart(card);
+            prompt.CardPromptAnchor = card;
+            if (TableSpellCastFlow.RequiresPrompt(card)) return prompt.SpellCast.TryStart(card);
+            prompt.PendingHandMenu = card;
+            return true;
         }
 
         return false;
@@ -95,11 +87,13 @@ public static class TableActionPromptCardClickExtensions
         if (card.HasOptionalPayLifeOnEnter && TablePromptHelpers.CanAttemptLandPlay(state))
         {
             prompt.Clear();
+            prompt.CardPromptAnchor = card;
             prompt.PendingShockland = card;
             return true;
         }
         if (!TableSpellCastFlow.RequiresPrompt(card)) return false;
         prompt.Clear();
+        prompt.CardPromptAnchor = card;
         return prompt.SpellCast.TryStart(card);
     }
 
@@ -111,14 +105,8 @@ public static class TableActionPromptCardClickExtensions
     {
         immediateAction = null;
         if (card.AvailableTapManaColors.Count == 0) return false;
-        if (card.AvailableTapManaColors.Count == 1)
-        {
-            immediateAction = new TapPermanentForManaAction(viewerId, card.InstanceId, card.AvailableTapManaColors[0]);
-            prompt.Clear();
-            return true;
-        }
-
         prompt.Clear();
+        prompt.CardPromptAnchor = card;
         prompt.PendingManaSource = card;
         return true;
     }

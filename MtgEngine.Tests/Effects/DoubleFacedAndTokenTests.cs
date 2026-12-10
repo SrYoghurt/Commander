@@ -19,9 +19,9 @@ public sealed class DoubleFacedAndTokenTests
             Name = "Malakir Rebirth // Malakir Mire",
             ManaCost = "{B}",
             ManaValue = 1,
-            TypeLine = "Instant",
+            TypeLine = "Instant // Land",
             Types = ["Instant"],
-            OracleText = "Return target creature tapped if it dies.",
+            OracleText = "Return target creature tapped if it dies.\n//\nThis land enters tapped.\n{T}: Add {B}.",
             Layout = "modal_dfc",
             ImagePath = "images/mr.jpg",
             BackFace = new CardFaceDefinition
@@ -33,6 +33,8 @@ public sealed class DoubleFacedAndTokenTests
                 ImagePath = "images/mr_back.jpg"
             }
         };
+        Assert.False(CardTypeHelper.IsLand(malakirDef));
+        Assert.True(CardTypeHelper.IsInstantOrSorcery(malakirDef));
         var bear = SimpleDef("br", "Grizzly Bears", "{1}{G}", ["Creature"], "2", "2");
         var terminate = SimpleDef("tm", "Terminate", "{B}{R}", ["Instant"], null, null);
 
@@ -59,6 +61,10 @@ public sealed class DoubleFacedAndTokenTests
         Assert.Equal("images/mr_back.jpg", mireView.ImagePath);
         Assert.Contains(ManaColor.Black, mireView.AvailableTapManaColors);
 
+        var frontView = view.ViewerHand.Single(c => c.InstanceId == rebirthInHand);
+        Assert.Equal("Instant", frontView.TypeLine);
+        Assert.DoesNotContain("//", frontView.OracleText, StringComparison.Ordinal);
+
         // Enderezar y girar Malakir Mire genera {B}
         mireCard.IsTapped = false;
         Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, mireInHand, ManaColor.Black)).IsSuccess);
@@ -76,6 +82,47 @@ public sealed class DoubleFacedAndTokenTests
         PassRound(engine);
         Assert.Equal(Zone.Battlefield, state.GetCard(bearId).CurrentZone);
         Assert.True(state.GetCard(bearId).IsTapped);
+    }
+
+    [Fact]
+    public void P27_ModalDfcPathway_ShouldUseOnlyTheSelectedFaceManaAbility()
+    {
+        var pathway = new CardDefinition
+        {
+            OracleId = "bp",
+            ScryfallId = "bp",
+            Name = "Blightstep Pathway // Searstep Pathway",
+            TypeLine = "Land // Land",
+            Types = ["Land"],
+            OracleText = "{T}: Add {B}.\n//\n{T}: Add {R}.",
+            Layout = "modal_dfc",
+            BackFace = new CardFaceDefinition
+            {
+                Name = "Searstep Pathway",
+                TypeLine = "Land",
+                Types = ["Land"],
+                OracleText = "{T}: Add {R}.",
+                ImagePath = "images/pathway_back.jpg"
+            }
+        };
+        var state = CreateBaseState();
+        var cardId = state.CreateCardInstance(pathway, 0, Zone.Hand).InstanceId;
+        var engine = new GameEngine(state);
+        engine.StartMatch();
+        AdvanceToMain1(engine);
+
+        var result = engine.ExecuteAction(new PlayLandAction(0, cardId, PlayBackFace: true));
+        Assert.True(result.IsSuccess, result.ErrorReason);
+
+        var card = state.GetCard(cardId);
+        Assert.True(card.IsTransformed);
+        var view = PlayerViewStateBuilder.Build(state, 0).Battlefield.Single(c => c.InstanceId == cardId);
+        Assert.Equal("Searstep Pathway", view.Name);
+        Assert.Equal("images/pathway_back.jpg", view.ImagePath);
+        Assert.Equal([ManaColor.Red], view.AvailableTapManaColors);
+
+        Assert.True(engine.ExecuteAction(new TapPermanentForManaAction(0, cardId, ManaColor.Red)).IsSuccess);
+        Assert.Equal(1, state.Players[0].ManaPool.Red);
     }
 
     [Fact]

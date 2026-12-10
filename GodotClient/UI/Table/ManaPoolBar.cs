@@ -41,6 +41,7 @@ public partial class ManaPoolBar : HBoxContainer
     {
         if (_built) return;
         AddThemeConstantOverride("separation", 4);
+        TooltipText = "Reserva de maná. Pulsa Z para deshacer la última acción de maná.";
         foreach (var color in OrderedColors)
         {
             var pill = new PanelContainer { TooltipText = $"Maná {ManaVisualPalette.Get(color).DisplayName}: 0" };
@@ -71,6 +72,6 @@ public partial class ManaPoolBar : HBoxContainer
         orb.AddThemeStyleboxOverride("panel", ManaVisualPalette.CreateOrbStyle(color, isActive));
         count.Text = amount.ToString();
         count.AddThemeColorOverride("font_color", isActive ? palette.TextColor : new Color(0.55f, 0.60f, 0.68f));
-        pill.TooltipText = $"Maná {palette.DisplayName}: {amount}";
+        pill.TooltipText = $"Maná {palette.DisplayName}: {amount}. Pulsa Z para deshacer la última acción de maná.";
     }
 }

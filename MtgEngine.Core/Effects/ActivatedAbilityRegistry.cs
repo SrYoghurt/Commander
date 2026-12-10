@@ -158,6 +158,7 @@ public static class ActivatedAbilityRegistry
         RegisterArtifactsAndTokens(map);
         CreatureAbilityRegistry.Register(map);
         AetherfluxReservoirRules.RegisterActivatedAbility(map);
+        ProsperActivatedAbilityRegistry.Register(map);
         return map;
     }
 
@@ -166,7 +167,8 @@ public static class ActivatedAbilityRegistry
         map["Treasure"] =
         [
             new ActivatedAbilityDefinition(0, "{T}, Sacrificar: +1 maná", RequiresTap: true, SacrificeSelf: true, IsManaAbility: true, RequiresManaColorChoice: true,
-                Resolve: (s, i, choice, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, choice ?? ManaColor.Green, 1, e))
+                Resolve: (s, i, choice, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, choice ?? ManaColor.Green,
+                    ProsperActivatedAbilityRegistry.GetTreasureManaAmount(s, i.ControllerId), e))
         ];
 
         map["Food"] =

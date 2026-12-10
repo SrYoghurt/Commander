@@ -29,6 +29,7 @@ public partial class LobbyView : Control
     private Label _localValidationLabel = null!;
     private Button _readyButton = null!;
     private Button _startMatchButton = null!;
+    private Label _startMatchReasonLabel = null!;
     private OptionButton _soloCountOption = null!;
     private Button _soloTestButton = null!;
     private OptionButton _rigOption = null!;
@@ -75,6 +76,7 @@ public partial class LobbyView : Control
         _localValidationLabel = GetNode<Label>($"{sb}/PreviewRow/ValidationScroll/LocalValidationLabel");
         _readyButton = GetNode<Button>($"{sb}/ReadyButton");
         _startMatchButton = GetNode<Button>($"{sb}/StartMatchRow/StartMatchButton");
+        _startMatchReasonLabel = GetNode<Label>($"{sb}/StartMatchReasonLabel");
         _soloCountOption = GetNode<OptionButton>($"{sb}/StartMatchRow/SoloCountOption");
         _soloTestButton = GetNode<Button>($"{sb}/StartMatchRow/SoloTestButton");
         _rigOption = GetNode<OptionButton>($"{sb}/RigRow/RigOption");
@@ -149,6 +151,7 @@ public partial class LobbyView : Control
             MatchProtocolInfo.CurrentProtocolVersion, _catalogService.Catalog.Fingerprint);
 
         _readyButton.Disabled = !result.IsReady;
+        _readyButton.TooltipText = result.IsReady ? "Indica que estás listo para iniciar." : "Mazo no listo: revisa la previsualización y los requisitos.";
         if (!result.IsReady) _readyButton.ButtonPressed = false;
         _network.SendDeckSelection(_currentSelection);
         UpdateStartButtons(_network.CurrentPlayers);
@@ -187,11 +190,16 @@ public partial class LobbyView : Control
     private void UpdateStartButtons(IReadOnlyList<LobbyPlayerInfo> players)
     {
         var isHost = _network.IsHost;
-        var allReady = players.Count >= LobbyRoomState.MinPlayers && players.All(p => p.CardsReady && p.IsReadyToPlay && p.IsVersionCompatible);
         _startMatchButton.Text = players.Count >= LobbyRoomState.MinPlayers ? $"Iniciar Partida ({players.Count}P)" : "Iniciar Partida (2-4P)";
-        _startMatchButton.Disabled = !(isHost && allReady);
+        var disabledReason = LobbyStartRequirementBuilder.Build(_network.IsSessionActive, isHost, players);
+        _startMatchButton.Disabled = !string.IsNullOrEmpty(disabledReason);
+        _startMatchReasonLabel.Text = disabledReason;
+        _startMatchReasonLabel.Visible = !string.IsNullOrEmpty(disabledReason);
+        _startMatchButton.TooltipText = string.IsNullOrEmpty(disabledReason) ? "Todos los jugadores están listos." : disabledReason;
         _soloTestButton.Disabled = !(_currentSelection.CardsReady && (!isHost || players.Count >= 1));
+        _soloTestButton.TooltipText = _soloTestButton.Disabled ? "Corrige el mazo seleccionado antes de iniciar la prueba." : "Probar el mazo seleccionado contra bots.";
         _launchRigButton.Disabled = _network.IsSessionActive && !isHost;
+        _launchRigButton.TooltipText = _launchRigButton.Disabled ? "Solo el anfitrión puede iniciar un rig durante una sala activa." : "Iniciar el rig de prueba seleccionado.";
     }
 
     private int SelectedSoloPlayerCount => _soloCountOption.Selected >= 0 ? _soloCountOption.GetSelectedId() : LobbyRoomState.MaxPlayers;

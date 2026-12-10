@@ -27,5 +27,6 @@ public enum TriggerKind
     CardLeftGraveyard = 19,
     CreatureToGraveyard = 20,
     Blocks = 21,
-    CardPlayedFromExile = 22
+    CardPlayedFromExile = 22,
+    LeavesBattlefield = 23
 }

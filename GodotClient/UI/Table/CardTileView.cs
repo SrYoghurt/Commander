@@ -18,16 +18,27 @@ public partial class CardTileView : Control
     private PanelContainer _visualRoot = null!;
     private TextureRect _artTexture = null!;
     private Label _badgeLabel = null!;
+    private ColorRect _summoningSicknessPulse = null!;
+    private ColorRect _activatedAbilityPulse = null!;
+    private ColorRect _staticAbilityPulse = null!;
     private CardView? _card;
     private Tween? _tapTween;
+    private Tween? _summoningSicknessTween;
+    private Tween? _activatedAbilityTween;
+    private Tween? _staticAbilityTween;
+    private bool? _lastSummoningSicknessState;
+    private bool? _lastActivatedAbilityState;
+    private bool? _lastStaticAbilityState;
     private bool _nodesBound;
 
     public event Action<CardView>? Hovered;
     public event Action<CardView>? Clicked;
+    public int? BoundInstanceId => _card?.InstanceId;
 
     public override void _Ready()
     {
         EnsureBound();
+        if (_card is not null) ApplyStateIndicators(_card);
         MouseEntered += OnMouseEntered;
         GuiInput += OnGuiInput;
     }
@@ -35,6 +46,12 @@ public partial class CardTileView : Control
     public override void _ExitTree()
     {
         _tapTween?.Kill();
+        _summoningSicknessTween?.Kill();
+        _activatedAbilityTween?.Kill();
+        _staticAbilityTween?.Kill();
+        _lastSummoningSicknessState = null;
+        _lastActivatedAbilityState = null;
+        _lastStaticAbilityState = null;
         MouseEntered -= OnMouseEntered;
         GuiInput -= OnGuiInput;
     }
@@ -49,6 +66,7 @@ public partial class CardTileView : Control
         var badgeText = BuildBadgeText(card);
         _badgeLabel.Text = badgeText;
         _badgeLabel.Visible = !string.IsNullOrEmpty(badgeText);
+        ApplyStateIndicators(card);
 
         var tint = card.IsTapped ? new Color(0.68f, 0.70f, 0.76f) : Colors.White;
         var targetModulate = isSelected ? new Color(1.0f, 0.85f, 0.35f) : tint;
@@ -99,14 +117,47 @@ public partial class CardTileView : Control
         _visualRoot = GetNode<PanelContainer>("CardPanel");
         _artTexture = GetNode<TextureRect>("CardPanel/VBox/ArtTexture");
         _badgeLabel = GetNode<Label>("CardPanel/VBox/BadgeLabel");
+        _summoningSicknessPulse = GetNode<ColorRect>("CardPanel/SummoningSicknessPulse");
+        _activatedAbilityPulse = GetNode<ColorRect>("CardPanel/ActivatedAbilityPulse");
+        _staticAbilityPulse = GetNode<ColorRect>("CardPanel/StaticAbilityPulse");
         _nodesBound = true;
+    }
+
+    private void ApplyStateIndicators(CardView card)
+    {
+        var onBattlefield = card.CurrentZone == MtgEngine.Core.State.Zone.Battlefield;
+        var hasSummoningSickness = onBattlefield && card.HasSummoningSickness;
+        var hasActivatedAbilities = onBattlefield
+            && (card.AvailableAbilities.Count > 0 || card.AvailableTapManaColors.Count > 0);
+        UpdatePulse(_summoningSicknessPulse, ref _summoningSicknessTween, ref _lastSummoningSicknessState,
+            hasSummoningSickness, new Color(0.2f, 0.82f, 1, 0.14f));
+        UpdatePulse(_activatedAbilityPulse, ref _activatedAbilityTween, ref _lastActivatedAbilityState,
+            hasActivatedAbilities, new Color(1, 0.58f, 0.12f, 0.14f));
+        UpdatePulse(_staticAbilityPulse, ref _staticAbilityTween, ref _lastStaticAbilityState,
+            onBattlefield && card.HasStaticAbilities, new Color(0.68f, 0.38f, 1, 0.14f));
+    }
+
+    private void UpdatePulse(ColorRect overlay, ref Tween? tween, ref bool? previousState, bool active, Color color)
+    {
+        overlay.Color = color;
+        if (previousState == active && (!active || tween is not null && tween.IsRunning())) return;
+        previousState = active;
+        tween?.Kill();
+        overlay.Visible = active;
+        overlay.Modulate = new Color(1, 1, 1, 0.35f);
+        if (!active || !IsInsideTree()) return;
+
+        tween = CreateTween().SetLoops();
+        tween.TweenProperty(overlay, "modulate:a", 1.0f, 0.7)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        tween.TweenProperty(overlay, "modulate:a", 0.35f, 0.7)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
     }
 
     private static string BuildBadgeText(CardView card)
     {
         var tags = new System.Collections.Generic.List<string>();
         if (card.IsCommander) tags.Add("CMD");
-        if (card.IsTapped) tags.Add("TAP");
         var onBattlefield = card.CurrentZone == MtgEngine.Core.State.Zone.Battlefield;
         if (onBattlefield && card.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase))
         {

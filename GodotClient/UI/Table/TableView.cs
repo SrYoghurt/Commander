@@ -25,6 +25,7 @@ public partial class TableView : Control
     private PhaseStopBar _phaseBar = null!;
     private MulliganPromptBar _mulliganBar = null!;
     private ActionPromptBar _actionPromptBar = null!;
+    private CardActionPrompt _cardActionPrompt = null!;
     private CommanderPromptBar _commanderBar = null!;
     private TableSidebarPanel _sidebar = null!;
     private CardRowContainer _commandRow = null!;
@@ -54,7 +55,7 @@ public partial class TableView : Control
     private void HandleShortcut(InputEvent @event)
     {
         if (TableShortcutHandler.TryBuildAction(@event, IsVisibleInTree(), _state, GetViewport().GuiGetFocusOwner(), _interaction.Prompts.HasPendingPrompt) is not { } action) return;
-        _interaction.Prompts.Clear();
+        if (action is PassPriorityAction) _interaction.Prompts.Clear();
         GetViewport().SetInputAsHandled();
         SendAction(action);
     }
@@ -68,15 +69,19 @@ public partial class TableView : Control
 
         OpponentBoardRenderer.Render(_opponents, state, _catalog);
         RenderLocalBoard(state);
-        RefreshActionBars(state);
         _zoneBrowser.SyncState(state, _catalog);
         _librarySearchDialog.SyncState(state, _catalog);
+        RefreshActionBars(state);
         _inspector.UpdateCommanderSummary(state);
         _sidebar.UpdateState(state, events, _catalog);
         _audio.PlayForEvents(events);
     }
 
-    public void AppendSystemMessage(string message) => _sidebar.AppendWarning(message);
+    public void AppendSystemMessage(string message)
+    {
+        _sidebar.AppendWarning(message);
+        _actionPromptBar.ShowFeedback(message);
+    }
 
     private void BindNodes()
     {
@@ -85,6 +90,7 @@ public partial class TableView : Control
         _opponents = Enumerable.Range(0, 3).Select(i => GetNode<OpponentBoardPanel>($"{center}/OpponentsRow/Opponent{i}")).ToArray();
         _phaseBar = GetNode<PhaseStopBar>($"{center}/PhaseStopBar"); _mulliganBar = GetNode<MulliganPromptBar>($"{center}/MulliganPromptBar");
         _actionPromptBar = GetNode<ActionPromptBar>($"{center}/ActionPromptBar"); _commanderBar = GetNode<CommanderPromptBar>($"{center}/CommanderPromptBar");
+        _cardActionPrompt = GetNode<CardActionPrompt>("CardActionPrompt");
         const string stats = $"{center}/LocalStatsPanel/LocalStatsRow";
         _localStatsLabel = GetNode<Label>($"{stats}/LocalStatsLabel"); _manaPoolBar = GetNode<ManaPoolBar>($"{stats}/ManaPoolBar"); _myGraveyardButton = GetNode<Button>($"{stats}/MyGraveyardButton");
         _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZonePanel/VBox/CommandZoneRow"); _battlefieldPanel = GetNode<PlayerBattlefieldPanel>($"{center}/BoardSplit/PlayerBattlefieldPanel");
@@ -103,6 +109,7 @@ public partial class TableView : Control
             _mulliganBar.TakeMulliganRequested += OnTakeMulligan; _mulliganBar.KeepHandRequested += OnKeepOpeningHand;
             _actionPromptBar.OptionTriggered += OnPromptOptionTriggered;
             _actionPromptBar.Cancelled += OnPromptCancelled; _commanderBar.ChoiceSelected += OnCommanderChoice;
+            _cardActionPrompt.OptionTriggered += OnPromptOptionTriggered; _cardActionPrompt.Cancelled += OnPromptCancelled;
             _sidebar.StackItemHovered += OnStackItemHovered; _sidebar.RefereeActionRequested += SendAction; _sidebar.UndoRequested += OnUndo;
             _sidebar.ConcedeRequested += OnConcede; _sidebar.RestartRequested += OnRestart; _sidebar.ExitRequested += OnExit;
             _myGraveyardButton.Pressed += OnOpenMyGraveyard;
@@ -117,6 +124,7 @@ public partial class TableView : Control
             _mulliganBar.TakeMulliganRequested -= OnTakeMulligan; _mulliganBar.KeepHandRequested -= OnKeepOpeningHand;
             _actionPromptBar.OptionTriggered -= OnPromptOptionTriggered;
             _actionPromptBar.Cancelled -= OnPromptCancelled; _commanderBar.ChoiceSelected -= OnCommanderChoice;
+            _cardActionPrompt.OptionTriggered -= OnPromptOptionTriggered; _cardActionPrompt.Cancelled -= OnPromptCancelled;
             _sidebar.StackItemHovered -= OnStackItemHovered; _sidebar.RefereeActionRequested -= SendAction; _sidebar.UndoRequested -= OnUndo;
             _sidebar.ConcedeRequested -= OnConcede; _sidebar.RestartRequested -= OnRestart; _sidebar.ExitRequested -= OnExit;
             _myGraveyardButton.Pressed -= OnOpenMyGraveyard;
@@ -154,14 +162,33 @@ public partial class TableView : Control
     {
         _commanderBar.UpdateState(state);
         _mulliganBar.UpdateState(state, _interaction.Mulligan.SelectedCount);
-        _actionPromptBar.UpdateState(state, _interaction.Prompts);
+        var cardPrompt = _interaction.Prompts.HasCardAnchoredPrompt && !HasExternalPrompt(state);
+        if (cardPrompt && _interaction.Prompts.CardPromptAnchor is { } source)
+        {
+            var anchor = FindCardTile(source.InstanceId, this);
+            if (anchor is not null)
+                _cardActionPrompt.ShowFor(anchor, ActionPromptOptionBuilder.Build(state, _interaction.Prompts));
+            else
+                cardPrompt = false;
+        }
+        if (!cardPrompt) _cardActionPrompt.HidePrompt();
+        _actionPromptBar.UpdateState(state, _interaction.Prompts, cardPrompt);
         _phaseBar.UpdateState(state, _interaction.Combat.GetPendingCount(state.CurrentStep), _channel?.HasBotSeats == true, _interaction.Prompts.HasPendingPrompt);
     }
 
     private void OnLocalCardClicked(CardView card)
     {
         if (_state is null) return;
-        if (_interaction.TryHandleLocalCardClick(_state, card, out var action)) { RenderLocalBoard(_state); RefreshActionBars(_state); }
+        if (_interaction.TryHandleLocalCardClick(_state, card, out var action))
+        {
+            if (action is null && _interaction.Prompts.HasCardAnchoredPrompt)
+                RefreshActionBars(_state);
+            else
+            {
+                RenderLocalBoard(_state);
+                RefreshActionBars(_state);
+            }
+        }
         if (action is not null) SendAction(action);
     }
 
@@ -172,11 +199,34 @@ public partial class TableView : Control
         if (action is not null) SendAction(action);
     }
 
-    private void OnPromptOptionTriggered(PlayerAction? action) { if (_state is not null) _actionPromptBar.UpdateState(_state, _interaction.Prompts); if (action is not null || _interaction.Prompts.SpellCast.Current is not null) _zoneBrowser.Visible = false; if (action is not null) SendAction(action); }
-    private void OnPromptCancelled() { _interaction.Prompts.Clear(); if (_state is not null) _actionPromptBar.UpdateState(_state, _interaction.Prompts); }
+    private void OnPromptOptionTriggered(PlayerAction? action)
+    {
+        if (_state is not null) RefreshActionBars(_state);
+        if (action is not null)
+        {
+            _zoneBrowser.Visible = false;
+            SendAction(action);
+        }
+    }
+    private void OnPromptCancelled()
+    {
+        _interaction.Prompts.Clear();
+        _cardActionPrompt.HidePrompt();
+        if (_state is not null) RefreshActionBars(_state);
+    }
     private void OnOpenMyGraveyard() { if (_state is not null) _zoneBrowser.OpenForPlayer(_state.ViewerPlayerId, _state, _catalog); }
     private void OnInspectOpponentGraveyard(PlayerPublicView opp) { if (_state is not null) _zoneBrowser.OpenForPlayer(opp.PlayerId, _state, _catalog); }
-    private void OnZoneBrowserCardClicked(CardView card) { _inspector.ShowCard(card, _catalog); if (_state is not null && _interaction.Prompts.TryResolveCardClick(_state, card, out var a)) { RefreshActionBars(_state); if (a is not null) { _zoneBrowser.Visible = false; SendAction(a); } } }
+    private void OnZoneBrowserCardClicked(CardView card)
+    {
+        _inspector.ShowCard(card, _catalog);
+        if (_state is null || !_interaction.Prompts.TryResolveCardClick(_state, card, out var action)) return;
+        RefreshActionBars(_state);
+        if (action is not null)
+        {
+            _zoneBrowser.Visible = false;
+            SendAction(action);
+        }
+    }
     private void OnInspectOpponent(PlayerPublicView opponent) { _inspectDialog.DialogText = TableCardActionResolver.FormatOpponentInspection(opponent); _inspectDialog.PopupCentered(); }
     private void OnConfirmCombat() { if (_state is not null && _interaction.Combat.BuildConfirmAction(_state) is PlayerAction a) SendAction(a); }
     private void OnCardHovered(CardView card) => _inspector.ShowCard(card, _catalog);
@@ -193,4 +243,18 @@ public partial class TableView : Control
     private void OnRestart() { CardTapAnimationTracker.Reset(); _channel?.RequestRestartMatch(); }
     private void OnExit() { _zoneBrowser.Visible = false; _librarySearchDialog.Visible = false; CardTapAnimationTracker.Reset(); ExitMatchRequested?.Invoke(); }
     private void SendAction(PlayerAction action) => _channel?.SendPlayerAction(action);
+
+    private static CardTileView? FindCardTile(int instanceId, Node parent)
+    {
+        if (parent is CardTileView tile && tile.BoundInstanceId == instanceId) return tile;
+        foreach (var child in parent.GetChildren())
+            if (FindCardTile(instanceId, child) is { } match) return match;
+        return null;
+    }
+
+    private static bool HasExternalPrompt(PlayerViewState state) =>
+        state.PendingLibrarySearch is not null || !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName)
+        || state.PendingCardChoice is not null || !string.IsNullOrWhiteSpace(state.WaitingForCardChoicePlayerName)
+        || state.PendingOptionChoice is not null || !string.IsNullOrWhiteSpace(state.WaitingForOptionChoicePlayerName)
+        || state.PendingTargetChoice is not null || !string.IsNullOrWhiteSpace(state.WaitingForTargetChoicePlayerName);
 }

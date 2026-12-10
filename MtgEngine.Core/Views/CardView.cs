@@ -61,6 +61,7 @@ public sealed record CardView
     public bool IsToken { get; init; }
     public bool IsTapped { get; init; }
     public bool HasSummoningSickness { get; init; }
+    public bool HasStaticAbilities { get; init; }
     public int DamageMarked { get; init; }
     public int EffectivePower { get; init; }
     public int EffectiveToughness { get; init; }

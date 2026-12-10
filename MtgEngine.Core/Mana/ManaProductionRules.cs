@@ -61,7 +61,7 @@ public static partial class ManaProductionRules
     public static int GetTapManaAmount(CardDefinition definition, ManaColor choice)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return GetTapManaAmount(definition.OracleText, definition.Types, definition.Subtypes, choice);
+        return GetTapManaAmount(CardFaceHelper.GetFrontFaceOracleText(definition), definition.Types, definition.Subtypes, choice);
     }
 
     public static int GetTapManaAmount(GameState state, CardInstance card, ManaColor choice, bool allowExoticOrchardRecursion = true)
@@ -126,7 +126,8 @@ public static partial class ManaProductionRules
         if (AnyChoiceTapSelfDamageRules.TryGetValue(definition.Name, out var fixedDamage)) return fixedDamage;
 
         return choice != ManaColor.Colorless
-            && definition.OracleText.Contains("This land deals 1 damage to you.", StringComparison.OrdinalIgnoreCase)
+            && (definition.OracleText.Contains("This land deals 1 damage to you.", StringComparison.OrdinalIgnoreCase)
+                || definition.OracleText.Contains("This artifact deals 1 damage to you.", StringComparison.OrdinalIgnoreCase))
             ? 1
             : 0;
     }

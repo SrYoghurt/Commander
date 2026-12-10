@@ -28,4 +28,6 @@ public sealed record SpellEffectDefinition(
     bool AllowMultipleModes = false,
     TargetKind? KickedTargetKind = null,
     IReadOnlyList<TargetSlotDefinition>? GiftTargetSlots = null,
-    SpellAlternativeCostDefinition? AlternativeCost = null);
+    SpellAlternativeCostDefinition? AlternativeCost = null,
+    int LifeCostPerX = 0,
+    bool AllowMultipleModesIfControlsCommander = false);

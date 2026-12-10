@@ -29,7 +29,8 @@ public static class SpellCastPromptBuilder
     {
         var options = new List<PromptOption>
         {
-            new("Lanzar normalmente", () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Normal))
+            new(card.CanAffordWithAutoTap ? "Lanzar normalmente" : "Maná insuficiente para lanzamiento normal",
+                () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Normal), Disabled: !card.CanAffordWithAutoTap)
         };
         if (SpellCastPromptRules.HasGift(card))
             options.Add(new("Prometer Gift", () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Gift)));

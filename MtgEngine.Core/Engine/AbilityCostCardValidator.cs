@@ -63,9 +63,31 @@ internal static class AbilityCostCardValidator
         candidate.CurrentZone == Zone.Battlefield
         && candidate.ControllerId == controllerId
         && (!ability.SacrificeCannotBeSelf || candidate.InstanceId != sourceId)
-        && (LayerEvaluator.Evaluate(state, candidate).Types.Any(type => type.Equals(ability.SacrificeControlledType, StringComparison.OrdinalIgnoreCase))
-            || CardCharacteristicEvaluator.GetEffectiveSubtypes(state, candidate)
-                .Any(subtype => subtype.Equals(ability.SacrificeControlledType, StringComparison.OrdinalIgnoreCase)));
+        && (string.Equals(ability.SacrificeControlledType, "Nonland", StringComparison.OrdinalIgnoreCase)
+            ? !CardFaceHelper.IsLand(candidate)
+            : LayerEvaluator.Evaluate(state, candidate).Types.Any(type => type.Equals(ability.SacrificeControlledType, StringComparison.OrdinalIgnoreCase))
+                || CardCharacteristicEvaluator.GetEffectiveSubtypes(state, candidate)
+                    .Any(subtype => subtype.Equals(ability.SacrificeControlledType, StringComparison.OrdinalIgnoreCase)));
+
+    public static string? ValidateTapCreatureCostCards(
+        GameState state, PlayerState player, IReadOnlyList<int>? costCardIds)
+    {
+        if (costCardIds is not { Count: 1 })
+            return "Debes elegir exactamente 1 criatura enderezada que controles para girar como coste.";
+        return state.Cards.TryGetValue(costCardIds[0], out var creature)
+            && IsUntappedControlledCreature(state, creature, player.PlayerId)
+                ? null
+                : "Debes elegir una criatura enderezada que controles para girar como coste.";
+    }
+
+    public static bool HasUntappedControlledCreature(GameState state, PlayerState player) =>
+        state.Battlefield.Any(id => IsUntappedControlledCreature(state, state.GetCard(id), player.PlayerId));
+
+    private static bool IsUntappedControlledCreature(GameState state, CardInstance card, int controllerId) =>
+        card.CurrentZone == Zone.Battlefield
+        && card.ControllerId == controllerId
+        && !card.IsTapped
+        && CardCharacteristicEvaluator.IsCreature(state, card);
 
     public static string? ValidateLoyalty(CardInstance card, int loyaltyDelta)
     {

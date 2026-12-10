@@ -1,3 +1,4 @@
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
 using MtgEngine.Core.Engine;
 using MtgEngine.Core.Events;
@@ -34,6 +35,35 @@ internal static class DeckInteractionSpellRegistry
         });
 
         map["Take Out the Trash"] = new(TargetKind.CreatureOrPlayer, "Elige criatura o jugador", (s, i, e) => InteractionEffectHandlers.DamageTarget(s, i, 3, e));
+        // P-21: cubre destrucción de artefacto con objetivo y mediante Overload en Multiverse Reforged.
+        map["Vandalblast"] = new(TargetKind.Artifact, "Elige un artefacto que no controles", (s, i, e) =>
+        {
+            if (i.CastOption != CastOptionKind.Overload)
+            {
+                InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e);
+                return;
+            }
+
+            foreach (var permanentId in s.Battlefield.ToArray())
+            {
+                var permanent = s.GetCard(permanentId);
+                if (permanent.ControllerId == i.ControllerId
+                    || !LayerEvaluator.Evaluate(s, permanent).Types.Contains("Artifact", StringComparer.OrdinalIgnoreCase))
+                    continue;
+                InteractionEffectHandlers.DestroyTarget(s, i with { TargetIds = [permanentId] }, false, false, 0, e);
+            }
+        }, (s, casterId, targetId) => SpellCastRules.RequireOpponentControl(s, casterId, targetId));
+        // P-21: modela el coste adicional de pagar X vidas para Multiverse Reforged y Prosper.
+        map["Toxic Deluge"] = new(TargetKind.None, string.Empty, (s, i, _) =>
+        {
+            foreach (var permanentId in s.Battlefield.ToArray())
+            {
+                var permanent = s.GetCard(permanentId);
+                if (!CardCharacteristicEvaluator.IsCreature(s, permanent)) continue;
+                permanent.UntilEndOfTurnPowerBonus -= i.XValue;
+                permanent.UntilEndOfTurnToughnessBonus -= i.XValue;
+            }
+        }, LifeCostPerX: 1);
         map["Dismember"] = CreaturePumpSpell(-5, -5);
         map["Scorpion's Sting"] = CreaturePumpSpell(-3, -3);
         map["Tragic Slip"] = new(TargetKind.Creature, "Elige criatura objetivo", (s, i, _) =>

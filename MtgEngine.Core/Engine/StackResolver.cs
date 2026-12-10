@@ -29,7 +29,7 @@ public sealed class StackResolver
         var noManaSpent = player.ManaPool.Total + player.CreatureSpellManaPool.Total == manaBefore;
         if (action.CastOption == CastOptionKind.ExplorationBroodship)
             StaticPermissionRules.MarkExplorationBroodshipCastUsed(state, player.PlayerId);
-        var (nonlandDiscard, sacMv) = action.CastOption == CastOptionKind.Escape
+        var (nonlandDiscard, sacMv) = action.CastOption is CastOptionKind.Escape or CastOptionKind.Harmonize
             ? (false, 0)
             : StackCostPayer.PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         if (action.CastOption == CastOptionKind.Escape)
@@ -173,8 +173,11 @@ public sealed class StackResolver
         if (topItem.CastOption == CastOptionKind.Adventure) { SplitAndSpecialMechanicsRules.ResolveAdventureSpell(state, topItem, card, events); return; }
         if (AuraRules.IsAura(card.Definition)) { AuraRules.ResolveAuraSpell(state, topItem, card, events); return; }
 
-        var entersBattlefield = !CardTypeHelper.IsInstantOrSorcery(card.Definition);
-        var exilesSelf = topItem.CastOption is CastOptionKind.Flashback or CastOptionKind.Escape
+        var isBackFaceSpell = topItem.CastOption == CastOptionKind.BackFace && card.Definition.BackFace is not null;
+        var entersBattlefield = isBackFaceSpell
+            ? !card.Definition.BackFace!.Types.Any(t => t.Equals("Instant", StringComparison.OrdinalIgnoreCase) || t.Equals("Sorcery", StringComparison.OrdinalIgnoreCase))
+            : !CardTypeHelper.IsInstantOrSorcery(card.Definition);
+        var exilesSelf = topItem.CastOption is CastOptionKind.Flashback or CastOptionKind.Escape or CastOptionKind.Harmonize
             || SpellEffectRegistry.GetDefinition(card.Definition.Name)?.ExileOnResolve == true;
         var destination = entersBattlefield ? Zone.Battlefield : (exilesSelf ? Zone.Exile : Zone.Graveyard);
 
@@ -182,18 +185,19 @@ public sealed class StackResolver
         if (entersBattlefield)
         {
             card.ControllerId = topItem.ControllerId;
+            card.IsTransformed = isBackFaceSpell;
             card.SacrificeAtNextCleanup = topItem.WasCastOutsideSorceryWindow
                 && CardTypeHelper.RequiresSacrificeAtNextCleanupIfCastOutsideSorceryTiming(card.Definition);
             card.KickedTimes = topItem.CastOption == CastOptionKind.Kicker ? topItem.KickerCount : 0;
             card.PromisedGiftRecipientPlayerId = topItem.GiftRecipientPlayerId;
-            card.HasSummoningSickness = CardTypeHelper.IsCreature(card.Definition) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
+            card.HasSummoningSickness = CardFaceHelper.IsCreature(card) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
             PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card, topItem.XValue, state);
         }
 
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Stack, destination));
         if (entersBattlefield)
         {
-            events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, card.Definition.Name, card.ControllerId, card.IsTapped));
+            events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped));
             SplitAndSpecialMechanicsRules.OnRoomEnteredBattlefield(state, card, topItem.CastOption, events);
         }
         SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);

@@ -15,6 +15,8 @@ public static class SpellCostCalculator
     private static readonly Dictionary<string, Func<GameState, int, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Blasphemous Act"] = (state, _) => CountBattlefieldCreatures(state),
+        ["Bloodsoaked Insight"] = (state, casterId) => StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, casterId),
+        ["Bloodsoaked Insight // Sanguine Morass"] = (state, casterId) => StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, casterId),
         ["Bolt Bend"] = (state, casterId) => state.Battlefield.Any(id =>
         {
             var c = state.GetCard(id);
@@ -32,11 +34,19 @@ public static class SpellCostCalculator
         ["Herald of the Pantheon"] = TypeDiscount("Enchantment", 1),
         ["Jhoira's Familiar"] = (_, _, spell, _) => IsHistoric(spell) ? 1 : 0,
         ["Jet Medallion"] = ColorDiscount(ManaColor.Black, 1),
+        ["Ruby Medallion"] = ColorDiscount(ManaColor.Red, 1),
+        ["The Scarlet Witch"] = (state, perm, spell, isInstantOrSorcery) =>
+            isInstantOrSorcery && spell.ManaValue >= 4 ? Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, perm)) : 0,
         ["Mindsplice Apparatus"] = (_, perm, _, isInstantOrSorcery) =>
             isInstantOrSorcery ? perm.Counters.GetValueOrDefault(CounterType.Oil, 0) : 0,
         ["Grand Arbiter Augustin IV"] = (_, _, spell, _) => GetGrandArbiterDiscount(spell),
         ["Rakdos, Lord of Riots"] = (state, perm, spell, _) =>
             CardTypeHelper.IsCreature(spell) ? StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, perm.ControllerId) : 0
+    };
+
+    private static readonly Dictionary<string, int> GlobalReductionRules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Helm of Awakening"] = 1
     };
 
     private static readonly Dictionary<string, BattlefieldTaxRule> BattlefieldTaxRules = new(StringComparer.OrdinalIgnoreCase)
@@ -156,8 +166,11 @@ public static class SpellCostCalculator
         foreach (var permanentId in state.Battlefield)
         {
             var perm = state.GetCard(permanentId);
+            var permName = CardFaceHelper.GetName(perm);
+            if (GlobalReductionRules.TryGetValue(permName, out var globalDiscount))
+                reduction += globalDiscount;
             if (perm.ControllerId != casterId) continue;
-            if (ControlledReductionRules.TryGetValue(CardFaceHelper.GetName(perm), out var rule))
+            if (ControlledReductionRules.TryGetValue(permName, out var rule))
             {
                 reduction += rule(state, perm, spellDef, isInstantOrSorcery);
             }

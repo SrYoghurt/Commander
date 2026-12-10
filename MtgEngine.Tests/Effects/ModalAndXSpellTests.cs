@@ -16,7 +16,8 @@ public sealed class ModalAndXSpellTests
         var exsang = Def("ex", "Exsanguinate", "{X}{B}{B}", ["Sorcery"], [], "");
         var pest = Def("pi", "Pest Infestation", "{X}{X}{G}", ["Sorcery"], [], "");
         var charm = Def("rc", "Rakdos Charm", "{B}{R}", ["Instant"], [], "");
-        var (engine, ids) = CreateMain1Engine([exsang, pest, charm]);
+        var deluge = Def("td", "Toxic Deluge", "{2}{B}", ["Sorcery"], [], "");
+        var (engine, ids) = CreateMain1Engine([exsang, pest, charm, deluge]);
 
         engine.State.Players[0].ManaPool.Add(ManaColor.Black, 2);
         engine.State.Players[0].ManaPool.Add(ManaColor.Green, 1);
@@ -26,6 +27,7 @@ public sealed class ModalAndXSpellTests
         var exView = view.ViewerHand.Single(c => c.InstanceId == ids[0]);
         var pestView = view.ViewerHand.Single(c => c.InstanceId == ids[1]);
         var charmView = view.ViewerHand.Single(c => c.InstanceId == ids[2]);
+        var delugeView = view.ViewerHand.Single(c => c.InstanceId == ids[3]);
 
         Assert.Equal(1, exView.XCount);
         Assert.Equal(5, exView.MaxAffordableX); // {B}{B} + 5 sobrantes ({G} + 4{C})
@@ -35,6 +37,8 @@ public sealed class ModalAndXSpellTests
         Assert.Equal(TargetKind.Player, charmView.AvailableModes[0].RequiredTargetKind);
         Assert.Equal(TargetKind.Artifact, charmView.AvailableModes[1].RequiredTargetKind);
         Assert.Equal(TargetKind.None, charmView.AvailableModes[2].RequiredTargetKind);
+        Assert.Equal(1, delugeView.XCount);
+        Assert.Equal(40, delugeView.MaxAffordableX);
     }
 
     [Fact]

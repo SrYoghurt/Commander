@@ -210,9 +210,12 @@ public static partial class TargetChoiceManager
             case TargetChoiceEffectKind.RedirectStackTarget:
                 StackManipulationRules.ApplyRedirectTarget(state, choice, targetId);
                 break;
-            case TargetChoiceEffectKind.SetStackTarget when !isPlayer && choice.PendingStackItem is not null:
+            case TargetChoiceEffectKind.SetStackTarget when choice.PendingStackItem is not null:
                 var stackIndex = state.Stack.FindIndex(item => item.StackItemId == choice.PendingStackItem.StackItemId);
                 if (stackIndex >= 0) state.Stack[stackIndex] = state.Stack[stackIndex] with { TargetIds = [targetId] };
+                break;
+            case TargetChoiceEffectKind.ElectroDischarge when isPlayer:
+                ApplyElectroDischarge(state, choice, targetId, events);
                 break;
         }
     }

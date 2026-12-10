@@ -18,27 +18,50 @@ internal static class StackCostPayer
     {
         var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
         var alternativeCost = action.CastOption == CastOptionKind.Alternative ? spellDef?.AlternativeCost : null;
+        var xLifeCost = GetXLifeCost(spellDef, action.XValue);
+        var lifeCosts = (alternativeCost?.LifeCost ?? 0) + xLifeCost;
         var cost = SpellCastOptionResolver.ResolveEffectiveCost(card, spellDef, action.CastOption, action.KickerCount, action.SelectedModes);
+        if (sourceZone == Zone.Exile && card.ExilePlayPermission is { FreeCast: true })
+        {
+            if (lifeCosts > 0) ResourceEffectHandlers.AdjustLife(player, -lifeCosts, events);
+            PayAlternativeCostCard(state, action, alternativeCost, events);
+            return;
+        }
+
         if (sourceZone == Zone.Exile && card.ExilePlayPermission is { } ep)
         {
-            if (ep.FreeCast) return;
             if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
         }
 
         var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone);
+        if (sourceZone == Zone.Library && StaticPermissionRules.CanCastTopLibraryPayingLife(state, player, card))
+        {
+            var citadelLife = Math.Max(0, (int)card.Definition.ManaValue) + lifeCosts;
+            if (citadelLife > 0) ResourceEffectHandlers.AdjustLife(player, -citadelLife, events);
+            if (additionalTax > genericReduction && !ManaPaymentSolver.TryPay(player.ManaPool, ManaCost.Zero, additionalTax, 0, genericReduction))
+                throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
+            return;
+        }
         if (spellDef?.AdditionalCost == SpellAdditionalCostKind.ExileRedCards)
             genericReduction += 2 * (action.AdditionalCostCardIds?.Count ?? 0);
+        if (action.CastOption == CastOptionKind.Harmonize && action.AdditionalCostCardId is int harmId)
+        {
+            var harmCreature = state.GetCard(harmId);
+            genericReduction += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, harmCreature));
+            harmCreature.IsTapped = true;
+            events.Add(new PermanentTappedEvent(harmId, true));
+        }
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
         ConvokeRules.TapConvokedCreatures(state, action.ConvokeCreatureIds, events);
-        var paid = action.CastOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf)
+        var paid = action.CastOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace)
             && CardTypeHelper.IsCreature(card.Definition)
                 ? ManaPaymentSolver.TryPay(player.ManaPool, player.CreatureSpellManaPool, cost,
-                    additionalTax, action.XValue, genericReduction, player.Life - (alternativeCost?.LifeCost ?? 0), out var lifePaid)
+                    additionalTax, action.XValue, genericReduction, player.Life - lifeCosts, out var lifePaid)
                 : ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction,
-                    player.Life - (alternativeCost?.LifeCost ?? 0), out lifePaid);
+                    player.Life - lifeCosts, out lifePaid);
         if (!paid)
             throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
-        var totalLifePaid = lifePaid + (alternativeCost?.LifeCost ?? 0);
+        var totalLifePaid = lifePaid + lifeCosts;
         if (totalLifePaid > 0) ResourceEffectHandlers.AdjustLife(player, -totalLifePaid, events);
         PayAlternativeCostCard(state, action, alternativeCost, events);
         if (sourceZone == Zone.Command) player.IncrementCommanderCastCount(card.InstanceId);
@@ -112,6 +135,9 @@ internal static class StackCostPayer
         }
     }
 
+    private static int GetXLifeCost(SpellEffectDefinition? spellDef, int xValue) =>
+        (int)Math.Min(int.MaxValue, (long)Math.Max(0, spellDef?.LifeCostPerX ?? 0) * Math.Max(0, xValue));
+
     public static void PayAbilityCosts(
         GameState state, PlayerState player, CardInstance card, ActivatedAbilityDefinition ability,
         IReadOnlyList<int>? costCardIds, int xValue, List<GameEvent> events)
@@ -145,8 +171,22 @@ internal static class StackCostPayer
         {
             PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
         }
+        else if (ability.ReturnSelfToHand)
+        {
+            state.MoveCardZone(card.InstanceId, Zone.Hand);
+            events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Battlefield, Zone.Hand));
+        }
 
         if (costCardIds is null) return;
+        if (ability.TapControlledCreatureCost)
+        {
+            foreach (var costId in costCardIds)
+            {
+                state.GetCard(costId).IsTapped = true;
+                events.Add(new PermanentTappedEvent(costId, true));
+            }
+            return;
+        }
         if (ability.ForageCost)
         {
             if (costCardIds.Count == 1)

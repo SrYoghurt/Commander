@@ -34,14 +34,17 @@ public static class StackManipulationRules
 
     public static void ConsumePendingSpellCopies(GameState state, StackItem originalSpell, List<GameEvent> events)
     {
-        var player = state.GetPlayer(originalSpell.ControllerId);
-        if (player.PendingNextSpellCopiesThisTurn <= 0 || originalSpell.IsCopy) return;
+        if (originalSpell.IsCopy) return;
         if (!CardTypeHelper.IsInstantOrSorcery(state.GetCard(originalSpell.SourceInstanceId).Definition)) return;
 
+        var player = state.GetPlayer(originalSpell.ControllerId);
         var count = player.PendingNextSpellCopiesThisTurn;
         player.PendingNextSpellCopiesThisTurn = 0;
         for (var i = 0; i < count; i++)
             CopySpellOnStack(state, player.PlayerId, originalSpell.StackItemId, "Copia retardada", events, allowNewTargetChoice: true);
+
+        for (var i = 0; i < state.BonusRoundCountThisTurn; i++)
+            CopySpellOnStack(state, player.PlayerId, originalSpell.StackItemId, "Bonus Round", events, allowNewTargetChoice: true);
     }
 
     public static void ConsumePendingLoyaltyCopies(GameState state, StackItem originalAbility, List<GameEvent> events)

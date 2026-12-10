@@ -24,11 +24,35 @@ public static class ConvokeRules
         definition.Keywords.Any(k => k.Equals("Convoke", StringComparison.OrdinalIgnoreCase))
         || definition.OracleText.Contains("Convoke", StringComparison.OrdinalIgnoreCase);
 
+    public static bool HasConvoke(GameState state, int playerId, CardInstance card) =>
+        HasConvoke(card.Definition)
+        || (card.CurrentZone == Zone.Exile
+            && !CardTypeHelper.IsCreature(card.Definition)
+            && state.Battlefield.Any(id =>
+            {
+                var perm = state.GetCard(id);
+                return perm.ControllerId == playerId
+                    && CardFaceHelper.GetName(perm).Equals("Party Thrasher", StringComparison.OrdinalIgnoreCase);
+            }));
+
+    public static string? ValidateSelection(
+        GameState state, int playerId, CardInstance card, IReadOnlyList<int>? creatureIds)
+    {
+        if (creatureIds is null || creatureIds.Count == 0) return null;
+        if (!HasConvoke(state, playerId, card)) return $"{card.Definition.Name} no tiene Convoke.";
+        return ValidateCreatureIds(state, playerId, creatureIds);
+    }
+
     public static string? ValidateSelection(
         GameState state, int playerId, CardDefinition spellDef, IReadOnlyList<int>? creatureIds)
     {
         if (creatureIds is null || creatureIds.Count == 0) return null;
         if (!HasConvoke(spellDef)) return $"{spellDef.Name} no tiene Convoke.";
+        return ValidateCreatureIds(state, playerId, creatureIds);
+    }
+
+    private static string? ValidateCreatureIds(GameState state, int playerId, IReadOnlyList<int> creatureIds)
+    {
         if (creatureIds.Distinct().Count() != creatureIds.Count) return "No puedes girar la misma criatura más de una vez para Convoke.";
 
         foreach (var id in creatureIds)

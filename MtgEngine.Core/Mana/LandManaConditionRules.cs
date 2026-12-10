@@ -14,8 +14,11 @@ internal static class LandManaConditionRules
     private static readonly Dictionary<string, ContextualTapRule> Rules = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Command Tower"] = (s, c, ch, _) => IsInCommanderColorIdentity(s, c.ControllerId, ch) ? 1 : 0,
+        ["Arcane Signet"] = (s, c, ch, _) => IsInCommanderColorIdentity(s, c.ControllerId, ch) ? 1 : 0,
         ["Path of Ancestry"] = (s, c, ch, _) => IsInCommanderColorIdentity(s, c.ControllerId, ch) ? 1 : 0,
         ["Exotic Orchard"] = (s, c, ch, allow) => allow && CanOpponentLandProduceColor(s, c.ControllerId, ch) ? 1 : 0,
+        ["Fellwar Stone"] = (s, c, ch, allow) => allow && CanOpponentLandProduceColor(s, c.ControllerId, ch) ? 1 : 0,
+        ["Mox Amber"] = (s, c, ch, _) => EvaluateMoxAmber(s, c.ControllerId, ch),
         ["Temple of the False God"] = (s, c, ch, _) => ch == ManaColor.Colorless && CountControlledLands(s, c.ControllerId) >= 5 ? 2 : 0,
         ["Tainted Peak"] = (s, c, ch, _) => EvaluateTaintedPeak(s, c.ControllerId, ch),
         ["Thornspire Verge"] = (s, c, ch, _) => EvaluateThornspireVerge(s, c.ControllerId, ch),
@@ -105,6 +108,23 @@ internal static class LandManaConditionRules
                 && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, perm)
                     .Any(st => st.Equals(subtype, StringComparison.OrdinalIgnoreCase));
         });
+
+    private static int EvaluateMoxAmber(GameState state, int controllerId, ManaColor choice)
+    {
+        var symbol = ColorToSymbol(choice);
+        if (string.IsNullOrEmpty(symbol)) return 0;
+        foreach (var permId in state.Battlefield)
+        {
+            var perm = state.GetCard(permId);
+            if (perm.ControllerId != controllerId) continue;
+            var isLegendaryCreature = CardTypeHelper.IsLegendary(perm.Definition) && CardCharacteristicEvaluator.IsCreature(state, perm);
+            var isPlaneswalker = CardFaceHelper.IsPlaneswalker(perm);
+            if ((isLegendaryCreature || isPlaneswalker) && CardTypeHelper.HasColor(perm.Definition, symbol))
+                return 1;
+        }
+
+        return 0;
+    }
 
     private static string ColorToSymbol(ManaColor color) => color switch
     {

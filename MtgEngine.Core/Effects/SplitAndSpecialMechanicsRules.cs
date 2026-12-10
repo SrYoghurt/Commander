@@ -26,7 +26,25 @@ public static class SplitAndSpecialMechanicsRules
     public static bool TryGetPreparedAbility(CardDefinition def, int abilityIndex, out ActivatedAbilityDefinition ability)
     {
         ability = null!;
-        if (def.BackFace is null || !def.BackFace.Name.Equals("Soul Tether", StringComparison.OrdinalIgnoreCase))
+        if (def.BackFace is null) return false;
+        if (def.BackFace.Name.Equals("Molten Tide", StringComparison.OrdinalIgnoreCase))
+        {
+            var moltenCost = string.IsNullOrWhiteSpace(def.BackFace.ManaCost) ? "{R}" : def.BackFace.ManaCost;
+            ability = new ActivatedAbilityDefinition(
+                abilityIndex,
+                $"Molten Tide ({moltenCost}): Despreparar; tus Mountains producen +{{R}} este turno",
+                ManaCost: moltenCost,
+                ExtraValidator: (_, perm) => perm.IsPrepared ? null : $"{CardFaceHelper.GetName(perm)} no está preparado.",
+                Resolve: (s, i, _, _) =>
+                {
+                    if (!s.Cards.TryGetValue(i.SourceInstanceId, out var perm) || !perm.IsPrepared) return;
+                    perm.IsPrepared = false;
+                    s.GetPlayer(i.ControllerId).MoltenTideCountThisTurn++;
+                });
+            return true;
+        }
+
+        if (!def.BackFace.Name.Equals("Soul Tether", StringComparison.OrdinalIgnoreCase))
             return false;
 
         var cost = string.IsNullOrWhiteSpace(def.BackFace.ManaCost) ? "{2}{R/G}" : def.BackFace.ManaCost;
@@ -65,6 +83,13 @@ public static class SplitAndSpecialMechanicsRules
         state.MoveCardZone(card.InstanceId, Zone.Exile);
         card.ExilePlayPermission = new PlayFromExilePermission(item.ControllerId, ExilePlayExpiry.Indefinite, state.TurnNumber);
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Stack, Zone.Exile));
+
+        if (card.Definition.Name.StartsWith("Lindblum, Industrial Regency", StringComparison.OrdinalIgnoreCase))
+        {
+            ResourceEffectHandlers.CreateToken(state, item.ControllerId, "Wizard", 0, 1, events,
+                "Creature Token — Wizard", colors: ["B"]);
+            return;
+        }
 
         if (!card.Definition.Name.StartsWith("Bramble Familiar", StringComparison.OrdinalIgnoreCase)) return;
         var player = state.GetPlayer(item.ControllerId);

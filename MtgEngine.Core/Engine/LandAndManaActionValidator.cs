@@ -73,7 +73,7 @@ internal static class LandAndManaActionValidator
                 : "La carta seleccionada no es una tierra.");
         }
 
-        return action.PlayBackFace && isFrontLand
+        return action.PlayBackFace && isFrontLand && !isBackLand
             ? new(ActionErrorCode.InvalidLandPlay, "Esta tierra ya se juega por su cara frontal.")
             : null;
     }

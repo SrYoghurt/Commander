@@ -37,4 +37,14 @@ public static partial class TargetChoiceManager
             permanent.DamageMarked += permanentDamage;
         events.Add(new DamageDealtEvent(sourceInstanceId, permanent.InstanceId, permanentDamage, IsCombatDamage: false, IsCommanderDamage: false));
     }
+
+    private static void ApplyElectroDischarge(
+        GameState state, PendingTargetChoice choice, int targetPlayerId, List<GameEvent> events)
+    {
+        var controller = state.GetPlayer(choice.PlayerId);
+        var x = controller.ManaPool.Total;
+        if (x <= 0) return;
+        controller.ManaPool.Empty();
+        DealDamage(state, choice.SourceInstanceId, targetPlayerId, isPlayer: true, x, events);
+    }
 }

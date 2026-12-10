@@ -9,13 +9,16 @@ public sealed partial class GameState
         var card = GetCard(instanceId);
         var previousZone = card.CurrentZone;
         if (previousZone == destination) return;
+        if (previousZone == Zone.Battlefield) CaptureTriggeredPermanentPowerBeforeLeaving(card);
         RemoveFromZoneCollection(card);
         if (previousZone == Zone.Exile) { card.ExilePlayPermission = null; card.AttachedToId = null; }
+        if (previousZone == Zone.Graveyard) card.GrantedFlashbackUntilEndOfTurn = false;
         if (previousZone == Zone.Exile)
             foreach (var brewmaster in _cards.Values)
                 brewmaster.HazelBrewmasterExiledCreatureIds.Remove(instanceId);
         if (previousZone == Zone.Battlefield)
         {
+            card.LastBattlefieldControllerId = card.ControllerId;
             card.LastBattlefieldAttachmentIds.Clear();
             card.LastBattlefieldAttachmentIds.AddRange(card.Attachments);
             if (destination == Zone.Graveyard && CardFaceHelper.IsCreature(card))
@@ -46,6 +49,8 @@ public sealed partial class GameState
         var previousZone = card.CurrentZone;
         if (previousZone == Zone.Battlefield)
         {
+            card.LastBattlefieldControllerId = card.ControllerId;
+            CaptureTriggeredPermanentPowerBeforeLeaving(card);
             if (Effects.AuraRules.IsGraveyardCreatureAura(card) && card.AttachedToId is int animateHostId)
                 PendingForcedSacrificeIds.Add(animateHostId);
             GetPlayer(card.ControllerId).PermanentLeftBattlefieldThisTurn = true;
@@ -73,6 +78,7 @@ public sealed partial class GameState
         card.UntilEndOfTurnPowerBonus = 0;
         card.UntilEndOfTurnToughnessBonus = 0;
         card.UntilEndOfTurnKeywords.Clear();
+        card.UntilEndOfTurnAddedTypes.Clear();
         card.AnimationEffect = null;
         card.KickedTimes = 0;
         card.PromisedGiftRecipientPlayerId = null;
@@ -86,6 +92,16 @@ public sealed partial class GameState
         card.ControllerId = card.OwnerId;
         card.Counters.Clear();
         DetachCardRelations(card);
+    }
+
+    private void CaptureTriggeredPermanentPowerBeforeLeaving(CardInstance card)
+    {
+        var power = CardCharacteristicEvaluator.GetEffectivePower(this, card);
+        for (var index = 0; index < Stack.Count; index++)
+        {
+            if (Stack[index].TriggeredPermanentId == card.InstanceId)
+                Stack[index] = Stack[index] with { TriggerValue = power };
+        }
     }
 
     private void DetachCardRelations(CardInstance card)

@@ -126,18 +126,31 @@ public static class SpellCastRules
         return InteractionEffectHandlers.IsBlueCard(card.Definition) ? null : "El objetivo debe ser un permanente azul.";
     }
 
-    public static string? ValidateSelectedModes(SpellEffectDefinition? spellDef, string cardName, IReadOnlyList<int>? selectedModes)
+    public static string? RequireOpponentPlayer(GameState _, int casterId, int targetPlayerId) =>
+        targetPlayerId != casterId ? null : "El objetivo debe ser un oponente.";
+
+    public static string? ValidateSelectedModes(
+        GameState state, int casterId, SpellEffectDefinition? spellDef, string cardName, IReadOnlyList<int>? selectedModes)
     {
         if (spellDef?.Modes is not { Count: > 0 } modes)
             return selectedModes is { Count: > 0 } ? $"{cardName} no es un hechizo modal." : null;
         if (selectedModes is null || selectedModes.Count == 0)
             return $"{cardName} requiere elegir al menos un modo válido.";
-        if (!spellDef.AllowMultipleModes && selectedModes.Count != 1)
+        var allowMultiple = spellDef.AllowMultipleModes
+            || (spellDef.AllowMultipleModesIfControlsCommander && ControlsCommander(state, casterId));
+        if (!allowMultiple && selectedModes.Count != 1)
             return $"{cardName} requiere elegir exactamente 1 modo.";
         if (selectedModes.Distinct().Count() != selectedModes.Count || selectedModes.Any(m => m < 0 || m >= modes.Count))
             return $"{cardName} tiene modos duplicados o fuera de rango.";
         return null;
     }
+
+    private static bool ControlsCommander(GameState state, int playerId) =>
+        state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == playerId && perm.IsCommander;
+        });
 
     public static string? RequireAttackingCreature(GameState state, int targetId) =>
         state.Combat.AttackerToDefender.ContainsKey(targetId)

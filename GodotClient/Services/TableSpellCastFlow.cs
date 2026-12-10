@@ -32,6 +32,8 @@ public sealed class TableSpellCastFlow
     public static bool RequiresPrompt(CardView card, CastOptionKind castOption = CastOptionKind.Normal) =>
         card.AvailableModes.Count > 0
         || (castOption == CastOptionKind.Normal && card.HasKicker)
+        || (castOption == CastOptionKind.Alternative
+            && card.AlternativeCost is { CardPaymentKind: not SpellAlternativeCostCardPaymentKind.None })
         || card.XCount > 0
         || card.RequiredAdditionalCost != SpellAdditionalCostKind.None
         || card.GraveyardCastPermissions.Any(permission => permission.CastOption == castOption

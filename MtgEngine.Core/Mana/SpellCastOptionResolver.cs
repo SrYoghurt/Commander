@@ -27,8 +27,14 @@ public static partial class SpellCastOptionResolver
     [GeneratedRegex(@"\bSpectacle\s+((?:\{[^}]+\})+)", RegexOptions.IgnoreCase)]
     private static partial Regex SpectacleRegex();
 
+    [GeneratedRegex(@"\bHarmonize\s+((?:\{[^}]+\})+)", RegexOptions.IgnoreCase)]
+    private static partial Regex HarmonizeRegex();
+
     public static bool TryGetFlashbackCost(CardDefinition def, out ManaCost cost) =>
         TryParseOptionCost(FlashbackRegex(), def.OracleText, out cost);
+
+    public static bool TryGetHarmonizeCost(CardDefinition def, out ManaCost cost) =>
+        TryParseOptionCost(HarmonizeRegex(), def.OracleText, out cost);
 
     public static bool TryGetOverloadCost(CardDefinition def, out ManaCost cost) =>
         TryParseOptionCost(OverloadRegex(), def.OracleText, out cost);
@@ -80,6 +86,8 @@ public static partial class SpellCastOptionResolver
             CastOptionKind.Gift => GiftRules.ValidateGiftCast(state, player.PlayerId, card.Definition, action),
             CastOptionKind.Adventure => SplitAndSpecialMechanicsRules.IsAdventureCard(card.Definition) ? null : $"{card.Definition.Name} no tiene cara Adventure.",
             CastOptionKind.RoomBackHalf => SplitAndSpecialMechanicsRules.IsRoomCard(card.Definition) ? null : $"{card.Definition.Name} no es una carta Room.",
+            CastOptionKind.Harmonize => ValidateHarmonize(state, player, card, action),
+            CastOptionKind.BackFace => ValidateBackFaceCast(card),
             _ => "Opción de lanzamiento no reconocida."
         };
     }
@@ -92,13 +100,15 @@ public static partial class SpellCastOptionResolver
         IReadOnlyList<int>? selectedModes)
     {
         var baseCost = ManaCostParser.Parse(card.Definition.ManaCost);
-        if (option is CastOptionKind.Adventure or CastOptionKind.RoomBackHalf
+        if (option is CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace
             && card.Definition.BackFace is { } bf && !string.IsNullOrWhiteSpace(bf.ManaCost))
             return ManaCostParser.Parse(bf.ManaCost);
         if (option == CastOptionKind.Overload && TryGetOverloadCost(card.Definition, out var overloadCost))
             return overloadCost;
-        if (option == CastOptionKind.Flashback && TryGetFlashbackCost(card.Definition, out var fbCost))
-            return fbCost;
+        if (option == CastOptionKind.Flashback)
+            return TryGetFlashbackCost(card.Definition, out var fbCost) ? fbCost : baseCost;
+        if (option == CastOptionKind.Harmonize && TryGetHarmonizeCost(card.Definition, out var harmCost))
+            return harmCost;
         if (option == CastOptionKind.Spectacle && TryGetSpectacleCost(card.Definition, out var specCost))
             return specCost;
         if (option == CastOptionKind.Alternative && spellDef?.AlternativeCost is { } alternativeCost)
@@ -146,7 +156,29 @@ public static partial class SpellCastOptionResolver
     private static string? ValidateFlashback(CardInstance card)
     {
         if (card.CurrentZone != Zone.Graveyard) return "Flashback solo puede usarse desde el cementerio.";
-        return TryGetFlashbackCost(card.Definition, out _) ? null : $"{card.Definition.Name} no tiene Flashback.";
+        return card.GrantedFlashbackUntilEndOfTurn || TryGetFlashbackCost(card.Definition, out _)
+            ? null : $"{card.Definition.Name} no tiene Flashback.";
+    }
+
+    private static string? ValidateHarmonize(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
+    {
+        if (card.CurrentZone != Zone.Graveyard) return "Harmonize solo puede usarse desde el cementerio.";
+        if (!TryGetHarmonizeCost(card.Definition, out _)) return $"{card.Definition.Name} no tiene Harmonize.";
+        if (action.AdditionalCostCardId is not int creatureId) return null;
+        return state.Cards.TryGetValue(creatureId, out var creature)
+            && creature.CurrentZone == Zone.Battlefield
+            && creature.ControllerId == player.PlayerId
+            && !creature.IsTapped
+            && CardCharacteristicEvaluator.IsCreature(state, creature)
+                ? null : "Harmonize solo puede girar una criatura enderezada que controles.";
+    }
+
+    private static string? ValidateBackFaceCast(CardInstance card)
+    {
+        if (card.Definition.BackFace is not { } bf) return $"{card.Definition.Name} no tiene cara trasera lanzable.";
+        return bf.Types.Any(t => t.Equals("Land", StringComparison.OrdinalIgnoreCase))
+            ? "La cara trasera es una tierra y debe jugarse con PlayLandAction."
+            : null;
     }
 
     private static string? ValidateEscape(GameState state, PlayerState player, CardInstance card, CastSpellAction action)

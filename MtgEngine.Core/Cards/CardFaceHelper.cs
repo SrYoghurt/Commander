@@ -13,8 +13,19 @@ public static class CardFaceHelper
     public static string GetName(CardInstance card) =>
         ActiveBack(card)?.Name ?? card.Definition.Name;
 
+    public static string GetDisplayName(CardInstance card) =>
+        ActiveBack(card)?.Name ?? (card.Definition.BackFace is null
+            ? card.Definition.Name
+            : GetFrontFacePart(card.Definition.Name));
+
     public static string GetTypeLine(CardInstance card) =>
-        ActiveBack(card)?.TypeLine ?? card.Definition.TypeLine;
+        ActiveBack(card)?.TypeLine ?? GetFrontFaceTypeLine(card.Definition);
+
+    public static string GetFrontFaceTypeLine(CardDefinition definition) =>
+        definition.BackFace is null ? definition.TypeLine : GetFrontFacePart(definition.TypeLine);
+
+    public static string GetFrontFaceOracleText(CardDefinition definition) =>
+        definition.BackFace is null ? definition.OracleText : GetFrontFacePart(definition.OracleText);
 
     public static IReadOnlyList<string> GetTypes(CardInstance card) =>
         ActiveBack(card)?.Types ?? card.Definition.Types;
@@ -35,7 +46,7 @@ public static class CardFaceHelper
         ActiveBack(card) is { } b ? b.BaseLoyalty : card.Definition.BaseLoyalty;
 
     public static string GetOracleText(CardInstance card) =>
-        ActiveBack(card)?.OracleText ?? card.Definition.OracleText;
+        ActiveBack(card)?.OracleText ?? GetFrontFaceOracleText(card.Definition);
 
     public static IReadOnlyList<string> GetKeywords(CardInstance card) =>
         ActiveBack(card)?.Keywords ?? card.Definition.Keywords;
@@ -61,4 +72,10 @@ public static class CardFaceHelper
         definition.Layout.Equals("modal_dfc", StringComparison.OrdinalIgnoreCase)
         && definition.BackFace is not null
         && CardTypeHelper.HasType(definition.BackFace, "Land");
+
+    private static string GetFrontFacePart(string value)
+    {
+        var separatorIndex = value.IndexOf("//", StringComparison.Ordinal);
+        return separatorIndex < 0 ? value.Trim() : value[..separatorIndex].Trim();
+    }
 }

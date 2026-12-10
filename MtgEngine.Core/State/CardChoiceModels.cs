@@ -27,7 +27,8 @@ public enum CardChoiceOperation
     PutOnTopOfLibrary,
     PutOnBottomOfLibrary,
     SelectOnly,
-    GrantExilePlayPermission
+    GrantExilePlayPermission,
+    ReorderTopOfLibrary
 }
 
 /// <summary>

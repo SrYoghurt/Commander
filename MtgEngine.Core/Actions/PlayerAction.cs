@@ -73,7 +73,9 @@ public enum CastOptionKind
     Adventure = 9,
     RoomBackHalf = 10,
     ExplorationBroodship = 11,
-    Alternative = 12
+    Alternative = 12,
+    Harmonize = 13,
+    BackFace = 14
 }
 
 public sealed record CastSpellAction(
