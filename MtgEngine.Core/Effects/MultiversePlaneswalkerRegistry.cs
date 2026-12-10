@@ -173,5 +173,14 @@ internal static class MultiversePlaneswalkerRegistry
                 SorcerySpeedOnly: true, ExtraValidator: PlaneswalkerBatchFiveRules.ValidateJaceRealitySculptorZero,
                 Resolve: PlaneswalkerBatchFiveRules.ResolveJaceRealitySculptorZero)
         ];
+
+        // Pendiente: disparador de fin de turno (lealtad a otro planeswalker) y maná restringido de la ficha Mago.
+        map["Commodore Guff"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Crear una ficha Mago 1/1 roja", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchSixRules.ResolveGuffPlusOne),
+            new ActivatedAbilityDefinition(1, "-3: Robar X cartas y hacer X de daño a cada oponente (X = tus planeswalkers)", LoyaltyDelta: -3, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchSixRules.ResolveGuffMinusThree)
+        ];
     }
 }
