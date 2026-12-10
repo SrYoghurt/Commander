@@ -78,14 +78,15 @@ internal static class MultiversePlaneswalkerRegistry
                 Resolve: (s, i, _, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e))
         ];
 
-        // Pendiente: -10 (ganar 7 vidas, robar 7 y poner hasta 7 permanentes).
         map["Ugin, the Spirit Dragon"] =
         [
             new ActivatedAbilityDefinition(0, "+2: 3 de daño a cualquier objetivo", LoyaltyDelta: 2, SorcerySpeedOnly: true,
                 TargetKind: TargetKind.CreatureOrPlayer,
                 Resolve: (s, i, _, e) => InteractionEffectHandlers.DamageTarget(s, i, 3, e)),
             new ActivatedAbilityDefinition(1, "-X: Exiliar cada permanente de color con valor de maná X o menos", SorcerySpeedOnly: true,
-                IsVariableLoyaltyX: true, Resolve: PlaneswalkerBatchThreeRules.ResolveUginSpiritDragonMinusX)
+                IsVariableLoyaltyX: true, Resolve: PlaneswalkerBatchThreeRules.ResolveUginSpiritDragonMinusX),
+            new ActivatedAbilityDefinition(2, "-10: Ganar 7 vidas, robar 7 cartas y poner hasta 7 permanentes de tu mano", LoyaltyDelta: -10, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFourRules.ResolveUginSpiritDragonMinusTen)
         ];
 
         // Pendiente: 0 proliferar y -2 (convertir una criatura en Tesoro).
@@ -95,6 +96,36 @@ internal static class MultiversePlaneswalkerRegistry
                 Resolve: PlaneswalkerBatchThreeRules.ResolveVraskaZero),
             new ActivatedAbilityDefinition(1, "-9: El jugador objetivo queda con 9 contadores de veneno", LoyaltyDelta: -9, SorcerySpeedOnly: true,
                 TargetKind: TargetKind.Player, Resolve: PlaneswalkerBatchThreeRules.ResolveVraskaMinusNine)
+        ];
+
+        // Pendiente: -6 (emblema que da control de permanentes objetivo de tus hechizos).
+        map["Dack Fayden"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: El jugador objetivo roba dos cartas y descarta dos", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.Player, Resolve: PlaneswalkerBatchFourRules.ResolveDackPlusOne),
+            new ActivatedAbilityDefinition(1, "-2: Ganar el control de un artefacto objetivo", LoyaltyDelta: -2, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.Artifact, Resolve: PlaneswalkerBatchFourRules.ResolveDackMinusTwo)
+        ];
+
+        // Pendiente: -1 (enderezar hasta cuatro permanentes objetivo) y -10 (emblema de lealtad a velocidad de instantáneo).
+        map["Teferi, Temporal Archmage"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Mirar las dos primeras cartas; una a la mano y otra al fondo", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFourRules.ResolveTeferiPlusOne)
+        ];
+
+        // Pendiente: restricción de ataque estática, +1 (exiliar y devolver en el final de turno) y -4 (sacrificar criaturas no elegidas).
+        map["The Eternal Wanderer"] =
+        [
+            new ActivatedAbilityDefinition(0, "0: Crear un Samurái 2/2 con dobles daño", SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFourRules.ResolveEternalWandererZero)
+        ];
+
+        // Pendiente: +2 (criaturas 0/3 sin habilidades hasta tu próximo turno), la reducción de coste del -2 y el -8 (emblema).
+        map["Will Kenrith"] =
+        [
+            new ActivatedAbilityDefinition(0, "-2: El jugador objetivo roba dos cartas", LoyaltyDelta: -2, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.Player, Resolve: PlaneswalkerBatchFourRules.ResolveWillMinusTwo)
         ];
     }
 }
