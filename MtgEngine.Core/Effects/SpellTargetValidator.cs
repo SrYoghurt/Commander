@@ -233,6 +233,9 @@ public static partial class SpellTargetValidator
         TargetKind.OpponentCreatureWithManaValueThreeOrMore => card.ControllerId != casterPlayerId
             && CardCharacteristicEvaluator.IsCreature(state, card)
             && card.Definition.ManaValue >= 3,
+        TargetKind.NoncreaturePermanent => !CardCharacteristicEvaluator.IsCreature(state, card),
+        TargetKind.ControlledCreatureOrPlaneswalker => card.ControllerId == casterPlayerId
+            && (CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.IsPlaneswalker(card)),
         _ => false
     };
 

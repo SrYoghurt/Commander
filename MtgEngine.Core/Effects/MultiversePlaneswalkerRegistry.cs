@@ -127,5 +127,51 @@ internal static class MultiversePlaneswalkerRegistry
             new ActivatedAbilityDefinition(0, "-2: El jugador objetivo roba dos cartas", LoyaltyDelta: -2, SorcerySpeedOnly: true,
                 TargetKind: TargetKind.Player, Resolve: PlaneswalkerBatchFourRules.ResolveWillMinusTwo)
         ];
+
+        // Pendiente: restricción estática a los artefactos rivales; el -2 solo cubre artefactos en el exilio.
+        map["Karn, the Great Creator"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Un artefacto objetivo se vuelve criatura con fuerza y resistencia iguales a su valor de maná", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.Artifact, Resolve: PlaneswalkerBatchFiveRules.ResolveKarnPlusOne),
+            new ActivatedAbilityDefinition(1, "-2: Poner en tu mano un artefacto tuyo del exilio", LoyaltyDelta: -2, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFiveRules.ResolveKarnMinusTwo)
+        ];
+
+        // Pendiente: -9 (7 de daño, descartar 7 y sacrificar 7).
+        map["Nicol Bolas, Planeswalker"] =
+        [
+            new ActivatedAbilityDefinition(0, "+3: Destruir permanente no criatura objetivo", LoyaltyDelta: 3, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.NoncreaturePermanent,
+                Resolve: (s, i, _, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e)),
+            new ActivatedAbilityDefinition(1, "-2: Ganar el control de una criatura objetivo", LoyaltyDelta: -2, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.Creature, Resolve: PlaneswalkerBatchFiveRules.ResolveGainControlOfTarget)
+        ];
+
+        // Pendiente: -2 (devolver un artefacto o criatura por cada oponente) y el robo en la fase de robo rival.
+        map["The Theorist, Jace Beleren"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Crear una ficha Ilusión 1/1 azul", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFiveRules.ResolveTheoristPlusOne),
+            new ActivatedAbilityDefinition(1, "-6: Robar tres cartas y poner contadores +1/+1 según tu mano", LoyaltyDelta: -6, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFiveRules.ResolveTheoristMinusSix)
+        ];
+
+        // Pendiente: habilidad estática de combate rival.
+        map["Jace, Multiverse Architect"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Robar dos cartas y poner una de tu mano al fondo de la biblioteca", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchFiveRules.ResolveJaceArchitectPlusOne),
+            new ActivatedAbilityDefinition(1, "-3: Exiliar otra criatura o planeswalker tuyo y poner en juego la primera criatura o planeswalker de tu biblioteca", LoyaltyDelta: -3,
+                SorcerySpeedOnly: true, CannotTargetSelf: true, TargetKind: TargetKind.ControlledCreatureOrPlaneswalker,
+                Resolve: PlaneswalkerBatchFiveRules.ResolveJaceArchitectMinusThree)
+        ];
+
+        // Pendiente: +1 (Empower) y -3 (-5/-0 a los atacantes hasta tu próximo turno).
+        map["Jace, Reality Sculptor"] =
+        [
+            new ActivatedAbilityDefinition(0, "0: Exiliar todas las cartas de la biblioteca de cada oponente salvo la del fondo (25+ lealtad entre tus Jaces)",
+                SorcerySpeedOnly: true, ExtraValidator: PlaneswalkerBatchFiveRules.ValidateJaceRealitySculptorZero,
+                Resolve: PlaneswalkerBatchFiveRules.ResolveJaceRealitySculptorZero)
+        ];
     }
 }

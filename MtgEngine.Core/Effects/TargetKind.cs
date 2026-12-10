@@ -29,5 +29,7 @@ public enum TargetKind
     OpponentNonbasicLand = 21,
     OwnedPermanent = 22,
     ColoredPermanent = 23,
-    OpponentCreatureWithManaValueThreeOrMore = 24
+    OpponentCreatureWithManaValueThreeOrMore = 24,
+    NoncreaturePermanent = 25,
+    ControlledCreatureOrPlaneswalker = 26
 }
