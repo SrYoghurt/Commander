@@ -96,6 +96,8 @@ internal static class PlaneswalkerAbilityRegistry
             new ActivatedAbilityDefinition(1, "0: Agregar {C}{C}{C}", SorcerySpeedOnly: true, Resolve: UginPlaneswalkerRules.ResolveZero),
             new ActivatedAbilityDefinition(2, "-11: Exiliar cartas incoloras y poder lanzarlas gratis", LoyaltyDelta: -11, SorcerySpeedOnly: true, Resolve: UginPlaneswalkerRules.ResolveMinusEleven)
         ];
+
+        MultiversePlaneswalkerRegistry.Register(map);
     }
 
     private static void ResolveChandraPlusTwo(GameState state, StackItem item, Mana.ManaColor? _, List<GameEvent> events)
