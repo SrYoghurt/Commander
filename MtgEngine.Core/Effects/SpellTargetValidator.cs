@@ -229,6 +229,10 @@ public static partial class SpellTargetValidator
         TargetKind.OpponentNonbasicLand => card.ControllerId != casterPlayerId
             && CardFaceHelper.IsLand(card)
             && !CardFaceHelper.GetSupertypes(card).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase)),
+        TargetKind.ColoredPermanent => card.Definition.Colors.Any(),
+        TargetKind.OpponentCreatureWithManaValueThreeOrMore => card.ControllerId != casterPlayerId
+            && CardCharacteristicEvaluator.IsCreature(state, card)
+            && card.Definition.ManaValue >= 3,
         _ => false
     };
 

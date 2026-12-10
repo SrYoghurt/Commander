@@ -57,5 +57,44 @@ internal static class MultiversePlaneswalkerRegistry
                 TargetKind: TargetKind.CreatureOrPlaneswalker,
                 Resolve: (s, i, _, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e))
         ];
+
+        // Pendiente: +1 (exiliar la carta superior boca abajo y crear un Espíritu 2/2 que la devuelve a la mano) y la reducción de coste estática.
+        map["Ugin, the Ineffable"] =
+        [
+            new ActivatedAbilityDefinition(0, "-3: Destruir permanente de uno o más colores", LoyaltyDelta: -3, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.ColoredPermanent,
+                Resolve: (s, i, _, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e))
+        ];
+
+        // La duplicación de fichas estática se aplica solo a su propio +1; el vuelo del 0 dura hasta fin de turno (aproximación).
+        map["Elspeth, Storm Slayer"] =
+        [
+            new ActivatedAbilityDefinition(0, "+1: Crear dos Soldados 1/1 (duplicado por su efecto)", LoyaltyDelta: 1, SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchThreeRules.ResolveElspethPlusOne),
+            new ActivatedAbilityDefinition(1, "0: Contador +1/+1 y vuelo a tus criaturas", SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchThreeRules.ResolveElspethZero),
+            new ActivatedAbilityDefinition(2, "-3: Destruir criatura de un oponente con valor de maná 3 o más", LoyaltyDelta: -3, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.OpponentCreatureWithManaValueThreeOrMore,
+                Resolve: (s, i, _, e) => InteractionEffectHandlers.DestroyTarget(s, i, false, false, 0, e))
+        ];
+
+        // Pendiente: -10 (ganar 7 vidas, robar 7 y poner hasta 7 permanentes).
+        map["Ugin, the Spirit Dragon"] =
+        [
+            new ActivatedAbilityDefinition(0, "+2: 3 de daño a cualquier objetivo", LoyaltyDelta: 2, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.CreatureOrPlayer,
+                Resolve: (s, i, _, e) => InteractionEffectHandlers.DamageTarget(s, i, 3, e)),
+            new ActivatedAbilityDefinition(1, "-X: Exiliar cada permanente de color con valor de maná X o menos", SorcerySpeedOnly: true,
+                IsVariableLoyaltyX: true, Resolve: PlaneswalkerBatchThreeRules.ResolveUginSpiritDragonMinusX)
+        ];
+
+        // Pendiente: 0 proliferar y -2 (convertir una criatura en Tesoro).
+        map["Vraska, Betrayal's Sting"] =
+        [
+            new ActivatedAbilityDefinition(0, "0: Robar una carta y perder 1 vida", SorcerySpeedOnly: true,
+                Resolve: PlaneswalkerBatchThreeRules.ResolveVraskaZero),
+            new ActivatedAbilityDefinition(1, "-9: El jugador objetivo queda con 9 contadores de veneno", LoyaltyDelta: -9, SorcerySpeedOnly: true,
+                TargetKind: TargetKind.Player, Resolve: PlaneswalkerBatchThreeRules.ResolveVraskaMinusNine)
+        ];
     }
 }
