@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://UI/Table/ManaPoolBar.cs" id="13_mana"]
 [ext_resource type="Script" path="res://UI/Table/SidePanelToggleButton.cs" id="14_toggle"]
 [ext_resource type="PackedScene" path="res://UI/Table/CardActionPrompt.tscn" id="15_card_prompt"]
+[ext_resource type="Script" path="res://UI/Table/ContinuousEffectOverlay.cs" id="16_links"]
+[ext_resource type="Script" path="res://UI/Table/HandCardHoverTooltip.cs" id="17_hand_tooltip"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle"]
 bg_color = Color(0.10, 0.13, 0.19, 0.94)
@@ -96,6 +98,20 @@ content_margin_top = 3.0
 content_margin_right = 6.0
 content_margin_bottom = 3.0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_center_modal"]
+bg_color = Color(0.03, 0.035, 0.045, 0.90)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.75, 0.79, 0.98)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 18
+
 [node name="TableView" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -164,36 +180,6 @@ layout_mode = 2
 
 [node name="PhaseStopBar" parent="MainHBox/CenterVBox" instance=ExtResource("4_phase")]
 layout_mode = 2
-
-[node name="MulliganPromptBar" parent="MainHBox/CenterVBox" instance=ExtResource("7_mulligan")]
-layout_mode = 2
-
-[node name="ActionPromptBar" parent="MainHBox/CenterVBox" instance=ExtResource("9_action")]
-layout_mode = 2
-
-[node name="CommanderPromptBar" type="HBoxContainer" parent="MainHBox/CenterVBox"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 8
-script = ExtResource("8_cmdr")
-
-[node name="PromptLabel" type="Label" parent="MainHBox/CenterVBox/CommanderPromptBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "Tu comandante cambió de zona."
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="MoveCmdButton" type="Button" parent="MainHBox/CenterVBox/CommanderPromptBar"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Enviar a Command Zone"
-
-[node name="KeepZoneButton" type="Button" parent="MainHBox/CenterVBox/CommanderPromptBar"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Dejar ahí"
 
 [node name="LocalStatsPanel" type="PanelContainer" parent="MainHBox/CenterVBox"]
 layout_mode = 2
@@ -303,5 +289,85 @@ layout_mode = 1
 [node name="LibrarySearchDialog" parent="." instance=ExtResource("12_search")]
 layout_mode = 1
 
-[node name="CardActionPrompt" parent="." instance=ExtResource("15_card_prompt")]
-layout_mode = 0
+[node name="ContinuousEffectOverlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("16_links")
+
+[node name="HandCardHoverTooltip" type="PanelContainer" parent="."]
+visible = false
+z_index = 90
+script = ExtResource("17_hand_tooltip")
+
+[node name="CenterPromptLayer" type="CenterContainer" parent="."]
+z_index = 100
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PromptStack" type="VBoxContainer" parent="CenterPromptLayer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="MulliganPromptBar" parent="CenterPromptLayer/PromptStack" instance=ExtResource("7_mulligan")]
+layout_mode = 2
+
+[node name="CommanderPromptBar" type="PanelContainer" parent="CenterPromptLayer/PromptStack"]
+visible = false
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_center_modal")
+script = ExtResource("8_cmdr")
+
+[node name="Margin" type="MarginContainer" parent="CenterPromptLayer/PromptStack/CommanderPromptBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="CenterPromptLayer/PromptStack/CommanderPromptBar/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PromptLabel" type="Label" parent="CenterPromptLayer/PromptStack/CommanderPromptBar/Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Tu comandante cambió de zona."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="CenterPromptLayer/PromptStack/CommanderPromptBar/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="MoveCmdButton" type="Button" parent="CenterPromptLayer/PromptStack/CommanderPromptBar/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Enviar a Command Zone"
+
+[node name="KeepZoneButton" type="Button" parent="CenterPromptLayer/PromptStack/CommanderPromptBar/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Dejar ahí"
+
+[node name="ActionPromptBar" parent="CenterPromptLayer/PromptStack" instance=ExtResource("9_action")]
+layout_mode = 2
+
+[node name="CardActionPrompt" parent="CenterPromptLayer/PromptStack" instance=ExtResource("15_card_prompt")]
+layout_mode = 2

@@ -7,9 +7,9 @@ using MtgEngine.Core.Views;
 namespace GodotClient.UI.Table;
 
 /// <summary>
-/// Barra de confirmación para mover o dejar el comandante cuando cambia de zona.
+/// Modal flotante centrado para mover o dejar el comandante cuando cambia de zona.
 /// </summary>
-public partial class CommanderPromptBar : HBoxContainer
+public partial class CommanderPromptBar : PanelContainer
 {
     private Label _promptLabel = null!;
     private Button _moveCmdButton = null!;
@@ -20,9 +20,9 @@ public partial class CommanderPromptBar : HBoxContainer
 
     public override void _Ready()
     {
-        _promptLabel = GetNode<Label>("PromptLabel");
-        _moveCmdButton = GetNode<Button>("MoveCmdButton");
-        _keepZoneButton = GetNode<Button>("KeepZoneButton");
+        _promptLabel = GetNode<Label>("Margin/VBox/PromptLabel");
+        _moveCmdButton = GetNode<Button>("Margin/VBox/ButtonsRow/MoveCmdButton");
+        _keepZoneButton = GetNode<Button>("Margin/VBox/ButtonsRow/KeepZoneButton");
         _moveCmdButton.Pressed += OnMovePressed;
         _keepZoneButton.Pressed += OnKeepPressed;
     }

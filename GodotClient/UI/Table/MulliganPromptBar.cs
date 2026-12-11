@@ -20,8 +20,8 @@ public partial class MulliganPromptBar : PanelContainer
     public override void _Ready()
     {
         _promptLabel = GetNode<Label>("Margin/HBox/PromptLabel");
-        _takeMulliganButton = GetNode<Button>("Margin/HBox/TakeMulliganButton");
-        _keepHandButton = GetNode<Button>("Margin/HBox/KeepHandButton");
+        _takeMulliganButton = GetNode<Button>("Margin/HBox/ButtonsRow/TakeMulliganButton");
+        _keepHandButton = GetNode<Button>("Margin/HBox/ButtonsRow/KeepHandButton");
         _takeMulliganButton.Pressed += OnTakeMulliganPressed;
         _keepHandButton.Pressed += OnKeepHandPressed;
     }

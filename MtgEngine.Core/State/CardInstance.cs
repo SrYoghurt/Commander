@@ -40,6 +40,7 @@ public sealed class CardInstance
         CommanderReplacementResolvedInCurrentZone = source.CommanderReplacementResolvedInCurrentZone;
         HasActivatedLoyaltyAbilityThisTurn = source.HasActivatedLoyaltyAbilityThisTurn;
         HasActivatedOncePerTurnAbility = source.HasActivatedOncePerTurnAbility;
+        LastOncePerTurnTriggerTurn = source.LastOncePerTurnTriggerTurn;
         IsTransformed = source.IsTransformed;
         ExileIfDiesThisTurn = source.ExileIfDiesThisTurn;
         ReturnToBattlefieldTappedOnDie = source.ReturnToBattlefieldTappedOnDie;
@@ -85,6 +86,7 @@ public sealed class CardInstance
     public bool CommanderReplacementResolvedInCurrentZone { get; set; }
     public bool HasActivatedLoyaltyAbilityThisTurn { get; set; }
     public bool HasActivatedOncePerTurnAbility { get; set; }
+    public int LastOncePerTurnTriggerTurn { get; set; }
     public bool IsTransformed { get; set; }
     public bool ExileIfDiesThisTurn { get; set; }
     public bool ReturnToBattlefieldTappedOnDie { get; set; }

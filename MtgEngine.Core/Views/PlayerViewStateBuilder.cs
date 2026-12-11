@@ -137,6 +137,7 @@ public static class PlayerViewStateBuilder
             InstanceId = card.InstanceId,
             Name = card.CurrentZone == Zone.Battlefield ? CardFaceHelper.GetDisplayName(card) : CardFaceHelper.GetName(card),
             ManaCost = manaCostText,
+            ManaValue = card.Definition.ManaValue,
             Colors = [.. new[] { "W", "U", "B", "R", "G" }.Where(color => CardTypeHelper.HasColor(card.Definition, color))],
             TypeLine = chars.TypeLine,
             OracleText = CardFaceHelper.GetOracleText(card),
@@ -149,6 +150,7 @@ public static class PlayerViewStateBuilder
             IsTapped = card.IsTapped,
             HasSummoningSickness = card.HasSummoningSickness,
             HasStaticAbilities = CardAbilityClassifier.HasStaticAbilities(CardFaceHelper.GetOracleText(card), chars.Keywords),
+            AffectedByContinuousEffectIds = chars.AffectingSourceIds ?? [],
             DamageMarked = card.DamageMarked,
             EffectivePower = chars.Power,
             EffectiveToughness = chars.Toughness,
@@ -189,7 +191,8 @@ public static class PlayerViewStateBuilder
                 AbilityValidator.CanActivateCosts(state, controller, card, a),
                 a.DiscardFromHandCount, a.DiscardLandOnly, a.SacrificeControlledType, a.SacrificeCannotBeSelf,
                 a.SacrificeControlledCount, a.ForageCost,
-                a.ManaChoiceCount?.Invoke(state, card) ?? 1, a.ResolveManaChoices is not null))
+                a.ManaChoiceCount?.Invoke(state, card) ?? 1, a.ResolveManaChoices is not null,
+                a.TapControlledTypeCost, a.TapControlledTypeCount))
             .ToArray();
 
     private static ActivatedAbilityView[] BuildHandAbilities(GameState state, PlayerState owner, CardInstance card) =>

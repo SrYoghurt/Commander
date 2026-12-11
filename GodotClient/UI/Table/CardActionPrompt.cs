@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GodotClient.Services;
 using MtgEngine.Core.Actions;
 
 namespace GodotClient.UI.Table;
 
+/// <summary>
+/// Ventana modal flotante fija al centro de la pantalla para prompts de cartas, maná, habilidades y combate.
+/// </summary>
 public partial class CardActionPrompt : PanelContainer
 {
     private readonly List<(Button Button, Action Handler)> _buttons = [];
@@ -13,7 +17,7 @@ public partial class CardActionPrompt : PanelContainer
     private VBoxContainer _options = null!;
     private ScrollContainer _scroll = null!;
     private Button _closeButton = null!;
-    private Control? _anchor;
+    private Tween? _openTween;
 
     public event Action<PlayerAction?>? OptionTriggered;
     public event Action? Cancelled;
@@ -29,61 +33,92 @@ public partial class CardActionPrompt : PanelContainer
 
     public override void _ExitTree()
     {
+        _openTween?.Kill();
         _closeButton.Pressed -= OnCancelled;
         ClearButtons();
     }
 
-    public void ShowFor(Control anchor, ActionPromptContent content)
-    {
-        _anchor = anchor;
-        _title.Text = content.Title;
-        ClearButtons();
-        foreach (var option in content.Options)
-        {
-            Action handler = () => OptionTriggered?.Invoke(option.Execute());
-            var button = PromptOptionButtonFactory.Create(option, handler);
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _options.AddChild(button);
-            _buttons.Add((button, handler));
-        }
+    public void ShowFor(Control? _, ActionPromptContent content, bool allowCancel = true) =>
+        ShowPrompt(content, allowCancel);
 
-        _scroll.CustomMinimumSize = new Vector2(0, Math.Clamp(content.Options.Count * 52, 48, 208));
+    public void ShowPrompt(ActionPromptContent content, bool allowCancel = true)
+    {
+        _title.Text = content.Title;
+        _closeButton.Visible = allowCancel;
+        ClearButtons();
+
+        var manaOptions = content.Options.Where(o => o.ManaSymbolOnly).ToArray();
+        var standardOptions = content.Options.Where(o => !o.ManaSymbolOnly).ToArray();
+        if (manaOptions.Length > 0) AddManaMedallionRow(manaOptions);
+        foreach (var option in standardOptions) AddStandardOption(option);
+
+        var rowHeight = manaOptions.Length > 0 ? 74 : 0;
+        _scroll.CustomMinimumSize = new Vector2(0, Math.Clamp(rowHeight + standardOptions.Length * 54, 58, 250));
         Visible = true;
-        CallDeferred(nameof(PlaceNearAnchor));
+        PlayOpenAnimation();
     }
 
     public void HidePrompt()
     {
+        _openTween?.Kill();
         Visible = false;
-        _anchor = null;
         ClearButtons();
     }
 
-    private void PlaceNearAnchor()
+    private void AddManaMedallionRow(PromptOption[] manaOptions)
     {
-        if (!Visible || !GodotObject.IsInstanceValid(_anchor)) return;
-        var viewport = GetViewportRect().Size;
-        var available = new Vector2(Math.Max(0, viewport.X - 16), Math.Max(0, viewport.Y - 16));
-        Size = new Vector2(Math.Min(Math.Max(280, GetCombinedMinimumSize().X), available.X),
-            Math.Min(Math.Max(100, GetCombinedMinimumSize().Y), available.Y));
+        var tray = new PanelContainer();
+        tray.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.06f, 0.07f, 0.10f, 0.90f),
+            BorderColor = new Color(0.65f, 0.74f, 0.88f, 0.45f),
+            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
+            CornerRadiusTopLeft = 10, CornerRadiusTopRight = 10, CornerRadiusBottomLeft = 10, CornerRadiusBottomRight = 10,
+            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 8, ContentMarginBottom = 8
+        });
 
-        var anchorRect = _anchor!.GetGlobalRect();
-        var globalPosition = new Vector2(anchorRect.Position.X, anchorRect.End.Y + 6);
-        if (globalPosition.Y + Size.Y > viewport.Y) globalPosition.Y = anchorRect.Position.Y - Size.Y - 6;
-        globalPosition.X = Math.Clamp(globalPosition.X, 8, Math.Max(8, viewport.X - Size.X - 8));
-        globalPosition.Y = Math.Clamp(globalPosition.Y, 8, Math.Max(8, viewport.Y - Size.Y - 8));
-        Position = GetGlobalTransformWithCanvas().AffineInverse() * globalPosition;
+        var flow = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        flow.AddThemeConstantOverride("h_separation", 12);
+        flow.AddThemeConstantOverride("v_separation", 8);
+        foreach (var option in manaOptions)
+        {
+            Action handler = () => OptionTriggered?.Invoke(option.Execute());
+            var button = PromptOptionButtonFactory.Create(option, handler);
+            flow.AddChild(button);
+            _buttons.Add((button, handler));
+        }
+
+        tray.AddChild(flow);
+        _options.AddChild(tray);
+    }
+
+    private void AddStandardOption(PromptOption option)
+    {
+        Action handler = () => OptionTriggered?.Invoke(option.Execute());
+        var button = PromptOptionButtonFactory.Create(option, handler);
+        button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _options.AddChild(button);
+        _buttons.Add((button, handler));
+    }
+
+    private void PlayOpenAnimation()
+    {
+        if (!IsInsideTree()) return;
+        _openTween?.Kill();
+        PivotOffset = Size * 0.5f;
+        Modulate = new Color(1, 1, 1, 0f);
+        Scale = new Vector2(0.94f, 0.94f);
+        _openTween = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        _openTween.TweenProperty(this, "modulate:a", 1.0f, 0.12f);
+        _openTween.TweenProperty(this, "scale", Vector2.One, 0.14f);
     }
 
     private void ClearButtons()
     {
         foreach (var (button, handler) in _buttons)
-        {
-            if (!GodotObject.IsInstanceValid(button)) continue;
-            button.Pressed -= handler;
-            button.QueueFree();
-        }
-
+            if (GodotObject.IsInstanceValid(button)) button.Pressed -= handler;
+        foreach (var child in _options.GetChildren())
+            if (GodotObject.IsInstanceValid(child)) child.QueueFree();
         _buttons.Clear();
     }
 

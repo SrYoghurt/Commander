@@ -149,7 +149,6 @@ public static class ActivatedAbilityRegistry
     private static Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>> BuildRegistry()
     {
         var map = new Dictionary<string, IReadOnlyList<ActivatedAbilityDefinition>>(StringComparer.OrdinalIgnoreCase);
-
         UtilityLandAbilityRegistry.Register(map);
         PlaneswalkerAbilityRegistry.Register(map);
         LibrarySearchActivatedAbilityRegistry.Register(map);
@@ -157,6 +156,7 @@ public static class ActivatedAbilityRegistry
         SplitAndSpecialMechanicsRules.RegisterActivatedAbilities(map);
         RegisterArtifactsAndTokens(map);
         CreatureAbilityRegistry.Register(map);
+        YgraFoodActivatedAbilityRules.Register(map);
         AetherfluxReservoirRules.RegisterActivatedAbility(map);
         ProsperActivatedAbilityRegistry.Register(map);
         return map;

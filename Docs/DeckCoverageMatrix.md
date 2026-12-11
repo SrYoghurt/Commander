@@ -8,17 +8,17 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 |---|---|---|
 | Ygra, Eater of All | Efecto específico probado | Capa Food y Ward; `NewDeckCommanderMechanicsTests`. |
 | Altar of the Brood | Efecto específico probado | Trigger de entrada y mill; `NewDeckCommanderMechanicsTests`. |
-| Bag End Banquet | Sin soporte identificado | Sin resolución de carta identificada. |
+| Bag End Banquet | Efecto específico probado | Al entrar crea tres Food y puede girarse para agregar `{C}` por cada Food que controla su controlador; `YgraAdditionalCoverageTests` (P-21). El test de maná excluye los Foods de oponentes. |
 | Lightning Greaves | Solo definición o script | Regla estática de Shroud/Haste; sin prueba de resolución para esta carta. |
 | Phyrexian Altar | Efecto específico probado | Sacrificio, elección de color y sinergias; `NewDeckCommanderMechanicsTests`. |
 | Skullclamp | Efecto específico probado | Equipar modifica fuerza/resistencia y robar al morir la criatura equipada; `NewDeckCommanderMechanicsTests`. |
-| Bilbo, Fellow Conspirator | Sin soporte identificado | Sin resolución específica identificada. |
+| Bilbo, Fellow Conspirator | Efecto específico probado | Al crear fichas Food también crea la misma cantidad de fichas Treasure; `MultiDeckStaticAndManaStaplesTests` (P-21). |
 | Carrion Feeder | Efecto específico probado | Habilidad de sacrificio probada al concederse a Food con Hazel's Brewmaster. |
-| Circle of Dreams Druid | Sin soporte identificado | Sin resolución específica identificada. |
-| Collector Ouphe | Sin soporte identificado | Sin resolución específica identificada. |
+| Circle of Dreams Druid | Efecto específico probado | Produce un maná verde por cada criatura que controla su controlador al activar la habilidad; `YgraAdditionalCoverageTests` (P-21). |
+| Collector Ouphe | Efecto específico probado | Bloquea habilidades activadas de artefactos (incluyendo habilidades de maná como Sol Ring) para todos los jugadores; `MultiDeckStaticAndManaStaplesTests` (P-21). |
 | Disciple of the Vault | Efecto específico probado | Trigger y selección de oponente; `NewDeckCommanderMechanicsTests`. |
-| Elves of Deep Shadow | Sin soporte identificado | Sin resolución específica identificada. |
-| Fyndhorn Elves | Sin soporte identificado | Sin resolución específica identificada. |
+| Elves of Deep Shadow | Efecto específico probado | Al girarse para producir maná negro, hace 1 daño a su controlador; `YgraAdditionalCoverageTests` (P-21). |
+| Fyndhorn Elves | Efecto específico probado | Produce `{G}` al girarse; `YgraAdditionalCoverageTests` (P-21). |
 | Haywire Mite | Efecto específico probado | Exiliar artefacto/encantamiento no criatura y ganar vida al morir; `NewDeckCommanderMechanicsTests`. |
 | Hazel of the Rootbloom | Efecto específico probado | Copia de token al final del turno, dos copias si es Squirrel; habilidad de maná por cada token propio, con colores elegidos y uso restringido a hechizos de criatura; `NewDeckCommanderMechanicsTests` y `TableSpellCastSpecialOptionsTests`. |
 | Insatiable Frugivore | Sin soporte identificado | Sin resolución específica identificada. |
@@ -32,16 +32,16 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Greta, Sweettooth Scourge | Efecto específico probado | ETB Food y las dos habilidades activadas probadas. |
 | Peregrin Took | Efecto específico probado | Food adicional en lote de creación y robo al sacrificar tres Foods. |
 | Season of Gathering | Sin soporte identificado | Sin resolución específica identificada. |
-| Guardian Project | Sin soporte identificado | Sin resolución específica identificada. |
+| Guardian Project | Efecto específico probado | Al entrar criatura no ficha propia con nombre único en mesa y cementerio roba 1 carta; `MultiDeckStapleTriggersTests` (P-21). |
 | Necropotence | Sin soporte identificado | Sin resolución específica identificada. |
-| Parallel Lives | Sin soporte identificado | Sin resolución específica identificada. |
+| Parallel Lives | Efecto específico probado | Duplica todas las fichas creadas bajo tu control; `MultiDeckStaticAndManaStaplesTests` (P-21). |
 | Chord of Calling | Solo definición o script | Búsqueda registrada; sin prueba de resolución específica. |
-| Fog | Sin soporte identificado | Sin resolución específica identificada. |
+| Fog | Efecto específico probado | Previene todo el daño de combate durante el turno; `MultiDeckStapleSpellsTests` (P-21). |
 | Legolas's Quick Reflexes | Sin soporte identificado | Sin resolución específica identificada. |
 | Nature's Claim | Efecto específico probado | Destruye artefacto y su controlador gana 4 vidas; `RulingComplianceTests`. |
 | Saw in Half | Sin soporte identificado | Sin resolución específica identificada. |
 | Second Harvest | Sin soporte identificado | Sin resolución específica identificada. |
-| Supernatural Stamina | Sin soporte identificado | Sin resolución específica identificada. |
+| Supernatural Stamina | Efecto específico probado | Da `+2/+0` hasta fin de turno y devuelve la criatura girada si muere; `MultiDeckStapleSpellsTests` (P-21). |
 | Supper for Spiders | Sin soporte identificado | Sin resolución específica identificada. |
 | Tainted Strike | Sin soporte identificado | Sin resolución específica identificada. |
 | Tear Asunder | Efecto específico probado | Rama con Kicker exilia permanente no tierra y se valida la legalidad del objetivo; `MultiTargetAndCastOptionsBlockFourTests`. La rama sin Kicker no se resuelve en esa prueba. |
@@ -67,25 +67,25 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Viridescent Bog | Solo definición o script | Habilidad de maná registrada; sin prueba de resolución específica. |
 | Woodland Cemetery | Soporte genérico probado | Flujo genérico para jugar una tierra; condición de entrada no verificada. |
 | Gyome, Master Chef | Sin soporte identificado | Sin resolución específica identificada. |
-| Heroic Intervention | Solo definición o script | Efecto registrado; sin prueba de resolución específica. |
-| Campsite Cuisine | Sin soporte identificado | Sin resolución específica identificada. |
-| Arcane Signet | Sin soporte identificado | Sin habilidad específica identificada. |
+| Heroic Intervention | Efecto específico probado | Da hexproof e indestructible hasta el final del turno a todos los permanentes propios, incluidos terrenos; no afecta al oponente. `YgraAdditionalCoverageTests` (P-21). |
+| Campsite Cuisine | Efecto específico probado | Crea Food al entrar el encantamiento o una criatura legendaria propia; la rama de ataque que sacrifica X Foods no está cubierta. `YgraFoodEngineTests` (P-21). |
+| Arcane Signet | Efecto específico probado | Produce solo maná de la identidad de color del comandante y rechaza colores ajenos; `ProsperManaAndArtifactsTests` (P-24). |
 | Ashnod's Altar | Solo definición o script | Habilidad activada registrada; sin prueba de resolución específica. |
-| Birds of Paradise | Sin soporte identificado | Sin habilidad específica identificada. |
-| Gilded Goose | Sin soporte identificado | Sin resolución específica identificada. |
+| Birds of Paradise | Efecto específico probado | Su habilidad de maná permite elegir cualquiera de los cinco colores; `YgraAdditionalCoverageTests` (P-21), se resuelve una elección roja. |
+| Gilded Goose | Efecto específico probado | Crea Food al entrar, puede crear otro pagando `{1}{G}` y girándose, y puede girarse/sacrificar Food para un maná de color elegido; `YgraAdditionalCoverageTests` (P-21). |
 | Kodama's Reach | Solo definición o script | Efecto de ramp registrado; sin prueba de resolución específica. |
 | Night of the Sweets' Revenge | Sin soporte identificado | Sin resolución específica identificada. |
-| Sol Ring | Sin soporte identificado | Sin habilidad específica identificada. |
-| The Cabbage Merchant | Sin soporte identificado | Sin resolución específica identificada. |
+| Sol Ring | Efecto específico probado | Al girarse agrega `{C}{C}`; `YgraAdditionalCoverageTests` (P-21). |
+| The Cabbage Merchant | Efecto específico probado | Crea Food cuando un oponente lanza un hechizo no criatura, pide sacrificar Food tras daño de combate a su controlador y gira dos Food propios para maná de color elegido; `YgraFoodEngineTests` (P-21). La prueba de daño inyecta el evento de combate en el gestor de triggers. |
 | Tireless Provisioner | Efecto específico probado | Landfall permite elegir Food o Treasure y crear la ficha elegida; `ActivatedAbilitiesAndTriggersTests`. |
 | Altar of Dementia | Sin soporte identificado | Sin resolución específica identificada. |
 | Viscera Seer | Solo definición o script | Habilidad activada registrada; sin prueba de resolución específica. |
 | Beseech the Mirror | Efecto específico probado | Búsqueda de cualquier carta a la mano cuando se lanza sin Bargain; `DeckLibrarySearchTests`. Lanzar la carta exiliada mediante Bargain sigue pendiente. |
-| Culling Ritual | Solo definición o script | Efecto registrado; sin prueba de resolución específica. |
+| Culling Ritual | Efecto específico probado | Destruye todos los permanentes no tierra con valor de maná 2 o menos y permite elegir negro o verde por cada uno destruido; `YgraAdditionalCoverageTests` (P-21). |
 | Nature's Rhythm | Efecto específico probado | Busca criatura con valor de maná hasta `{X}` y la pone en el campo; `DeckLibrarySearchTests`. La alternativa Harmonize sigue pendiente. |
 | Rootcast Apprenticeship | Sin soporte identificado | Sin resolución específica identificada. |
 | Three Visits | Solo definición o script | Efecto de ramp registrado; sin prueba de resolución específica. |
-| Karn, the Great Creator | Sin soporte identificado | Sin resolución específica identificada. |
+| Karn, the Great Creator | Efecto específico probado | Estática bloquea habilidades activadas y de maná de artefactos rivales, `+1` anima artefacto según MV y `-2` devuelve artefacto propio del exilio; `MultiversePlaneswalkerBatchFourToSixTests` (P-21). |
 | Academy Manufactor | Efecto específico probado | En conjunto con Peregrin, reemplaza el lote de Food por Clue/Food/Treasure; `NewDeckCommanderMechanicsTests`. |
 | Camellia, the Seedmiser | Efecto específico probado | Forage pagando Food o exiliando tres cartas; una Squirrel por lote sacrificado. |
 | Hazel's Brewmaster | Efecto específico probado | ETB permite exiliar criatura opcional y crear Food; concede sus habilidades activadas mientras siga exiliada. Ataque no probado directamente. |
@@ -97,10 +97,10 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 
 | Estado | Cartas |
 |---|---:|
-| Efecto específico probado | 28 |
+| Efecto específico probado | 47 |
 | Soporte genérico probado | 15 |
-| Solo definición o script | 13 |
-| Sin soporte identificado | 30 |
+| Solo definición o script | 11 |
+| Sin soporte identificado | 13 |
 | Script externo solamente | 0 confirmadas |
 | Total único | 86 |
 
@@ -247,6 +247,43 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 | `Multiverse_Reforged.txt` | Farewell | Efecto específico probado | Permite elegir uno o más modos y exilia artefactos, criaturas, encantamientos y/o todos los cementerios; prueba modos combinados, cada cementerio y que las categorías no elegidas permanecen. `NewDeckSweepSpellTests` (P-21). |
 | `Multiverse_Reforged.txt` | Vandalblast | Efecto específico probado | El modo normal destruye un artefacto de oponente; Overload destruye artefactos de oponentes y deja intactos los propios y no artefactos. `NewDeckSweepSpellTests` (P-21). |
 | `Multiverse_Reforged.txt`, `prosper.txt` | Toxic Deluge | Efecto específico probado | Se elige X, se paga X vidas como coste adicional y todas las criaturas reciben `-X/-X` hasta el final del turno; se comprueba vida insuficiente, varios controladores y una criatura que sobrevive. `NewDeckSweepSpellTests` (P-21). |
+| `Bello The bard.txt` | Talisman of Impulse | Efecto específico probado | `{T}` añade `{C}` gratis o `{R}`/`{G}` con 1 daño al controlador; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `Kuja.txt`, `Multiverse_Reforged.txt` | Worn Powerstone | Efecto específico probado | Entra girado y al enderezarse genera `{C}{C}`; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `lord_windgrace.txt` | Amulet of Vigor | Efecto específico probado | Endereza permanentes propios que entran girados; `MultiDeckStapleTriggersTests` (P-21). |
+| `lord_windgrace.txt` | Horn of Greed | Efecto específico probado | Hace robar 1 carta solo al jugar una tierra (no con ramp); `MultiDeckStapleTriggersTests` (P-21). |
+| `neko waifu.txt` | Anguished Unmaking | Efecto específico probado | Exilia permanente no tierra objetivo y resta 3 vidas al lanzador; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt`, `Aminatou_control_B3.txt`, `Multiverse_Reforged.txt` | Authority of the Consuls | Efecto específico probado | Criaturas rivales entran giradas y disparan ganancia de 1 vida; `MultiDeckStapleTriggersTests` (P-21). |
+| `neko waifu.txt` | Baleful Strix | Efecto específico probado | ETB roba 1 carta; `MultiDeckStapleTriggersTests` (P-21). |
+| `neko waifu.txt`, `Multiverse_Reforged.txt` | Chromatic Lantern | Efecto específico probado | Concede a tierras propias generar cualquier color de maná; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `neko waifu.txt` | Cleansing Nova | Efecto específico probado | Modal: destruye criaturas o destruye artefactos y encantamientos; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Cut a Deal | Efecto específico probado | Cada oponente roba 1 y el lanzador roba 1 por cada oponente que robó; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Decanter of Endless Water | Efecto específico probado | Elimina el límite máximo de mano y genera cualquier color; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `neko waifu.txt` | Essence Scatter | Efecto específico probado | Contrarresta hechizo de criatura y rechaza hechizos no criatura; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Final Judgment | Efecto específico probado | Exilia todas las criaturas en mesa; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Hermes, Overseer of Elpis | Efecto específico probado | Crea ficha Bird 1/1 flying/vigilance al lanzar no criatura y dispara Scry 2 al atacar con Birds; `MultiDeckStapleTriggersTests` (P-21). |
+| `neko waifu.txt` | Mortify | Efecto específico probado | Destruye criatura o encantamiento y rechaza artefactos; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Overkill | Efecto específico probado | Aplica `-0/-9999` hasta fin de turno, eliminando incluso Indestructible por SBA; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Sinister Sabotage | Efecto específico probado | Contrarresta hechizo objetivo y dispara Surveil 1; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt`, `Multiverse_Reforged.txt` | Talisman of Dominance | Efecto específico probado | `{T}` añade `{C}` gratis o `{U}`/`{B}` con 1 daño al controlador; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `neko waifu.txt`, `Multiverse_Reforged.txt` | Talisman of Hierarchy | Efecto específico probado | `{T}` añade `{C}` gratis o `{W}`/`{B}` con 1 daño al controlador; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `neko waifu.txt`, `Multiverse_Reforged.txt` | Talisman of Progress | Efecto específico probado | `{T}` añade `{C}` gratis o `{W}`/`{U}` con 1 daño al controlador; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `neko waifu.txt` | Unsummon | Efecto específico probado | Devuelve criatura objetivo a la mano de su dueño; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Utter End | Efecto específico probado | Exilia permanente no tierra objetivo; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Vindicate | Efecto específico probado | Destruye cualquier permanente objetivo, incluidas tierras; `MultiDeckStapleSpellsTests` (P-21). |
+| `neko waifu.txt` | Void Rend | Efecto específico probado | No puede ser contrarrestado y destruye permanente no tierra objetivo; `MultiDeckStapleSpellsTests` (P-21). |
+| `polilla.txt` | Blood Seeker | Efecto específico probado | Criatura rival que entra hace perder 1 vida a ese oponente; `MultiDeckStapleTriggersTests` (P-21). |
+| `polilla.txt` | Kederekt Parasite | Efecto específico probado | Oponente que roba recibe 1 daño si controlas un permanente rojo; `MultiDeckStapleTriggersTests` (P-21). |
+| `polilla.txt` | Manabarbs | Efecto específico probado | Girar tierra para maná hace 1 daño a su controlador; `MultiDeckStapleTriggersTests` (P-21). |
+| `polilla.txt` | Morbid Opportunist | Efecto específico probado | Roba 1 carta al morir otra criatura, limitado a una vez por turno; `MultiDeckStapleTriggersTests` (P-21). |
+| `polilla.txt` | Nightshade Harvester | Efecto específico probado | Tierra rival que entra resta 1 vida y agrega contador `+1/+1`; `MultiDeckStapleTriggersTests` (P-21). |
+| `polilla.txt` | Razorkin Needlehead | Efecto específico probado | First strike solo en turno propio y 1 daño a oponente al robar; `MultiDeckStapleTriggersTests` (P-21). |
+| `polilla.txt` | Underworld Dreams | Efecto específico probado | Oponente que roba recibe 1 daño; `MultiDeckStapleTriggersTests` (P-21). |
+| `rootha_casino mage.txt` | Big Score | Efecto específico probado | Coste adicional de descartar carta; roba 2 y crea 2 Treasures; `MultiDeckStapleSpellsTests` (P-21). |
+| `rootha_casino mage.txt` | Brass's Bounty | Efecto específico probado | Crea 1 Treasure por cada tierra controlada; `MultiDeckStapleSpellsTests` (P-21). |
+| `rootha_casino mage.txt` | Prismari Pianist | Efecto específico probado | Crea 1 Elemental 1/1 (o 3 si MV ≥ 5) al lanzar instantáneo o conjuro; `MultiDeckStapleTriggersTests` (P-21). |
+| `rootha_casino mage.txt` | Stormcatch Mentor | Efecto específico probado | Reduce `{1}` el coste de instantáneos y conjuros propios; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `rootha_casino mage.txt`, `Multiverse_Reforged.txt` | Talisman of Creativity | Efecto específico probado | `{T}` añade `{C}` gratis o `{U}`/`{R}` con 1 daño al controlador; `MultiDeckStaticAndManaStaplesTests` (P-21). |
+| `rootha_casino mage.txt` | Wisdom of Ages | Efecto específico probado | Devuelve instantáneos y conjuros del cementerio a la mano, elimina límite de mano y se exilia; `MultiDeckStapleSpellsTests` (P-21). |
 
 ## Inventario de los nueve mazos
 
@@ -256,18 +293,18 @@ La línea base reproducible es de **671 nombres distintos en la unión** y **793
 
 | Archivo del mazo | Cartas únicas | Efecto específico probado | Soporte genérico probado | Solo definición o script | Sin soporte identificado |
 |---|---:|---:|---:|---:|---:|
-| `Bello The bard.txt` | 85 | 14 | 2 | 34 | 35 |
-| `chunli.txt` | 88 | 7 | 0 | 58 | 23 |
-| `Korvold.txt` | 97 | 32 | 2 | 36 | 27 |
-| `Kuja.txt` | 79 | 11 | 1 | 52 | 15 |
-| `lord_windgrace.txt` | 91 | 26 | 3 | 41 | 21 |
-| `neko waifu.txt` | 92 | 14 | 2 | 15 | 61 |
-| `polilla.txt` | 88 | 10 | 1 | 50 | 27 |
-| `rootha_casino mage.txt` | 87 | 6 | 0 | 10 | 71 |
-| `ygra_beatdown.txt` | 86 | 28 | 15 | 13 | 30 |
-| Unión de los nueve catálogos | 671 | 121 | 15 | 259 | 276 |
+| `Bello The bard.txt` | 85 | 18 | 2 | 33 | 32 |
+| `chunli.txt` | 88 | 9 | 0 | 58 | 21 |
+| `Korvold.txt` | 97 | 35 | 2 | 35 | 25 |
+| `Kuja.txt` | 79 | 13 | 1 | 52 | 13 |
+| `lord_windgrace.txt` | 91 | 30 | 3 | 41 | 17 |
+| `neko waifu.txt` | 92 | 36 | 2 | 15 | 39 |
+| `polilla.txt` | 88 | 19 | 1 | 50 | 18 |
+| `rootha_casino mage.txt` | 87 | 14 | 0 | 10 | 63 |
+| `ygra_beatdown.txt` | 86 | 47 | 15 | 11 | 13 |
+| Unión de los nueve catálogos | 671 | 177 | 15 | 257 | 222 |
 
-La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. La lectura integral de `DiscardCostAndHandAbilitiesTests` y otras suites añade evidencia explícita para `Culling the Weak`, `Infernal Plunge` y `Lightning Bolt`; `Prosperous Innkeeper` añade evidencia a Ygra y `Warstorm Surge` a Bello (P-21). Esta clasificación es una línea base de auditoría, **no una cobertura funcional completa ni un porcentaje de cartas terminadas**: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
+La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. Las lecturas focalizadas previas y P-21 acreditan `Culling the Weak`, `Infernal Plunge`, `Lightning Bolt`, `Prosperous Innkeeper`, `Warstorm Surge` y el lote Ygra (Food, maná dinámico de criaturas y Foods, `Heroic Intervention`, `Culling Ritual` y otras cartas). La línea base reproducible queda en `133/15/257/266`; no es cobertura funcional completa ni porcentaje de cartas terminadas: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
 
 ## Aminatou y Multiverse Reforged — clasificación P-21
 
@@ -284,19 +321,19 @@ Los dos mazos tienen 97 y 100 nombres únicos, respectivamente; comparten 30 y f
 
 | Estado | Cantidad | Cartas |
 |---|---:|---|
-| Efecto específico probado | 34 | `Aminatou, the Fateshifter`; `Animate Dead`; `Buried Alive`; `Command Tower`; `Dance of the Dead`; `Dark Ritual`; `Deadly Rollick`; `Demonic Tutor`; `Despark`; `Entomb`; `Erode`; `Exotic Orchard`; `Faerie Mastermind`; `Flare of Denial`; `Fracture`; `Force of Despair`; `Force of Negation`; `Force of Will`; `Gray Merchant of Asphodel`; `Living Death`; `Massacre Wurm`; `Mindbreak Trap`; `Necromancy`; `Path to Exile`; `Peregrine Drake`; `Persist`; `Reanimate`; `Sevinne's Reclamation`; `Snuff Out`; `Stitch Together`; `Swan Song`; `Swords to Plowshares`; `Vanquish the Horde`; `Victimize` |
+| Efecto específico probado | 39 | `Aminatou, the Fateshifter`; `Animate Dead`; `Authority of the Consuls`; `Blind Obedience`; `Buried Alive`; `Command Tower`; `Consecrated Sphinx`; `Dance of the Dead`; `Dark Ritual`; `Deadly Rollick`; `Demonic Tutor`; `Despark`; `Entomb`; `Erode`; `Exotic Orchard`; `Faerie Mastermind`; `Flare of Denial`; `Fracture`; `Force of Despair`; `Force of Negation`; `Force of Will`; `Grand Abolisher`; `Gray Merchant of Asphodel`; `Living Death`; `Massacre Wurm`; `Mental Misstep`; `Mindbreak Trap`; `Necromancy`; `Path to Exile`; `Peregrine Drake`; `Persist`; `Reanimate`; `Sevinne's Reclamation`; `Snuff Out`; `Stitch Together`; `Swan Song`; `Swords to Plowshares`; `Vanquish the Horde`; `Victimize` |
 | Soporte genérico probado | 22 | `Adarkar Wastes`; `Caves of Koilos`; `Fetid Heath`; `Gleaming Bastion`; `Godless Shrine`; `Grand Coliseum`; `Hallowed Fountain`; `Hidden Lair`; `Island`; `Meticulous Archive`; `Plains`; `Raffine's Tower`; `Reflecting Pool`; `Sea of Clouds`; `Shadowy Backstreet`; `Starting Town`; `Sunken Ruins`; `Swamp`; `Undercity Sewers`; `Underground River`; `Vault of Champions`; `Watery Grave` |
 | Solo definición o script | 4 | `Flooded Strand`; `Marsh Flats`; `Mystic Gate`; `Polluted Delta` |
-| Sin soporte identificado | 37 | `Abhorrent Oculus`; `Airbender Ascension`; `Angel of the Ruins`; `Angel's Grace`; `Arcane Signet`; `Archaeomancer`; `Authority of the Consuls`; `Aven Mindcensor`; `Blasphemous Edict`; `Blind Obedience`; `Consecrated Sphinx`; `Eldrazi Displacer`; `Elesh Norn, Mother of Machines`; `Fellwar Stone`; `Grand Abolisher`; `Into the Flood Maw`; `Jin-Gitaxias, Core Augur`; `Malcolm, Alluring Scoundrel`; `Mana Drain`; `Mental Misstep`; `Nezahal, Primal Tide`; `Nowhere to Run`; `Orim's Chant`; `Overlord of the Floodpits`; `Pact of Negation`; `Phial of Galadriel`; `Psychic Frog`; `Pull from Eternity`; `Raffine, Scheming Seer`; `Sister Hospitaller`; `Sol Ring`; `Stifle`; `Summon: Bahamut`; `Tale's End`; `Trickbind`; `Venser, Shaper Savant`; `Voice of Victory` |
+| Sin soporte identificado | 32 | `Abhorrent Oculus`; `Airbender Ascension`; `Angel of the Ruins`; `Angel's Grace`; `Arcane Signet`; `Archaeomancer`; `Aven Mindcensor`; `Blasphemous Edict`; `Eldrazi Displacer`; `Elesh Norn, Mother of Machines`; `Fellwar Stone`; `Into the Flood Maw`; `Jin-Gitaxias, Core Augur`; `Malcolm, Alluring Scoundrel`; `Mana Drain`; `Nezahal, Primal Tide`; `Nowhere to Run`; `Orim's Chant`; `Overlord of the Floodpits`; `Pact of Negation`; `Phial of Galadriel`; `Psychic Frog`; `Pull from Eternity`; `Raffine, Scheming Seer`; `Sister Hospitaller`; `Sol Ring`; `Stifle`; `Summon: Bahamut`; `Tale's End`; `Trickbind`; `Venser, Shaper Savant`; `Voice of Victory` |
 
 ### `Multiverse_Reforged.txt` — 100 nombres únicos
 
 | Estado | Cantidad | Cartas |
 |---|---:|---|
-| Efecto específico probado | 19 | `Aminatou, the Fateshifter`; `All Will Be One`; `Arid Mesa`; `Blasphemous Act`; `Blood Crypt`; `Bloodstained Mire`; `Command Tower`; `Dark Ritual`; `Deadly Rollick`; `Exotic Orchard`; `Farewell`; `Loyal Tutor`; `Path to Exile`; `Swords to Plowshares`; `Toxic Deluge`; `Ugin, Eye of the Storms`; `Vampiric Tutor`; `Vandalblast`; `Vanquish the Horde` |
+| Efecto específico probado | 49 | `Ajani Unrelenting`; `Aminatou, the Fateshifter`; `All Will Be One`; `Arid Mesa`; `Authority of the Consuls`; `Blasphemous Act`; `Blind Obedience`; `Blood Crypt`; `Bloodstained Mire`; `Chandra, Torch of Defiance`; `Chromatic Lantern`; `Command Tower`; `Commodore Guff`; `Dack Fayden`; `Dark Ritual`; `Deadly Rollick`; `Elspeth, Storm Slayer`; `Exotic Orchard`; `Farewell`; `Jace, Multiverse Architect`; `Jace, Reality Sculptor`; `Jace, the Mind Sculptor`; `Karn, the Great Creator`; `Kaya the Inexorable`; `Loyal Tutor`; `Nicol Bolas, Dragon-God`; `Nicol Bolas, Planeswalker`; `Oath of Gideon`; `Path to Exile`; `Return to the Light Realms`; `Swords to Plowshares`; `Talisman of Conviction`; `Talisman of Creativity`; `Talisman of Dominance`; `Talisman of Hierarchy`; `Talisman of Progress`; `Teferi, Temporal Archmage`; `The Eternal Wanderer`; `The Theorist, Jace Beleren`; `Toxic Deluge`; `Ugin, Eye of the Storms`; `Ugin, the Ineffable`; `Ugin, the Spirit Dragon`; `Vampiric Tutor`; `Vandalblast`; `Vanquish the Horde`; `Vraska, Betrayal's Sting`; `Will Kenrith`; `Worn Powerstone` |
 | Soporte genérico probado | 24 | `Cascade Bluffs`; `Clifftop Retreat`; `Dragonskull Summit`; `Drowned Catacomb`; `Fetid Heath`; `Glacial Fortress`; `Godless Shrine`; `Great Hall of the Citadel`; `Hallowed Fountain`; `Interplanar Beacon`; `Island`; `Isolated Chapel`; `Mountain`; `Plains`; `Plaza of Heroes`; `Reflecting Pool`; `Rugged Prairie`; `Sacred Foundry`; `Spire of Industry`; `Steam Vents`; `Sulfur Falls`; `Sunken Ruins`; `Swamp`; `Watery Grave` |
 | Solo definición o script | 6 | `Flooded Strand`; `Graven Cairns`; `Marsh Flats`; `Mystic Gate`; `Polluted Delta`; `Scalding Tarn` |
-| Sin soporte identificado | 51 | `Ajani Unrelenting`; `Arcane Signet`; `As Foretold`; `Astral Cornucopia`; `Authority of the Consuls`; `Blasphemous Edict`; `Blind Obedience`; `Chandra, Torch of Defiance`; `Chromatic Lantern`; `Commodore Guff`; `Dack Fayden`; `Elspeth, Storm Slayer`; `Fellwar Stone`; `Gideon's Memorial`; `Ichormoon Gauntlet`; `Improvisation Capstone`; `Jace, Multiverse Architect`; `Jace, Reality Sculptor`; `Jace, the Mind Sculptor`; `Karn, the Great Creator`; `Kaya the Inexorable`; `Mana Drain`; `Nicol Bolas, Dragon-God`; `Nicol Bolas, Planeswalker`; `Oath of Gideon`; `Oath of Teferi`; `One with the Multiverse`; `Phial of Galadriel`; `Restoration Seminar`; `Return to the Light Realms`; `Sol Ring`; `Tale's End`; `Talisman of Conviction`; `Talisman of Creativity`; `Talisman of Dominance`; `Talisman of Hierarchy`; `Talisman of Indulgence`; `Talisman of Progress`; `Teferi, Temporal Archmage`; `The Elderspell`; `The Eternal Wanderer`; `The Meathook Massacre`; `The Theorist, Jace Beleren`; `Ugin, the Ineffable`; `Ugin, the Spirit Dragon`; `Vraska, Betrayal's Sting`; `Way of the Mentor`; `Way of the Necromancer`; `Way of the Pyromancer`; `Will Kenrith`; `Worn Powerstone` |
+| Sin soporte identificado | 21 | `Arcane Signet`; `As Foretold`; `Astral Cornucopia`; `Blasphemous Edict`; `Fellwar Stone`; `Gideon's Memorial`; `Ichormoon Gauntlet`; `Improvisation Capstone`; `Mana Drain`; `Oath of Teferi`; `One with the Multiverse`; `Phial of Galadriel`; `Restoration Seminar`; `Sol Ring`; `Tale's End`; `Talisman of Indulgence`; `The Elderspell`; `The Meathook Massacre`; `Way of the Mentor`; `Way of the Necromancer`; `Way of the Pyromancer` |
 
 Los efectos específicos se basan en estas pruebas revisadas: `NewDeckCardCoverageTests` (ocho cartas P-21) y `NewDeckMissingEffectsTests` (cuatro cartas P-21); `AurasAndVehiclesBlockThreeTests` (`Animate Dead`); `SpellEffectsAndTargetingTests` (`Dark Ritual`, `Swords to Plowshares`); `TutorsAndLandsRulingTests` (`Demonic Tutor`, `Vampiric Tutor`, `Command Tower`, `Exotic Orchard`); `AllSearchersPromptTests` (`Entomb`, `Arid Mesa`); `DeckCardsBlockTwoTests` (`Faerie Mastermind`, `Gray Merchant of Asphodel`, `All Will Be One`); `GroupTwoRulingFixesTests` (`Massacre Wurm`); `ActivatedAbilitiesAndTriggersTests` (`Reanimate`, `Bloodstained Mire`, `Blood Crypt`); `AminatouDeckCoverageTests` (P-21: `Aminatou, the Fateshifter`, `Living Death`, `Swan Song`, `Peregrine Drake` y `Path to Exile`). `NewDeckMissingEffectsTests` verifica `Buried Alive` (hasta tres criaturas al cementerio), `Erode` (destruye criatura o planeswalker y permite a su controlador buscar básica), `Loyal Tutor` (revela y coloca un planeswalker al tope) y `Ugin, Eye of the Storms` (disparadores, `+2`, `0`, `-11`, filtro por colores impresos/Devoid y fichas declaradas, y permiso de lanzamiento gratis hasta fin del turno). El filtro de Ugin no evalúa efectos continuos que cambien el color de un permanente. Las pruebas P-21 de `Dance of the Dead` comprueban retorno girado, bono +1/+1, restricción de enderezado, mantenimiento con pago/declinación y sacrificio al salir el Aura. `AminatouDeckCoverageTests` prueba las tres etapas de `Living Death`, el filtro y token de `Swan Song`, la elección de hasta cinco tierras de cualquier jugador para `Peregrine Drake` (incluye tierras ya enderezadas), la búsqueda básica girada tras `Path to Exile`, las tres habilidades de lealtad de `Aminatou` y ambas direcciones del intercambio en una mesa de cuatro jugadores. La prueba no cubre todas las interacciones con permanentes modificados o jugadores eliminados. Las otras fetchlands/filtro registradas no tienen prueba directa identificada para su habilidad. `Necromancy`, *Flashback* de `Sevinne's Reclamation`, los modos de `Farewell`, *Overload* de `Vandalblast` y la reducción por pago de vida de `Toxic Deluge` quedan pendientes de cobertura específica.
 

@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using MtgEngine.Core.Mana;
 
 namespace GodotClient.Services;
 
 /// <summary>
 /// Convierte símbolos de maná MTG ({W}, {U}, {B}, {R}, {G}, {C}, {T}, {X}, {0..16}, híbridos y phyrexianos)
-/// a BBCode con los glifos vectoriales de Mana Font (res://Assets/Fonts/mana.ttf).
+/// a BBCode usando los SVG oficiales de WotC (res://Assets/Symbols/*.svg) o glifos de Mana Font (mana.ttf).
 /// </summary>
 public static partial class ManaSymbolFormatter
 {
@@ -36,15 +37,28 @@ public static partial class ManaSymbolFormatter
     [GeneratedRegex(@"\{([^}]+)\}")]
     private static partial Regex BraceSymbolRegex();
 
-    public static string ToBbCode(string? rawText, bool useManaFont = true)
+    public static bool ContainsManaBraces(string? text) =>
+        !string.IsNullOrEmpty(text) && BraceSymbolRegex().IsMatch(text);
+
+    public static string GetManaFontGlyph(ManaColor color) =>
+        Glyphs[ManaSymbolIconCatalog.GetSymbolCode(color)].Glyph;
+
+    public static string ToBbCode(string? rawText, bool useManaFont = true) =>
+        ToRichBbCode(rawText, preferSvgIcons: false, useManaFont: useManaFont);
+
+    public static string ToRichBbCode(string? rawText, bool preferSvgIcons = true, bool useManaFont = true, int iconSize = 15)
     {
         if (string.IsNullOrEmpty(rawText)) return string.Empty;
         var escaped = EscapeBbCode(rawText);
-        return BraceSymbolRegex().Replace(escaped, match => FormatSymbol(match.Groups[1].Value.Trim(), useManaFont));
+        return BraceSymbolRegex().Replace(escaped, match =>
+            FormatSymbol(match.Groups[1].Value.Trim(), preferSvgIcons, useManaFont, iconSize));
     }
 
-    private static string FormatSymbol(string token, bool useManaFont)
+    private static string FormatSymbol(string token, bool preferSvgIcons, bool useManaFont, int iconSize)
     {
+        if (preferSvgIcons && ManaSymbolIconCatalog.TryGetSymbolResourcePath(token, out var svgPath))
+            return $"[img={iconSize}x{iconSize}]{svgPath}[/img]";
+
         if (Glyphs.TryGetValue(token, out var single))
         {
             return useManaFont

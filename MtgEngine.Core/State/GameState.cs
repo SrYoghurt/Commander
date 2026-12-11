@@ -69,6 +69,7 @@ public sealed partial class GameState
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
         Emblems = [.. source.Emblems];
         SpellsCantBeCastThisTurn = source.SpellsCantBeCastThisTurn;
+        PreventCombatDamageThisTurn = source.PreventCombatDamageThisTurn;
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
         ActivePlayerIndex = source.ActivePlayerIndex;
@@ -89,6 +90,7 @@ public sealed partial class GameState
     }
 
     public bool SpellsCantBeCastThisTurn { get; set; }
+    public bool PreventCombatDamageThisTurn { get; set; }
     public bool IsInMulliganPhase { get; set; }
     public int TurnNumber { get; set; }
     public int ActivePlayerIndex { get; set; }

@@ -37,4 +37,6 @@ public sealed record ActivatedAbilityDefinition(
     CounterType? CounterCostType = null,
     int CounterCostAmount = 0,
     bool ReturnSelfToHand = false,
-    bool TapControlledCreatureCost = false);
+    bool TapControlledCreatureCost = false,
+    string? TapControlledTypeCost = null,
+    int TapControlledTypeCount = 1);

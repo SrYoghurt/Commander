@@ -11,7 +11,7 @@ public sealed class CombatDamageResolver
 {
     public void Resolve(GameState state, StateBasedActionProcessor sba, List<GameEvent> events)
     {
-        if (state.Combat.AttackerToDefender.Count == 0)
+        if (state.Combat.AttackerToDefender.Count == 0 || state.PreventCombatDamageThisTurn)
         {
             return;
         }

@@ -17,6 +17,7 @@ public partial class PlayerBattlefieldPanel : VBoxContainer
     private CardRowContainer _supportRow = null!;
 
     public event Action<CardView>? CardHovered;
+    public event Action<CardView>? CardUnhovered;
     public event Action<CardView>? CardClicked;
 
     public override void _Ready()
@@ -48,16 +49,19 @@ public partial class PlayerBattlefieldPanel : VBoxContainer
             if (subscribe)
             {
                 row.CardHovered += OnRowHovered;
+                row.CardUnhovered += OnRowUnhovered;
                 row.CardClicked += OnRowClicked;
             }
             else
             {
                 row.CardHovered -= OnRowHovered;
+                row.CardUnhovered -= OnRowUnhovered;
                 row.CardClicked -= OnRowClicked;
             }
         }
     }
 
     private void OnRowHovered(CardView card) => CardHovered?.Invoke(card);
+    private void OnRowUnhovered(CardView card) => CardUnhovered?.Invoke(card);
     private void OnRowClicked(CardView card) => CardClicked?.Invoke(card);
 }

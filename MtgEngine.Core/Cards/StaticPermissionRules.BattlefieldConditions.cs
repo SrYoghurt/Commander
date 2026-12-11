@@ -6,11 +6,61 @@ namespace MtgEngine.Core.Cards;
 
 public static partial class StaticPermissionRules
 {
+    private static readonly HashSet<string> ActiveTurnOpponentLockPermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Grand Abolisher"
+    };
+
+    private static readonly HashSet<string> AllArtifactAbilityBlockers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Collector Ouphe"
+    };
+
+    // P-21: bloqueadores asimétricos de habilidades activadas de artefactos rivales.
+    private static readonly HashSet<string> OpponentArtifactAbilityBlockers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Karn, the Great Creator"
+    };
+
     public static bool IsRestrictedToOwnTurnCasting(GameState state, int casterId)
     {
         var activePlayerId = state.Players[state.ActivePlayerIndex].PlayerId;
         if (activePlayerId == casterId) return false;
-        return state.Battlefield.Any(id => OwnTurnOnlyCasters.Contains(CardFaceHelper.GetName(state.GetCard(id))));
+        return state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            var name = CardFaceHelper.GetName(perm);
+            return OwnTurnOnlyCasters.Contains(name)
+                || (perm.ControllerId == activePlayerId && ActiveTurnOpponentLockPermits.Contains(name));
+        });
+    }
+
+    public static string? GetActivatedAbilityBlockReason(GameState state, int playerId, CardInstance permanent)
+    {
+        var isArtifact = CardCharacteristicEvaluator.HasType(state, permanent, "Artifact");
+        if (isArtifact)
+        {
+            foreach (var id in state.Battlefield)
+            {
+                var perm = state.GetCard(id);
+                var name = CardFaceHelper.GetName(perm);
+                if (AllArtifactAbilityBlockers.Contains(name))
+                    return $"Las habilidades activadas de artefactos no pueden activarse mientras {name} esté en mesa.";
+                if (perm.ControllerId != playerId && OpponentArtifactAbilityBlockers.Contains(name))
+                    return $"Las habilidades activadas de tus artefactos no pueden activarse mientras un oponente controle {name}.";
+            }
+        }
+
+        var activePlayerId = state.Players[state.ActivePlayerIndex].PlayerId;
+        if (activePlayerId != playerId
+            && ControlsAny(state, activePlayerId, ActiveTurnOpponentLockPermits)
+            && (isArtifact || CardCharacteristicEvaluator.IsCreature(state, permanent)
+                || CardCharacteristicEvaluator.HasType(state, permanent, "Enchantment")))
+        {
+            return "No puedes activar habilidades de artefactos, criaturas o encantamientos durante el turno del controlador de Grand Abolisher.";
+        }
+
+        return null;
     }
 
     public static string? ValidateStaticCastRestriction(GameState state, int casterId, CardDefinition card) =>

@@ -18,7 +18,7 @@ public sealed class YgraDeckCoverageMatrixTests
     ];
 
     [Fact]
-    public void Matrix_ShouldClassifyEachUniqueYgraDeckCardExactlyOnce()
+    public void P21_Matrix_ShouldClassifyEachUniqueYgraDeckCardExactlyOnce()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var deckPath = Path.Combine(root, "Data", "decks", "ygra_beatdown.txt");
@@ -39,11 +39,16 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(deckCards.Count, matrixCards.Length);
         Assert.Equal(matrixCards.Length, matrixCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(deckCards.SetEquals(matrixCards), "La matriz debe cubrir todas las cartas únicas del mazo y ninguna otra.");
-        Assert.Equal(28, matrixRows.Count(row => row[2] == "Efecto específico probado"));
+        Assert.Equal(47, matrixRows.Count(row => row[2] == "Efecto específico probado"));
         Assert.Equal(15, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
-        Assert.Equal(13, matrixRows.Count(row => row[2] == "Solo definición o script"));
-        Assert.Equal(30, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
+        Assert.Equal(11, matrixRows.Count(row => row[2] == "Solo definición o script"));
+        Assert.Equal(13, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
         Assert.Contains(matrixRows, row => row[1] == "Prosperous Innkeeper" && row[2] == Categories[0]);
+        Assert.All(new[]
+        {
+            "Arcane Signet", "Bag End Banquet", "Birds of Paradise", "Campsite Cuisine", "Circle of Dreams Druid", "Culling Ritual",
+            "Elves of Deep Shadow", "Fyndhorn Elves", "Gilded Goose", "Heroic Intervention", "Sol Ring", "The Cabbage Merchant"
+        }, card => Assert.Contains(matrixRows, row => row[1] == card && row[2] == Categories[0]));
     }
 
     [Fact]
@@ -181,8 +186,8 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixLines = File.ReadAllLines(matrixPath);
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Aminatou_control_B3.txt"] = (97, 34, 22, 4, 37),
-            ["Multiverse_Reforged.txt"] = (100, 19, 24, 6, 51)
+            ["Aminatou_control_B3.txt"] = (97, 39, 22, 4, 32),
+            ["Multiverse_Reforged.txt"] = (100, 49, 24, 6, 21)
         };
 
         foreach (var expected in expectedCounts)

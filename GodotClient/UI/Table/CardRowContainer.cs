@@ -21,6 +21,7 @@ public partial class CardRowContainer : ScrollContainer
     public bool CenterContent { get; set; }
 
     public event Action<CardView>? CardHovered;
+    public event Action<CardView>? CardUnhovered;
     public event Action<CardView>? CardClicked;
 
     public override void _Ready()
@@ -65,9 +66,17 @@ public partial class CardRowContainer : ScrollContainer
         }
     }
 
+    public CardTileView? FindTile(int instanceId)
+    {
+        foreach (var tile in _tiles)
+            if (IsInstanceValid(tile) && tile.BoundInstanceId == instanceId && tile.IsVisibleInTree()) return tile;
+        return null;
+    }
+
     private void RegisterTile(CardTileView tile)
     {
         tile.Hovered += OnTileHovered;
+        tile.Unhovered += OnTileUnhovered;
         tile.Clicked += OnTileClicked;
         _tiles.Add(tile);
     }
@@ -84,6 +93,7 @@ public partial class CardRowContainer : ScrollContainer
         {
             if (!IsInstanceValid(tile)) continue;
             tile.Hovered -= OnTileHovered;
+            tile.Unhovered -= OnTileUnhovered;
             tile.Clicked -= OnTileClicked;
         }
 
@@ -97,5 +107,6 @@ public partial class CardRowContainer : ScrollContainer
     }
 
     private void OnTileHovered(CardView card) => CardHovered?.Invoke(card);
+    private void OnTileUnhovered(CardView card) => CardUnhovered?.Invoke(card);
     private void OnTileClicked(CardView card) => CardClicked?.Invoke(card);
 }

@@ -64,8 +64,10 @@ public static class LayerEvaluator
         // Capa 7 (7a */* -> 7b fijadores base -> 7c contadores, EOT y buffs estáticos)
         var (power, toughness) = EvaluatePowerToughness(state, context, card, isCreature, belloAnimated, activeAnim);
         var typeLine = BuildEffectiveTypeLine(card, types, subtypes);
+        var isLand = types.Any(t => t.Equals("Land", StringComparison.OrdinalIgnoreCase));
+        var affectingSources = ContinuousEffectLinkCollector.CollectAffectingSources(state, context, card, isCreature, isLand, belloAnimated);
 
-        return new EffectiveCharacteristics(types, subtypes, keywords, power, toughness, typeLine, isCreature);
+        return new EffectiveCharacteristics(types, subtypes, keywords, power, toughness, typeLine, isCreature, affectingSources);
     }
 
     public static bool IsBelloAnimated(BattlefieldLayerContext context, CardInstance card)
@@ -125,6 +127,9 @@ public static class LayerEvaluator
         }
 
         if (card.CurrentZone != Zone.Battlefield || !isCreature) return;
+        if (CardFaceHelper.GetName(card).Equals("Razorkin Needlehead", StringComparison.OrdinalIgnoreCase)
+            && context.ActivePlayerId == card.ControllerId)
+            AddUnique(keywords, "First strike");
         ProsperStaticRules.ApplySelfKeywords(state, card, keywords);
         var isAttacking = state.Combat.AttackerToDefender.ContainsKey(card.InstanceId);
         foreach (var buff in context.StaticBuffs)
@@ -218,4 +223,5 @@ public sealed record EffectiveCharacteristics(
     int Power,
     int Toughness,
     string TypeLine,
-    bool IsCreature);
+    bool IsCreature,
+    IReadOnlyList<int>? AffectingSourceIds = null);

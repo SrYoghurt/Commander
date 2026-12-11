@@ -56,6 +56,7 @@ public sealed class PlayerState
         MaxInstantSorceryManaValueThisTurn = source.MaxInstantSorceryManaValueThisTurn;
         CastBlueOrBlackSpellThisTurn = source.CastBlueOrBlackSpellThisTurn;
         SpellsCannotBeCounteredThisTurn = source.SpellsCannotBeCounteredThisTurn;
+        HasPermanentNoMaxHandSize = source.HasPermanentNoMaxHandSize;
         AttemptedDrawFromEmptyLibrary = source.AttemptedDrawFromEmptyLibrary;
         CantGainLifeThisTurn = source.CantGainLifeThisTurn;
         LifeTotalCantChangeUntilNextTurn = source.LifeTotalCantChangeUntilNextTurn;
@@ -98,6 +99,7 @@ public sealed class PlayerState
     public int MaxInstantSorceryManaValueThisTurn { get; set; }
     public bool CastBlueOrBlackSpellThisTurn { get; set; }
     public bool SpellsCannotBeCounteredThisTurn { get; set; }
+    public bool HasPermanentNoMaxHandSize { get; set; }
     public bool AttemptedDrawFromEmptyLibrary { get; set; }
     public bool CantGainLifeThisTurn { get; set; }
     public bool LifeTotalCantChangeUntilNextTurn { get; set; }

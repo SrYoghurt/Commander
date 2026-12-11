@@ -48,6 +48,10 @@ public static partial class ResourceEffectHandlers
     {
         if (count <= 0) return;
         if (applyReplacement) count += TokenReplacementRegistry.GetAdditionalTokenCount(state, controllerId, name);
+        var multiplier = applyReplacement ? TokenReplacementRegistry.GetTokenMultiplier(state, controllerId) : 1;
+        var bonusTreasures = applyReplacement ? TokenReplacementRegistry.GetBonusTreasuresForFood(state, controllerId, name, count) : 0;
+        count *= multiplier;
+        bonusTreasures *= multiplier;
 
         var addsFood = applyReplacement && ControlsCard(state, controllerId, "Peregrin Took");
         var manufactors = applyReplacement ? CountAcademyManufactors(state, controllerId) : 0;
@@ -92,6 +96,13 @@ public static partial class ResourceEffectHandlers
             }
         }
 
+        if (bonusTreasures > 0)
+        {
+            for (var t = 0; t < bonusTreasures; t++)
+                CreateTokenInstance(state, controllerId, "Treasure", 0, 0, events, "Artifact Token — Treasure");
+            createdTokenCount += bonusTreasures;
+        }
+
         if (applyReplacement) AddChatterfangSquirrels(state, controllerId, createdTokenCount, events);
     }
 
@@ -99,6 +110,7 @@ public static partial class ResourceEffectHandlers
     {
         if (count <= 0) return;
         count += TokenReplacementRegistry.GetAdditionalTokenCount(state, controllerId, CardFaceHelper.GetName(template));
+        count *= TokenReplacementRegistry.GetTokenMultiplier(state, controllerId);
         var addsFood = ControlsCard(state, controllerId, "Peregrin Took");
         var manufactors = CountAcademyManufactors(state, controllerId);
         var academySetsPerToken = manufactors == 0 ? 0 : Math.Min(27, (int)Math.Pow(3, manufactors - 1));
@@ -148,9 +160,10 @@ public static partial class ResourceEffectHandlers
     {
         var token = state.CreateCardInstance(template.Definition, controllerId, Zone.Battlefield, isToken: true);
         token.CopiedDefinition = template.Definition;
+        token.IsTapped = PermanentLifecycleHelper.ShouldEnterTappedByStaticRules(state, token);
         token.HasSummoningSickness = CardTypeHelper.IsCreature(token.Definition)
             && !CardCharacteristicEvaluator.HasKeyword(state, token, "Haste");
-        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, CardFaceHelper.GetName(token), controllerId, false));
+        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, CardFaceHelper.GetName(token), controllerId, token.IsTapped));
     }
 
     private static void CreateTokenInstance(
@@ -187,9 +200,9 @@ public static partial class ResourceEffectHandlers
         };
 
         var token = state.CreateCardInstance(tokenDef, controllerId, Zone.Battlefield, isToken: true);
-        token.IsTapped = entersTapped;
+        token.IsTapped = entersTapped || PermanentLifecycleHelper.ShouldEnterTappedByStaticRules(state, token);
         token.HasSummoningSickness = isCreature && !CardCharacteristicEvaluator.HasKeyword(token, "Haste");
-        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, entersTapped));
+        events.Add(new PermanentEnteredBattlefieldEvent(token.InstanceId, token.Definition.Name, token.ControllerId, token.IsTapped));
     }
 
     private static void AddChatterfangSquirrels(GameState state, int controllerId, int count, List<GameEvent> events)

@@ -32,6 +32,9 @@ public static class CardCharacteristicEvaluator
     public static bool IsCreature(GameState state, CardInstance card) =>
         LayerEvaluator.Evaluate(state, card).IsCreature;
 
+    public static bool HasType(GameState state, CardInstance card, string type) =>
+        LayerEvaluator.Evaluate(state, card).Types.Any(t => t.Equals(type, StringComparison.OrdinalIgnoreCase));
+
     public static bool CanBeTargetedBy(GameState state, CardInstance card, int chooserPlayerId) =>
         !HasKeyword(state, card, "Shroud")
         && (card.ControllerId == chooserPlayerId || !HasKeyword(state, card, "Hexproof"));

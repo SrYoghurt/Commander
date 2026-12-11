@@ -35,25 +35,31 @@ public sealed class BattlefieldLayerContext
 
     private BattlefieldLayerContext(
         int activePlayerId,
-        bool grantsSwampGlobally,
-        bool grantsForestGlobally,
-        HashSet<int> basicLandGrantorControllers,
-        HashSet<int> activeBelloControllers,
+        IReadOnlyList<int> swampGrantorIds,
+        IReadOnlyList<int> forestGrantorIds,
+        IReadOnlyList<(int SourceId, int ControllerId)> basicLandGrantors,
+        IReadOnlyList<(int SourceId, int ControllerId)> activeBelloSources,
         HashSet<int> foodGrantingYgraIds,
         IReadOnlyList<StaticBuffEffect> staticBuffs)
     {
         ActivePlayerId = activePlayerId;
-        GrantsSwampGlobally = grantsSwampGlobally;
-        GrantsForestGlobally = grantsForestGlobally;
-        BasicLandGrantorControllers = basicLandGrantorControllers;
-        ActiveBelloControllers = activeBelloControllers;
+        SwampGrantorIds = swampGrantorIds;
+        ForestGrantorIds = forestGrantorIds;
+        BasicLandGrantors = basicLandGrantors;
+        ActiveBelloSources = activeBelloSources;
+        BasicLandGrantorControllers = basicLandGrantors.Select(x => x.ControllerId).ToHashSet();
+        ActiveBelloControllers = activeBelloSources.Select(x => x.ControllerId).ToHashSet();
         FoodGrantingYgraIds = foodGrantingYgraIds;
         StaticBuffs = staticBuffs;
     }
 
     public int ActivePlayerId { get; }
-    public bool GrantsSwampGlobally { get; }
-    public bool GrantsForestGlobally { get; }
+    public IReadOnlyList<int> SwampGrantorIds { get; }
+    public IReadOnlyList<int> ForestGrantorIds { get; }
+    public IReadOnlyList<(int SourceId, int ControllerId)> BasicLandGrantors { get; }
+    public IReadOnlyList<(int SourceId, int ControllerId)> ActiveBelloSources { get; }
+    public bool GrantsSwampGlobally => SwampGrantorIds.Count > 0;
+    public bool GrantsForestGlobally => ForestGrantorIds.Count > 0;
     public HashSet<int> BasicLandGrantorControllers { get; }
     public HashSet<int> ActiveBelloControllers { get; }
     public HashSet<int> FoodGrantingYgraIds { get; }
@@ -62,10 +68,10 @@ public sealed class BattlefieldLayerContext
     public static BattlefieldLayerContext Create(GameState state)
     {
         var activePlayerId = state.Players[state.ActivePlayerIndex].PlayerId;
-        var grantsSwamp = false;
-        var grantsForest = false;
-        var basicGrantors = new HashSet<int>();
-        var belloControllers = new HashSet<int>();
+        var swampGrantors = new List<int>();
+        var forestGrantors = new List<int>();
+        var basicGrantors = new List<(int SourceId, int ControllerId)>();
+        var belloSources = new List<(int SourceId, int ControllerId)>();
         var foodGrantingYgraIds = new HashSet<int>();
         var buffs = new List<StaticBuffEffect>();
 
@@ -73,24 +79,24 @@ public sealed class BattlefieldLayerContext
         {
             var perm = state.GetCard(id);
             var def = perm.Definition;
-            if (Matches(def, "Urborg, Tomb of Yawgmoth", "Each land is a Swamp in addition to its other land types.")) grantsSwamp = true;
-            if (Matches(def, "Yavimaya, Cradle of Growth", "Each land is a Forest in addition to its other land types.")) grantsForest = true;
-            if (IsEveryBasicLandTypeGrantor(def)) basicGrantors.Add(perm.ControllerId);
+            if (Matches(def, "Urborg, Tomb of Yawgmoth", "Each land is a Swamp in addition to its other land types.")) swampGrantors.Add(perm.InstanceId);
+            if (Matches(def, "Yavimaya, Cradle of Growth", "Each land is a Forest in addition to its other land types.")) forestGrantors.Add(perm.InstanceId);
+            if (IsEveryBasicLandTypeGrantor(def)) basicGrantors.Add((perm.InstanceId, perm.ControllerId));
             if (perm.ControllerId == activePlayerId && ActiveTurnArtifactEnchantmentAnimators.Contains(def.Name))
-                belloControllers.Add(perm.ControllerId);
+                belloSources.Add((perm.InstanceId, perm.ControllerId));
             if (def.Name.Equals("Ygra, Eater of All", StringComparison.OrdinalIgnoreCase))
                 foodGrantingYgraIds.Add(perm.InstanceId);
-            CollectStaticBuff(def, perm.ControllerId, activePlayerId, buffs);
+            CollectStaticBuff(perm.InstanceId, def, perm.ControllerId, activePlayerId, buffs);
         }
 
-        return new(activePlayerId, grantsSwamp, grantsForest, basicGrantors, belloControllers, foodGrantingYgraIds, buffs);
+        return new(activePlayerId, swampGrantors, forestGrantors, basicGrantors, belloSources, foodGrantingYgraIds, buffs);
     }
 
-    private static void CollectStaticBuff(CardDefinition def, int controllerId, int activePlayerId, List<StaticBuffEffect> buffs)
+    private static void CollectStaticBuff(int sourceId, CardDefinition def, int controllerId, int activePlayerId, List<StaticBuffEffect> buffs)
     {
         if (!StaticBuffRegistry.TryGetValue(def.Name, out var rule)) return;
         if (rule.ControllerTurnOnly && controllerId != activePlayerId) return;
-        buffs.Add(new(controllerId, rule.PowerDelta, rule.ToughnessDelta, rule.Keywords, rule.AttackingOnly));
+        buffs.Add(new(controllerId, rule.PowerDelta, rule.ToughnessDelta, rule.Keywords, rule.AttackingOnly, sourceId));
     }
 
     private static bool IsEveryBasicLandTypeGrantor(CardDefinition def) =>
@@ -107,4 +113,5 @@ public sealed record StaticBuffEffect(
     int PowerDelta,
     int ToughnessDelta,
     string[] Keywords,
-    bool AttackingOnly);
+    bool AttackingOnly,
+    int SourceInstanceId = -1);

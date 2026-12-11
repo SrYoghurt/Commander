@@ -26,6 +26,7 @@
 | UX-14 | Info | El elemento de menú indica "esperando a otro jugador" cuando Pasar prioridad de bots está deshabilitado. | Implementado en código; probar en editor |
 | UX-15 | Alta | Los prompts de lanzamiento/habilidades/maná aparecen anclados a la carta, y las cartas jugables desde cementerio/exilio muestran opciones compatibles con permisos disponibles; el maná se elige con símbolos. | Implementado y probado (P-27); revisar colocación/legibilidad en editor. Las habilidades activadas específicas de esas zonas dependen de que el motor las proyecte. |
 | UX-16 | Baja | Las zonas propias de criaturas, tierras y permanentes de soporte muestran solo las cartas, sin rótulos; las filas son más planas y los comandantes están centrados. | Implementado y probado (P-27); comprobar proporciones y centrado en editor. |
+| UX-17 | Media | El tooltip de las cartas de la mano se muestra en una capa propia por encima de la carta, con texto ajustable y límites laterales; conserva el tooltip nativo en otras zonas. | Implementado y probado (P-27); falta comprobar ubicación, tamaño y legibilidad en editor. |
 
 ## 2. Cambios sugeridos
 
@@ -53,6 +54,7 @@
 - [ ] Minimizar el registro y provocar una acción inválida: ¿se ve la banda y el motivo? (UX-07, P-27)
 - [ ] Pulsar Espacio con `PendingOptionChoice`: ¿no pasa prioridad ni pierde el prompt? (UX-06, P-27)
 - [ ] Sin maná suficiente, clicar hechizo y habilidad: ¿el prompt aparece sobre la carta y no en la barra inferior? (UX-15, P-27)
+- [ ] Pasar el cursor por una carta de la mano: ¿el tooltip aparece encima, cabe en pantalla y se mantiene al mover el cursor sobre él? (UX-17, P-27)
 - [ ] Clicar una fuente de maná y cartas jugables del cementerio/exilio: ¿el símbolo y las opciones quedan visibles junto a la carta? (UX-15, P-27)
 - [ ] Partida de 2 y 3 jugadores: ¿paneles vacíos? (UX-11)
 - [ ] Captura de la mesa en 4P con un prompt abierto (UX-12)

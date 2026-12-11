@@ -163,8 +163,11 @@ public static class CardChoiceManager
         state.MoveCardZone(cardId, Zone.Battlefield);
         card.ControllerId = controllerId;
         card.IsTapped = entersTapped;
+        card.HasSummoningSickness = CardFaceHelper.IsCreature(card)
+            && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
+        PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card, state: state);
         events.Add(new ZoneChangedEvent(cardId, fromZone, Zone.Battlefield));
-        events.Add(new PermanentEnteredBattlefieldEvent(cardId, card.Definition.Name, controllerId, entersTapped));
+        events.Add(new PermanentEnteredBattlefieldEvent(cardId, card.Definition.Name, controllerId, card.IsTapped));
     }
 
     private static void ReorderTopOfLibrary(GameState state, int playerId, IReadOnlyList<int> topToBottomOrder)

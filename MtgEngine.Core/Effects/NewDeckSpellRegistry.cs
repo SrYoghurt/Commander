@@ -52,6 +52,7 @@ internal static class NewDeckSpellRegistry
         map["Erode"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker objetivo", ResolveErode);
         ProsperDeckSpellRegistry.Register(map);
         AlternativeCostSpellRegistry.Register(map);
+        MultiDeckStapleSpellRegistry.Register(map);
         return map;
     }
 

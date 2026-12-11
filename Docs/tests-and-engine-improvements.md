@@ -6,7 +6,7 @@ Mejorar la calidad de `MtgEngine.Tests/Engine` y aumentar la robustez y mantenib
 
 ## Estado de avance
 
-Estado sincronizado desde la integración `1fd4a3e`, las actualizaciones P-21/P-24/P-25 del 2026-12-08 y P-27 del 2026-12-09; las entradas fechadas abajo conservan sus resultados históricos.
+Estado sincronizado desde la integración `1fd4a3e`, las actualizaciones P-21/P-24/P-25 del 2026-12-08, P-27 del 2026-12-09 y la mejora visual UX/UI de VFX de cartas, vínculos de efectos continuos, prompts centrados con simbología oficial SVG de WotC, botón «Atacar con todo» y tooltip de mano anclado encima de la carta (`484/484` en `MtgEngine.Tests`, `65/65` en `GodotClient.Tests`, `16/16` en `GameLauncher.Tests`); las entradas fechadas abajo conservan sus resultados históricos.
 
 ### Aplicado
 
@@ -214,3 +214,28 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 - Suite completa: `MtgEngine.Tests` 448/448, `GodotClient.Tests` 42/42 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Se añadieron dos pruebas P-27 para verificar la retirada de encabezados, la jerarquía compacta y el centrado exclusivo de la fila de comandantes.
 - `PlayerBattlefieldPanel.tscn` ya no muestra los rótulos de criaturas, tierras ni artefactos/encantamientos; se aplanó la jerarquía de filas y redujeron márgenes/separaciones. `CardRowContainer` permite centrar contenido y solo se activa para la zona de comandante.
 - Se sincronizó `Docs/DeckCoverageMatrix.md`: el test reproducible indicó `121/15/259/276` en la línea base de nueve mazos. Godot 4.7.2 aún debe revisarse visualmente en el editor para confirmar la proporción de las zonas.
+
+## Ampliación 2026-12-10 — P-21 cobertura adicional de Ygra
+
+- Suite completa: `MtgEngine.Tests` 466/466, `GodotClient.Tests` 64/64 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Las pruebas focalizadas P-21 pasan 18/18 en el motor y 2/2 en cliente.
+- Se añadieron resoluciones/pruebas de `Bag End Banquet` (tres Foods al entrar y maná colorless por cada Food propio), `Circle of Dreams Druid` (maná por criatura propia), `Elves of Deep Shadow` (daño propio al producir `{B}`), `Fyndhorn Elves`, `Birds of Paradise` (cinco colores disponibles), `Sol Ring`, `Gilded Goose` (ETB y las dos habilidades), `Heroic Intervention` (todos los permanentes propios), y `Culling Ritual` (destrucción y elección negro/verde por permanente). `Arcane Signet` se reclasifica con su prueba P-24 existente.
+- Se implementaron los disparadores y habilidad de maná de `The Cabbage Merchant`, el trigger ETB parcial de `Campsite Cuisine`, costes para girar varios permanentes del tipo indicado, y el flujo de Godot que selecciona cartas de coste antes del color. La rama de ataque de `Campsite Cuisine` sigue pendiente; el test de daño de `The Cabbage Merchant` introduce el evento de combate al gestor de triggers, no simula toda la fase de combate.
+- `YgraDeckCoverageMatrixTests` valida la nueva clasificación: Ygra `40/15/11/20`; línea base de nueve mazos `133/15/257/266`. Se revisaron íntegramente los 46 archivos de `MtgEngine.Tests/Effects`, sin afirmar una auditoría funcional completa del resto de carpetas ni del mazo.
+
+## Ampliación 2026-12-10 — P-27 tooltip encima de la mano
+
+- La regresión P-27 comprueba el ajuste de línea, el ancho de 300 px y el anclaje por encima de la carta en mano; las cartas de otras zonas conservan el tooltip nativo.
+- `HandCardHoverTooltip` es una capa propia de `TableView`, posicionada sobre la carta y limitada horizontalmente al viewport. El cierre diferido permite mover el cursor desde la carta al tooltip; falta confirmar visualmente ubicación, tamaño y legibilidad en el editor.
+
+## Ampliación 2026-12-10 — P-27 borde metálico para tooltips y prompts
+
+- Suite completa: `MtgEngine.Tests` 484/484, `GodotClient.Tests` 65/65 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`). Pruebas focalizadas de tooltips/prompts: 5/5.
+- Los tooltips de cartas —incluido el tooltip flotante sobre la mano— y los cuatro prompts de decisión usan un borde plateado tipo acero (`Color(0.72, 0.75, 0.79)`), conservando el fondo oscuro y las dimensiones existentes.
+- Godot 4.7.2 inició el proyecto en modo headless sin errores; queda pendiente revisar visualmente el acabado metálico en el editor.
+
+## Ampliación 2026-12-11 — P-21 planeswalkers de Multiverse Reforged (integración desde `dev-perplexity-planeswalkers`)
+
+- Suite completa: `MtgEngine.Tests` 500/500, `GodotClient.Tests` 67/67 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
+- Se integraron y adaptaron los 19 planeswalkers de `Multiverse_Reforged.txt` (`MultiversePlaneswalkerRegistry` + 6 archivos de reglas) con 4 nuevos `TargetKind` (`ColoredPermanent`, `OpponentCreatureWithManaValueThreeOrMore`, `NoncreaturePermanent`, `ControlledCreatureOrPlaneswalker`), proyección de `CardView.ManaValue` y soporte completo en `GodotClient/Services/TableTargetFilter`.
+- Correcciones sobre la rama de origen: import faltante en `AjaniUnrelentingRules`, `CardTypeHelper.IsColored` seguro ante `Colors` nulo, deduplicación de robo de control (`ResolveGainControlOfTarget`), duplicación global de fichas de *Elspeth, Storm Slayer* en `TokenReplacementRegistry`, estática de *Karn, the Great Creator* en `StaticPermissionRules` y de *Ugin, the Ineffable* en `SpellCostCalculator`, creación de ficha de *The Eternal Wanderer* vía `ResourceEffectHandlers.CreateToken`, inicialización ETB con `state` en *Jace, Multiverse Architect* `-3` y en `CardChoiceManager.MoveToBattlefield` para *Ugin, the Spirit Dragon* `-10`.
+- `YgraDeckCoverageMatrixTests` valida los nuevos totales: línea base `177/15/257/222`, Ygra `47/15/11/13` (por *Karn*) y Multiverse Reforged `49/24/6/21`.

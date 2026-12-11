@@ -90,8 +90,17 @@ public static class PermanentLifecycleHelper
             && int.TryParse(CardFaceHelper.GetBaseLoyalty(card), out var loyalty)
             && loyalty > 0)
         {
-            card.Counters[CounterType.Loyalty] = loyalty;
+            var oathBonus = state is null ? 0 : state.Battlefield.Count(id =>
+            {
+                var p = state.GetCard(id);
+                return p.ControllerId == card.ControllerId
+                    && CardFaceHelper.GetName(p).Equals("Oath of Gideon", StringComparison.OrdinalIgnoreCase);
+            });
+            card.Counters[CounterType.Loyalty] = loyalty + oathBonus;
         }
+
+        if (state is not null && ShouldEnterTappedByStaticRules(state, card))
+            card.IsTapped = true;
 
         if (SplitAndSpecialMechanicsRules.EntersPrepared(card.Definition))
         {
@@ -119,6 +128,28 @@ public static class PermanentLifecycleHelper
         }
 
         WishclawTalismanRules.InitializeCounters(card);
+    }
+
+    public static bool ShouldEnterTappedByStaticRules(GameState state, CardInstance card)
+    {
+        if (CardFaceHelper.GetName(card).Equals("Worn Powerstone", StringComparison.OrdinalIgnoreCase)
+            || card.Definition.OracleText.Contains("This artifact enters tapped.", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var isCreature = CardFaceHelper.IsCreature(card);
+        var isArtifact = CardFaceHelper.HasType(card, "Artifact");
+        if (!isCreature && !isArtifact) return false;
+
+        foreach (var id in state.Battlefield)
+        {
+            var perm = state.GetCard(id);
+            if (perm.ControllerId == card.ControllerId || perm.InstanceId == card.InstanceId) continue;
+            var name = CardFaceHelper.GetName(perm);
+            if (isCreature && name.Equals("Authority of the Consuls", StringComparison.OrdinalIgnoreCase)) return true;
+            if ((isCreature || isArtifact) && name.Equals("Blind Obedience", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 
     private static string PickDefaultChosenCreatureType(GameState state, int controllerId)
@@ -162,7 +193,7 @@ public static class PermanentLifecycleHelper
         card.IsTapped = isLand && LandEntryRules.HasUntapOverrideOnBattlefield(state, controllerId) ? false : entersTapped;
         card.HasSummoningSickness = CardFaceHelper.IsCreature(card)
             && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
-        InitializeEntersBattlefieldCounters(card);
+        InitializeEntersBattlefieldCounters(card, state: state);
 
         events.Add(new ZoneChangedEvent(cardId, Zone.Graveyard, Zone.Battlefield));
         events.Add(new PermanentEnteredBattlefieldEvent(cardId, CardFaceHelper.GetName(card), controllerId, card.IsTapped));
@@ -179,7 +210,7 @@ public static class PermanentLifecycleHelper
         card.ControllerId = controllerId;
         card.IsTransformed = true;
         card.HasSummoningSickness = CardFaceHelper.IsCreature(card) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
-        InitializeEntersBattlefieldCounters(card);
+        InitializeEntersBattlefieldCounters(card, state: state);
         events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Exile, Zone.Battlefield));
         events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), controllerId, false));
         events.Add(new PermanentTransformedEvent(card.InstanceId, CardFaceHelper.GetName(card)));

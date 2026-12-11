@@ -25,7 +25,7 @@ public partial class CardInspectorPanel : PanelContainer
         _commanderInfoLabel = GetNode<Label>("Margin/VBox/CommanderScroll/CommanderInfoLabel");
     }
 
-    public void ShowCard(CardView card, DeckCatalogService catalog)
+    public void ShowCard(CardView card, DeckCatalogService catalog, PlayerViewState? state = null)
     {
         _zoomTexture.Texture = catalog.LoadCardTexture(card.ImagePath);
         var stats = card.TypeLine.Contains("Creature", StringComparison.OrdinalIgnoreCase) ? $"\nF/R: {card.EffectivePower}/{card.EffectiveToughness} (Daño: {card.DamageMarked})" : string.Empty;
@@ -34,11 +34,14 @@ public partial class CardInspectorPanel : PanelContainer
                 ? "\nManá: Pagable con reserva actual"
                 : $"\nManá: Pagable (auto-tap sugerido: {card.AutoTapPreviewIds.Count} fuente(s))"
             : string.Empty;
+        var continuousInfo = ContinuousEffectLinkResolver.BuildInspectorSummary(state, card);
         var backInfo = card.BackFace is { } b && !card.IsTransformed
             ? $"\n\n--- Cara posterior ---\n{b.Name} {b.ManaCost}\n{b.TypeLine}\n{b.OracleText}"
             : string.Empty;
-        var plain = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}{tapHint}\n\n{card.OracleText}{backInfo}";
-        _detailsLabel.Text = ManaSymbolFormatter.ToBbCode(plain, ResourceLoader.Exists(ManaSymbolFormatter.ManaFontResourcePath));
+        var plain = $"{card.Name} {card.ManaCost}\n{card.TypeLine}{stats}{tapHint}{continuousInfo}\n\n{card.OracleText}{backInfo}";
+        var hasSvgs = ResourceLoader.Exists(ManaSymbolIconCatalog.GetManaResourcePath(MtgEngine.Core.Mana.ManaColor.White));
+        var hasFont = ResourceLoader.Exists(ManaSymbolFormatter.ManaFontResourcePath);
+        _detailsLabel.Text = ManaSymbolFormatter.ToRichBbCode(plain, hasSvgs, hasFont, iconSize: 15);
         _detailsScroll.ScrollVertical = 0;
     }
 
@@ -49,7 +52,9 @@ public partial class CardInspectorPanel : PanelContainer
         var stackDetail = string.IsNullOrWhiteSpace(item.AbilityText) ? string.Empty : $"\nEn la pila: {item.AbilityText}";
         var targets = string.IsNullOrWhiteSpace(item.TargetSummary) ? string.Empty : $"\nObjetivos: {item.TargetSummary}";
         var plain = $"{item.CardName} {item.ManaCost}\n[{kind}] {item.TypeLine}{stackDetail}{targets}\n\n{item.OracleText}".Trim();
-        _detailsLabel.Text = ManaSymbolFormatter.ToBbCode(plain, ResourceLoader.Exists(ManaSymbolFormatter.ManaFontResourcePath));
+        var hasSvgs = ResourceLoader.Exists(ManaSymbolIconCatalog.GetManaResourcePath(MtgEngine.Core.Mana.ManaColor.White));
+        var hasFont = ResourceLoader.Exists(ManaSymbolFormatter.ManaFontResourcePath);
+        _detailsLabel.Text = ManaSymbolFormatter.ToRichBbCode(plain, hasSvgs, hasFont, iconSize: 15);
         _detailsScroll.ScrollVertical = 0;
     }
 

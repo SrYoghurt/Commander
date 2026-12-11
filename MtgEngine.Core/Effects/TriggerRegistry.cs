@@ -66,6 +66,7 @@ public static class TriggerRegistry
         GiftRules.RegisterTriggers(map);
         StackManipulationSpellRegistry.RegisterTriggers(map);
         SplitAndSpecialMechanicsRules.RegisterTriggers(map);
+        MultiDeckStapleTriggerRegistry.Register(map);
         return map;
     }
 

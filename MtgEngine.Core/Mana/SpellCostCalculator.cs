@@ -27,6 +27,7 @@ public static class SpellCostCalculator
     private static readonly Dictionary<string, ControlledDiscountRule> ControlledReductionRules = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Baral, Chief of Compliance"] = InstantOrSorceryDiscount(1),
+        ["Stormcatch Mentor"] = InstantOrSorceryDiscount(1),
         ["Case of the Ransacked Lab"] = InstantOrSorceryDiscount(1),
         ["Primal Amulet"] = InstantOrSorceryDiscount(1),
         ["Primal Amulet // Primal Wellspring"] = InstantOrSorceryDiscount(1),
@@ -40,6 +41,7 @@ public static class SpellCostCalculator
         ["Mindsplice Apparatus"] = (_, perm, _, isInstantOrSorcery) =>
             isInstantOrSorcery ? perm.Counters.GetValueOrDefault(CounterType.Oil, 0) : 0,
         ["Grand Arbiter Augustin IV"] = (_, _, spell, _) => GetGrandArbiterDiscount(spell),
+        ["Ugin, the Ineffable"] = (_, _, spell, _) => CardTypeHelper.IsColorless(spell) ? 2 : 0,
         ["Rakdos, Lord of Riots"] = (state, perm, spell, _) =>
             CardTypeHelper.IsCreature(spell) ? StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, perm.ControllerId) : 0
     };

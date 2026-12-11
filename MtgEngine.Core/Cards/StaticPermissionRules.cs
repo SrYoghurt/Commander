@@ -62,7 +62,8 @@ public static partial class StaticPermissionRules
     private static readonly HashSet<string> NoMaxHandSizePermits = new(StringComparer.OrdinalIgnoreCase)
     {
         "Reliquary Tower",
-        "Thought Vessel"
+        "Thought Vessel",
+        "Decanter of Endless Water"
     };
 
     private static readonly Dictionary<string, int> AttackTaxPerCreature = new(StringComparer.OrdinalIgnoreCase)
@@ -189,7 +190,8 @@ public static partial class StaticPermissionRules
         ControlsAny(state, playerId, TopLibraryPeekPermits);
 
     public static bool HasNoMaximumHandSize(GameState state, int playerId) =>
-        Effects.EmblemRules.HasEmblem(state, playerId, EmblemKind.WrennNoMaxHandSize)
+        state.GetPlayer(playerId).HasPermanentNoMaxHandSize
+        || Effects.EmblemRules.HasEmblem(state, playerId, EmblemKind.WrennNoMaxHandSize)
         || state.Battlefield.Any(id =>
         {
             var c = state.GetCard(id);

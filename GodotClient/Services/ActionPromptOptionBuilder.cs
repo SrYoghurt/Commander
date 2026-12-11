@@ -136,6 +136,7 @@ public static class ActionPromptOptionBuilder
     private static ActionPromptContent BuildAbilityDiscard(PlayerViewState state, PendingAbilityDiscardPrompt prompt, TableActionPromptState ps)
     {
         var isSac = !string.IsNullOrWhiteSpace(prompt.Ability.SacrificeControlledType);
+        var isTap = !string.IsNullOrWhiteSpace(prompt.Ability.TapControlledTypeCost);
         var selectedFood = prompt.Ability.ForageCost
             && prompt.ChosenCardIds.Any(id => state.Battlefield.Any(card => card.InstanceId == id));
         var forageSelectionComplete = prompt.Ability.ForageCost
@@ -148,10 +149,10 @@ public static class ActionPromptOptionBuilder
                 .Where(card => prompt.ChosenCardIds.Count == 0
                     || (selectedFood && card.CurrentZone == MtgEngine.Core.State.Zone.Battlefield)
                     || (!selectedFood && card.CurrentZone == MtgEngine.Core.State.Zone.Graveyard))
-            : isSac
+            : isSac || isTap
                 ? state.Battlefield.Where(card => !prompt.ChosenCardIds.Contains(card.InstanceId))
                 : state.ViewerHand.Where(card => !prompt.ChosenCardIds.Contains(card.InstanceId));
-        var prefix = prompt.Ability.ForageCost ? "Elegir coste" : isSac ? "Sacrificar" : "Descartar";
+        var prefix = prompt.Ability.ForageCost ? "Elegir coste" : isSac ? "Sacrificar" : isTap ? "Girar" : "Descartar";
         var options = pool.Where(x => TableTargetFilter.IsValidAbilityCostCard(x, prompt.Card, prompt.Ability, state.ViewerPlayerId))
             .Select(c => new PromptOption($"{prefix}: {c.Name}", () => ps.SelectCostCard(state.ViewerPlayerId, c.InstanceId)))
             .ToArray();

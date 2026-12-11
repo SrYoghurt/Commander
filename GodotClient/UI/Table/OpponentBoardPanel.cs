@@ -25,6 +25,7 @@ public partial class OpponentBoardPanel : PanelContainer
     public event Action<PlayerPublicView>? InspectRequested;
     public event Action<PlayerPublicView>? GraveyardRequested;
     public event Action<CardView>? CardHovered;
+    public event Action<CardView>? CardUnhovered;
     public event Action<CardView>? CardClicked;
 
     public override void _Ready()
@@ -98,6 +99,7 @@ public partial class OpponentBoardPanel : PanelContainer
     private void RegisterTile(CardTileView tile)
     {
         tile.Hovered += OnTileHovered;
+        tile.Unhovered += OnTileUnhovered;
         tile.Clicked += OnTileClicked;
         _activeTiles.Add(tile);
     }
@@ -114,6 +116,7 @@ public partial class OpponentBoardPanel : PanelContainer
         {
             if (!IsInstanceValid(tile)) continue;
             tile.Hovered -= OnTileHovered;
+            tile.Unhovered -= OnTileUnhovered;
             tile.Clicked -= OnTileClicked;
         }
 
@@ -137,5 +140,6 @@ public partial class OpponentBoardPanel : PanelContainer
     }
 
     private void OnTileHovered(CardView card) => CardHovered?.Invoke(card);
+    private void OnTileUnhovered(CardView card) => CardUnhovered?.Invoke(card);
     private void OnTileClicked(CardView card) => CardClicked?.Invoke(card);
 }

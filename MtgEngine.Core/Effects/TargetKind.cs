@@ -27,5 +27,9 @@ public enum TargetKind
     NoncreatureArtifactOrEnchantment = 19,
     ControlledToken = 20,
     OpponentNonbasicLand = 21,
-    OwnedPermanent = 22
+    OwnedPermanent = 22,
+    ColoredPermanent = 23,
+    OpponentCreatureWithManaValueThreeOrMore = 24,
+    NoncreaturePermanent = 25,
+    ControlledCreatureOrPlaneswalker = 26
 }

@@ -83,11 +83,34 @@ internal static class AbilityCostCardValidator
     public static bool HasUntappedControlledCreature(GameState state, PlayerState player) =>
         state.Battlefield.Any(id => IsUntappedControlledCreature(state, state.GetCard(id), player.PlayerId));
 
+    public static string? ValidateTapControlledTypeCostCards(
+        GameState state, PlayerState player, ActivatedAbilityDefinition ability, IReadOnlyList<int>? costCardIds)
+    {
+        if (costCardIds is null || costCardIds.Count != ability.TapControlledTypeCount
+            || costCardIds.Distinct().Count() != costCardIds.Count)
+            return $"Debes elegir exactamente {ability.TapControlledTypeCount} permanente(s) enderezado(s) ({ability.TapControlledTypeCost}) para girar.";
+        return costCardIds.All(id => state.Cards.TryGetValue(id, out var card)
+                && IsUntappedControlledType(state, card, player.PlayerId, ability.TapControlledTypeCost!))
+            ? null
+            : $"Uno o más permanentes elegidos no son costes válidos ({ability.TapControlledTypeCost}).";
+    }
+
+    public static bool HasUntappedControlledType(GameState state, PlayerState player, string type, int count) =>
+        state.Battlefield.Count(id => IsUntappedControlledType(state, state.GetCard(id), player.PlayerId, type)) >= count;
+
     private static bool IsUntappedControlledCreature(GameState state, CardInstance card, int controllerId) =>
         card.CurrentZone == Zone.Battlefield
         && card.ControllerId == controllerId
         && !card.IsTapped
         && CardCharacteristicEvaluator.IsCreature(state, card);
+
+    private static bool IsUntappedControlledType(GameState state, CardInstance card, int controllerId, string type) =>
+        card.CurrentZone == Zone.Battlefield
+        && card.ControllerId == controllerId
+        && !card.IsTapped
+        && (LayerEvaluator.Evaluate(state, card).Types.Any(candidate => candidate.Equals(type, StringComparison.OrdinalIgnoreCase))
+            || CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)
+                .Any(candidate => candidate.Equals(type, StringComparison.OrdinalIgnoreCase)));
 
     public static string? ValidateLoyalty(CardInstance card, int loyaltyDelta)
     {

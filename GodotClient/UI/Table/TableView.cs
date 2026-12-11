@@ -37,6 +37,9 @@ public partial class TableView : Control
     private AcceptDialog _inspectDialog = null!;
     private ZoneBrowserDialog _zoneBrowser = null!;
     private LibrarySearchDialog _librarySearchDialog = null!;
+    private ContinuousEffectOverlay _continuousEffectOverlay = null!;
+    private HandCardHoverTooltip _handCardTooltip = null!;
+    private bool _hasAttackAllPrompt;
 
     public event System.Action? ExitMatchRequested;
 
@@ -54,7 +57,7 @@ public partial class TableView : Control
 
     private void HandleShortcut(InputEvent @event)
     {
-        if (TableShortcutHandler.TryBuildAction(@event, IsVisibleInTree(), _state, GetViewport().GuiGetFocusOwner(), _interaction.Prompts.HasPendingPrompt) is not { } action) return;
+        if (TableShortcutHandler.TryBuildAction(@event, IsVisibleInTree(), _state, GetViewport().GuiGetFocusOwner(), _interaction.Prompts.HasPendingPrompt || _hasAttackAllPrompt) is not { } action) return;
         if (action is PassPriorityAction) _interaction.Prompts.Clear();
         GetViewport().SetInputAsHandled();
         SendAction(action);
@@ -65,6 +68,8 @@ public partial class TableView : Control
     public void ApplyState(PlayerViewState state, IReadOnlyList<GameEvent> events)
     {
         _state = state;
+        _hasAttackAllPrompt = false;
+        _continuousEffectOverlay.Clear();
         _interaction.Sync(state);
 
         OpponentBoardRenderer.Render(_opponents, state, _catalog);
@@ -86,17 +91,22 @@ public partial class TableView : Control
     private void BindNodes()
     {
         const string center = "MainHBox/CenterVBox";
+        const string prompts = "CenterPromptLayer/PromptStack";
         _inspector = GetNode<CardInspectorPanel>("MainHBox/CardInspectorPanel");
         _opponents = Enumerable.Range(0, 3).Select(i => GetNode<OpponentBoardPanel>($"{center}/OpponentsRow/Opponent{i}")).ToArray();
-        _phaseBar = GetNode<PhaseStopBar>($"{center}/PhaseStopBar"); _mulliganBar = GetNode<MulliganPromptBar>($"{center}/MulliganPromptBar");
-        _actionPromptBar = GetNode<ActionPromptBar>($"{center}/ActionPromptBar"); _commanderBar = GetNode<CommanderPromptBar>($"{center}/CommanderPromptBar");
-        _cardActionPrompt = GetNode<CardActionPrompt>("CardActionPrompt");
+        _phaseBar = GetNode<PhaseStopBar>($"{center}/PhaseStopBar");
+        _mulliganBar = GetNode<MulliganPromptBar>($"{prompts}/MulliganPromptBar");
+        _actionPromptBar = GetNode<ActionPromptBar>($"{prompts}/ActionPromptBar");
+        _commanderBar = GetNode<CommanderPromptBar>($"{prompts}/CommanderPromptBar");
+        _cardActionPrompt = GetNode<CardActionPrompt>($"{prompts}/CardActionPrompt");
         const string stats = $"{center}/LocalStatsPanel/LocalStatsRow";
         _localStatsLabel = GetNode<Label>($"{stats}/LocalStatsLabel"); _manaPoolBar = GetNode<ManaPoolBar>($"{stats}/ManaPoolBar"); _myGraveyardButton = GetNode<Button>($"{stats}/MyGraveyardButton");
         _commandRow = GetNode<CardRowContainer>($"{center}/BoardSplit/CommandZonePanel/VBox/CommandZoneRow"); _battlefieldPanel = GetNode<PlayerBattlefieldPanel>($"{center}/BoardSplit/PlayerBattlefieldPanel");
         _handRow = GetNode<CardRowContainer>($"{center}/HandPanel/VBox/HandRow"); _sidebar = GetNode<TableSidebarPanel>("MainHBox/TableSidebarPanel");
         _inspectDialog = GetNode<AcceptDialog>("InspectDialog"); _zoneBrowser = GetNode<ZoneBrowserDialog>("ZoneBrowserDialog");
         _librarySearchDialog = GetNode<LibrarySearchDialog>("LibrarySearchDialog");
+        _continuousEffectOverlay = GetNode<ContinuousEffectOverlay>("ContinuousEffectOverlay");
+        _handCardTooltip = GetNode<HandCardHoverTooltip>("HandCardHoverTooltip");
     }
 
     private void BindEvents(bool subscribe)
@@ -106,6 +116,7 @@ public partial class TableView : Control
             _phaseBar.PassPriorityRequested += OnPassPriority; _phaseBar.EndTurnRequested += OnEndTurn;
             _phaseBar.PassBotsRequested += OnPassBots; _phaseBar.AutoPassToggled += OnAutoPassToggled;
             _phaseBar.ConfirmCombatRequested += OnConfirmCombat;
+            _phaseBar.AttackAllRequested += OnAttackAll;
             _mulliganBar.TakeMulliganRequested += OnTakeMulligan; _mulliganBar.KeepHandRequested += OnKeepOpeningHand;
             _actionPromptBar.OptionTriggered += OnPromptOptionTriggered;
             _actionPromptBar.Cancelled += OnPromptCancelled; _commanderBar.ChoiceSelected += OnCommanderChoice;
@@ -121,6 +132,7 @@ public partial class TableView : Control
             _phaseBar.PassPriorityRequested -= OnPassPriority; _phaseBar.EndTurnRequested -= OnEndTurn;
             _phaseBar.PassBotsRequested -= OnPassBots; _phaseBar.AutoPassToggled -= OnAutoPassToggled;
             _phaseBar.ConfirmCombatRequested -= OnConfirmCombat;
+            _phaseBar.AttackAllRequested -= OnAttackAll;
             _mulliganBar.TakeMulliganRequested -= OnTakeMulligan; _mulliganBar.KeepHandRequested -= OnKeepOpeningHand;
             _actionPromptBar.OptionTriggered -= OnPromptOptionTriggered;
             _actionPromptBar.Cancelled -= OnPromptCancelled; _commanderBar.ChoiceSelected -= OnCommanderChoice;
@@ -139,15 +151,18 @@ public partial class TableView : Control
         foreach (var row in new[] { _commandRow, _handRow })
             if (subscribe) { row.CardHovered += OnCardHovered; row.CardClicked += OnLocalCardClicked; }
             else { row.CardHovered -= OnCardHovered; row.CardClicked -= OnLocalCardClicked; }
-        if (subscribe) { _battlefieldPanel.CardHovered += OnCardHovered; _battlefieldPanel.CardClicked += OnLocalCardClicked; }
-        else { _battlefieldPanel.CardHovered -= OnCardHovered; _battlefieldPanel.CardClicked -= OnLocalCardClicked; }
+        if (subscribe) _handRow.CardUnhovered += OnCardUnhovered;
+        else _handRow.CardUnhovered -= OnCardUnhovered;
+        if (subscribe) { _battlefieldPanel.CardHovered += OnCardHovered; _battlefieldPanel.CardUnhovered += OnCardUnhovered; _battlefieldPanel.CardClicked += OnLocalCardClicked; }
+        else { _battlefieldPanel.CardHovered -= OnCardHovered; _battlefieldPanel.CardUnhovered -= OnCardUnhovered; _battlefieldPanel.CardClicked -= OnLocalCardClicked; }
         foreach (var opp in _opponents)
-            if (subscribe) { opp.CardHovered += OnCardHovered; opp.CardClicked += OnOpponentCardClicked; opp.InspectRequested += OnInspectOpponent; opp.GraveyardRequested += OnInspectOpponentGraveyard; }
-            else { opp.CardHovered -= OnCardHovered; opp.CardClicked -= OnOpponentCardClicked; opp.InspectRequested -= OnInspectOpponent; opp.GraveyardRequested -= OnInspectOpponentGraveyard; }
+            if (subscribe) { opp.CardHovered += OnCardHovered; opp.CardUnhovered += OnCardUnhovered; opp.CardClicked += OnOpponentCardClicked; opp.InspectRequested += OnInspectOpponent; opp.GraveyardRequested += OnInspectOpponentGraveyard; }
+            else { opp.CardHovered -= OnCardHovered; opp.CardUnhovered -= OnCardUnhovered; opp.CardClicked -= OnOpponentCardClicked; opp.InspectRequested -= OnInspectOpponent; opp.GraveyardRequested -= OnInspectOpponentGraveyard; }
     }
 
     private void RenderLocalBoard(PlayerViewState state)
     {
+        _handCardTooltip.Dismiss();
         var viewer = state.Players.First(p => p.PlayerId == state.ViewerPlayerId);
         _localStatsLabel.Text = $"{viewer.Name} • {viewer.Life} HP • Tierras: {viewer.LandsPlayedThisTurn}/{viewer.MaxLandsPerTurn} • Bib: {viewer.LibraryCount}";
         _manaPoolBar.UpdatePool(state.ViewerManaPool);
@@ -162,23 +177,22 @@ public partial class TableView : Control
     {
         _commanderBar.UpdateState(state);
         _mulliganBar.UpdateState(state, _interaction.Mulligan.SelectedCount);
-        var cardPrompt = _interaction.Prompts.HasCardAnchoredPrompt && !HasExternalPrompt(state);
-        if (cardPrompt && _interaction.Prompts.CardPromptAnchor is { } source)
-        {
-            var anchor = FindCardTile(source.InstanceId, this);
-            if (anchor is not null)
-                _cardActionPrompt.ShowFor(anchor, ActionPromptOptionBuilder.Build(state, _interaction.Prompts));
-            else
-                cardPrompt = false;
-        }
-        if (!cardPrompt) _cardActionPrompt.HidePrompt();
-        _actionPromptBar.UpdateState(state, _interaction.Prompts, cardPrompt);
-        _phaseBar.UpdateState(state, _interaction.Combat.GetPendingCount(state.CurrentStep), _channel?.HasBotSeats == true, _interaction.Prompts.HasPendingPrompt);
+        var hasCardPrompt = _interaction.Prompts.HasCardAnchoredPrompt && !HasExternalPrompt(state);
+        if (hasCardPrompt)
+            _cardActionPrompt.ShowPrompt(ActionPromptOptionBuilder.Build(state, _interaction.Prompts));
+        else if (!_hasAttackAllPrompt)
+            _cardActionPrompt.HidePrompt();
+
+        _actionPromptBar.UpdateState(state, _interaction.Prompts, hasCardPrompt || _hasAttackAllPrompt);
+        _phaseBar.UpdateState(state, _interaction.Combat.GetPendingCount(state.CurrentStep),
+            _channel?.HasBotSeats == true, _interaction.Prompts.HasPendingPrompt || _hasAttackAllPrompt,
+            _interaction.Combat.GetEligibleAttackerCount(state));
     }
 
     private void OnLocalCardClicked(CardView card)
     {
         if (_state is null) return;
+        _hasAttackAllPrompt = false;
         if (_interaction.TryHandleLocalCardClick(_state, card, out var action))
         {
             if (action is null && _interaction.Prompts.HasCardAnchoredPrompt)
@@ -201,6 +215,7 @@ public partial class TableView : Control
 
     private void OnPromptOptionTriggered(PlayerAction? action)
     {
+        _hasAttackAllPrompt = false;
         if (_state is not null) RefreshActionBars(_state);
         if (action is not null)
         {
@@ -210,6 +225,7 @@ public partial class TableView : Control
     }
     private void OnPromptCancelled()
     {
+        _hasAttackAllPrompt = false;
         _interaction.Prompts.Clear();
         _cardActionPrompt.HidePrompt();
         if (_state is not null) RefreshActionBars(_state);
@@ -229,7 +245,27 @@ public partial class TableView : Control
     }
     private void OnInspectOpponent(PlayerPublicView opponent) { _inspectDialog.DialogText = TableCardActionResolver.FormatOpponentInspection(opponent); _inspectDialog.PopupCentered(); }
     private void OnConfirmCombat() { if (_state is not null && _interaction.Combat.BuildConfirmAction(_state) is PlayerAction a) SendAction(a); }
-    private void OnCardHovered(CardView card) => _inspector.ShowCard(card, _catalog);
+    private void OnAttackAll()
+    {
+        if (_state is null || !_interaction.Combat.TryBuildAttackAll(_state, out var action, out var prompt)) return;
+        if (action is not null) { SendAction(action); return; }
+        if (prompt is null) return;
+        _interaction.Prompts.Clear();
+        _hasAttackAllPrompt = true;
+        _cardActionPrompt.ShowPrompt(prompt);
+        RefreshActionBars(_state);
+    }
+    private void OnCardHovered(CardView card)
+    {
+        _inspector.ShowCard(card, _catalog, _state);
+        _continuousEffectOverlay.UpdateHover(this, _state, card);
+        if (_handRow.FindTile(card.InstanceId) is { } tile) _handCardTooltip.ShowFor(card, tile, this);
+    }
+    private void OnCardUnhovered(CardView card)
+    {
+        _handCardTooltip.HideFor(card.InstanceId);
+        _continuousEffectOverlay.Clear();
+    }
     private void OnStackItemHovered(StackItemView item) => _inspector.ShowStackItem(item, _catalog);
     private void OnPassPriority() { if (_state is not null) SendAction(new PassPriorityAction(_state.ViewerPlayerId)); }
     private void OnEndTurn() { if (_state is not null) SendAction(new EndTurnAction(_state.ViewerPlayerId)); }
@@ -243,14 +279,6 @@ public partial class TableView : Control
     private void OnRestart() { CardTapAnimationTracker.Reset(); _channel?.RequestRestartMatch(); }
     private void OnExit() { _zoneBrowser.Visible = false; _librarySearchDialog.Visible = false; CardTapAnimationTracker.Reset(); ExitMatchRequested?.Invoke(); }
     private void SendAction(PlayerAction action) => _channel?.SendPlayerAction(action);
-
-    private static CardTileView? FindCardTile(int instanceId, Node parent)
-    {
-        if (parent is CardTileView tile && tile.BoundInstanceId == instanceId) return tile;
-        foreach (var child in parent.GetChildren())
-            if (FindCardTile(instanceId, child) is { } match) return match;
-        return null;
-    }
 
     private static bool HasExternalPrompt(PlayerViewState state) =>
         state.PendingLibrarySearch is not null || !string.IsNullOrWhiteSpace(state.WaitingForLibrarySearchPlayerName)

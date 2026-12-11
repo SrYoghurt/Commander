@@ -75,7 +75,8 @@ public sealed record PermanentEnteredBattlefieldEvent(
     int PermanentId,
     string CardName,
     int ControllerId,
-    bool Tapped) : GameEvent;
+    bool Tapped,
+    bool PlayedAsLand = false) : GameEvent;
 
 public sealed record StackItemResolvedEvent(int StackItemId, int SourceInstanceId) : GameEvent;
 

@@ -64,6 +64,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Confirmar Combate"
 
+[node name="AttackAllButton" type="Button" parent="Margin/HBox"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Atacar con todo"
+
 [node name="TurnActionButton" type="Button" parent="Margin/HBox"]
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2

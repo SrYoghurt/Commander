@@ -26,6 +26,11 @@ public static class AbilityValidator
             return "El permanente no posee esa habilidad activada.";
         }
 
+        if (StaticPermissionRules.GetActivatedAbilityBlockReason(state, player.PlayerId, card) is { } blockReason)
+        {
+            return blockReason;
+        }
+
         if (ability.ResolveManaChoices is not null)
         {
             var requiredChoices = Math.Max(0, ability.ManaChoiceCount?.Invoke(state, card) ?? 0);
@@ -61,6 +66,12 @@ public static class AbilityValidator
         if (ability.TapControlledCreatureCost)
         {
             var tapError = AbilityCostCardValidator.ValidateTapCreatureCostCards(state, player, action.CostCardIds);
+            if (tapError is not null) return tapError;
+        }
+
+        if (ability.TapControlledTypeCost is not null)
+        {
+            var tapError = AbilityCostCardValidator.ValidateTapControlledTypeCostCards(state, player, ability, action.CostCardIds);
             if (tapError is not null) return tapError;
         }
 
@@ -190,6 +201,10 @@ public static class AbilityValidator
 
         if (ability.TapControlledCreatureCost && !AbilityCostCardValidator.HasUntappedControlledCreature(state, player))
             return "Debes controlar una criatura enderezada para pagar el coste.";
+
+        if (ability.TapControlledTypeCost is not null
+            && !AbilityCostCardValidator.HasUntappedControlledType(state, player, ability.TapControlledTypeCost, ability.TapControlledTypeCount))
+            return $"Debes controlar {ability.TapControlledTypeCount} permanente(s) enderezado(s) ({ability.TapControlledTypeCost}) para pagar el coste.";
 
         return ability.ExtraValidator?.Invoke(state, card);
     }

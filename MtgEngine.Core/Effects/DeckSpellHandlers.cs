@@ -108,7 +108,7 @@ public static class DeckSpellHandlers
     public static void CullingRitualEffect(GameState state, StackItem item, List<GameEvent> events)
     {
         var destroyed = InteractionEffectHandlers.DestroyAllMatching(state, c => !CardFaceHelper.IsLand(c) && c.Definition.ManaValue <= 2, events);
-        if (destroyed > 0) ResourceEffectHandlers.AddMana(state, item.ControllerId, ManaColor.Black, destroyed, events);
+        CullingRitualManaChoiceRules.Queue(state, item.ControllerId, destroyed, events);
     }
 
     /// <summary>

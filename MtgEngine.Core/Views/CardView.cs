@@ -21,7 +21,9 @@ public sealed record ActivatedAbilityView(
     int SacrificeControlledCount = 1,
     bool ForageCost = false,
     int ManaChoiceCount = 1,
-    bool UsesManaChoiceDistribution = false);
+    bool UsesManaChoiceDistribution = false,
+    string? TapControlledTypeCost = null,
+    int TapControlledTypeCount = 1);
 
 public sealed record SpellModeView(
     int ModeIndex,
@@ -50,6 +52,7 @@ public sealed record CardView
     public required int InstanceId { get; init; }
     public required string Name { get; init; }
     public string ManaCost { get; init; } = string.Empty;
+    public decimal ManaValue { get; init; }
     public IReadOnlyList<string> Colors { get; init; } = [];
     public string TypeLine { get; init; } = string.Empty;
     public string OracleText { get; init; } = string.Empty;
@@ -62,6 +65,7 @@ public sealed record CardView
     public bool IsTapped { get; init; }
     public bool HasSummoningSickness { get; init; }
     public bool HasStaticAbilities { get; init; }
+    public IReadOnlyList<int> AffectedByContinuousEffectIds { get; init; } = [];
     public int DamageMarked { get; init; }
     public int EffectivePower { get; init; }
     public int EffectiveToughness { get; init; }

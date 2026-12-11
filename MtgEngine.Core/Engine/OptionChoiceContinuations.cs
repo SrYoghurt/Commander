@@ -12,9 +12,16 @@ internal static class OptionChoiceContinuations
     public const string GraveyardAuraUpkeepUntap = "graveyard_aura_upkeep_untap";
     public const string AminatouControlShift = "aminatou_control_shift";
     public const string ParadigmCastCopy = "paradigm_cast_copy";
+    public const string MayDrawCards = "may_draw_cards";
 
     public static void Run(GameState state, OptionChoiceContinuation continuation, int selectedOptionIndex, List<GameEvent> events)
     {
+        if (continuation.Key == CullingRitualManaChoiceRules.ContinuationKey)
+        {
+            CullingRitualManaChoiceRules.ResolveChoice(state, continuation, selectedOptionIndex, events);
+            return;
+        }
+
         if (selectedOptionIndex is < 0 or > 1) return;
         if (continuation.Key == TirelessProvisionerToken)
         {
@@ -39,6 +46,13 @@ internal static class OptionChoiceContinuations
         {
             if (selectedOptionIndex == 0 && continuation.Args.Count >= 1)
                 TargetChoiceManager.CastSpellCopyOnStack(state, continuation.ControllerId, continuation.Args[0], [], "Paradigm", events);
+            return;
+        }
+
+        if (continuation.Key == MayDrawCards)
+        {
+            if (selectedOptionIndex == 0 && continuation.Args.Count >= 1 && continuation.Args[0] > 0)
+                ResourceEffectHandlers.DrawCards(state, continuation.ControllerId, continuation.Args[0], 0, events);
             return;
         }
 

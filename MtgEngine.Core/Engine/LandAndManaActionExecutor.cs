@@ -40,7 +40,7 @@ internal static class LandAndManaActionExecutor
         state.ConsecutivePasses = 0;
 
         events.Add(new ZoneChangedEvent(card.InstanceId, sourceZone, Zone.Battlefield));
-        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped));
+        events.Add(new PermanentEnteredBattlefieldEvent(card.InstanceId, CardFaceHelper.GetName(card), card.ControllerId, card.IsTapped, PlayedAsLand: true));
         if (sourceZone == Zone.Exile)
             events.Add(new LandPlayedFromExileEvent(player.PlayerId, card.InstanceId));
     }

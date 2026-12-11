@@ -46,6 +46,11 @@ internal static class LandAndManaActionValidator
             return new(ActionErrorCode.PermanentAlreadyTapped, "El permanente ya está girado.");
         }
 
+        if (StaticPermissionRules.GetActivatedAbilityBlockReason(state, player.PlayerId, card) is { } blockReason)
+        {
+            return new(ActionErrorCode.InvalidAbilityActivation, blockReason);
+        }
+
         if (CardFaceHelper.IsCreature(card) && card.HasSummoningSickness && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste"))
         {
             return new(ActionErrorCode.SummoningSickness, "La criatura tiene mareo de invocación.");

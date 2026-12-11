@@ -25,6 +25,18 @@ internal static class LandManaConditionRules
         ["Nimbus Maze"] = (s, c, ch, _) => EvaluateNimbusMaze(s, c.ControllerId, ch)
     };
 
+    private static readonly HashSet<string> AnyColorLandFixers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Chromatic Lantern"
+    };
+
+    public static bool ControlsAnyColorLandFixer(GameState state, int controllerId) =>
+        state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == controllerId && AnyColorLandFixers.Contains(CardFaceHelper.GetName(perm));
+        });
+
     public static bool TryGetContextualTapAmount(
         GameState state,
         CardInstance card,

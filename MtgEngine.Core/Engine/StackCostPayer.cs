@@ -178,7 +178,7 @@ internal static class StackCostPayer
         }
 
         if (costCardIds is null) return;
-        if (ability.TapControlledCreatureCost)
+        if (ability.TapControlledCreatureCost || ability.TapControlledTypeCost is not null)
         {
             foreach (var costId in costCardIds)
             {

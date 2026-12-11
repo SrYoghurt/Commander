@@ -48,6 +48,12 @@ public static class TableTargetFilter
                 && (HasType(card, "Artifact") || HasType(card, "Enchantment")),
             TargetKind.ControlledToken => card.IsToken && card.ControllerId == viewerPlayerId,
             TargetKind.CreatureOrEnchantment => HasType(card, "Creature") || HasType(card, "Enchantment"),
+            TargetKind.ColoredPermanent => card.Colors.Count > 0,
+            TargetKind.OpponentCreatureWithManaValueThreeOrMore => card.ControllerId != viewerPlayerId
+                && HasType(card, "Creature") && card.ManaValue >= 3,
+            TargetKind.NoncreaturePermanent => !HasType(card, "Creature"),
+            TargetKind.ControlledCreatureOrPlaneswalker => card.ControllerId == viewerPlayerId
+                && (HasType(card, "Creature") || HasType(card, "Planeswalker")),
             _ => false
         };
     }
@@ -133,6 +139,11 @@ public static class TableTargetFilter
             var remaining = prompt.Ability.SacrificeControlledCount - prompt.ChosenCardIds.Count;
             return $"{prompt.Card.Name}: elige {remaining} {prompt.Ability.SacrificeControlledType} para sacrificar:";
         }
+        if (!string.IsNullOrWhiteSpace(prompt.Ability.TapControlledTypeCost))
+        {
+            var remaining = prompt.Ability.TapControlledTypeCount - prompt.ChosenCardIds.Count;
+            return $"{prompt.Card.Name}: elige {remaining} {prompt.Ability.TapControlledTypeCost} enderezado(s) para girar:";
+        }
         var rem = prompt.Ability.DiscardFromHandCount - prompt.ChosenCardIds.Count;
         return $"{prompt.Card.Name}: elige {rem} {(prompt.Ability.DiscardLandOnly ? "tierra(s)" : "carta(s)")} para descartar:";
     }
@@ -150,6 +161,9 @@ public static class TableTargetFilter
                 && (!ab.SacrificeCannotBeSelf || card.InstanceId != source.InstanceId)
                 && HasType(card, ab.SacrificeControlledType);
         }
+        if (!string.IsNullOrWhiteSpace(ab.TapControlledTypeCost))
+            return card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerPlayerId
+                && !card.IsTapped && HasType(card, ab.TapControlledTypeCost);
 
         return card.CurrentZone == Zone.Hand && card.OwnerId == viewerPlayerId
             && (!ab.DiscardLandOnly || HasType(card, "Land"));

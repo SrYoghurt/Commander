@@ -15,6 +15,10 @@ internal static class YgraFoodTriggerRules
         RegisterMirkwoodBats(map);
         RegisterDiscipleOfTheVault(map);
         RegisterGretaAndSavvyHunter(map);
+        RegisterCabbageMerchant(map);
+        RegisterCampsiteCuisine(map);
+        RegisterGildedGoose(map);
+        RegisterBagEndBanquet(map);
         YgraFoodPayoffRules.Register(map);
     }
 
@@ -123,6 +127,87 @@ internal static class YgraFoodTriggerRules
                 (s, item, events) => ResourceEffectHandlers.CreateToken(s, item.ControllerId, "Food", 0, 0, events,
                     "Artifact Token — Food"))
         ];
+    }
+
+    private static void RegisterGildedGoose(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        // P-21: implementa el Food que crea al entrar, además de sus habilidades activadas.
+        map["Gilded Goose"] =
+        [
+            new TriggerDefinition("gilded_goose_etb_food", TriggerKind.EntersBattlefield,
+                "Al entrar: crear un Food",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent entered && entered.PermanentId == self.InstanceId,
+                (s, item, events) => ResourceEffectHandlers.CreateToken(s, item.ControllerId, "Food", 0, 0, events,
+                    "Artifact Token — Food"))
+        ];
+    }
+
+    private static void RegisterBagEndBanquet(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        // P-21: registra la creación de tres Foods; la habilidad de maná se calcula desde el texto Oracle.
+        map["Bag End Banquet"] =
+        [
+            new TriggerDefinition("bag_end_banquet_etb_food", TriggerKind.EntersBattlefield,
+                "Al entrar: crear tres Food",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent entered && entered.PermanentId == self.InstanceId,
+                (s, item, events) => ResourceEffectHandlers.CreateTokens(s, item.ControllerId, 3, "Food", 0, 0, events,
+                    "Artifact Token — Food"))
+        ];
+    }
+
+    private static void RegisterCabbageMerchant(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        // P-21: sus dos disparadores producen Food o lo sacrifican tras daño de combate a su controlador.
+        map["The Cabbage Merchant"] =
+        [
+            new TriggerDefinition("cabbage_merchant_opponent_spell_food", TriggerKind.SpellCast,
+                "Oponente lanza hechizo no criatura: crear Food",
+                (s, self, ev) => ev is SpellPutOnStackEvent spell && spell.ControllerId != self.ControllerId
+                    && s.Cards.TryGetValue(spell.CardInstanceId, out var castCard)
+                    && !CardCharacteristicEvaluator.IsCreature(s, castCard),
+                (s, item, events) => ResourceEffectHandlers.CreateToken(s, item.ControllerId, "Food", 0, 0, events,
+                    "Artifact Token — Food")),
+            new TriggerDefinition("cabbage_merchant_combat_food_sacrifice", TriggerKind.CombatDamageToPlayer,
+                "Criatura hace daño de combate al jugador: sacrificar Food",
+                (s, self, ev) => ev is DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } damage
+                    && damage.TargetId == self.ControllerId
+                    && s.Cards.TryGetValue(damage.SourceId, out var source)
+                    && CardCharacteristicEvaluator.IsCreature(s, source),
+                ResolveCabbageMerchantCombatDamage)
+        ];
+    }
+
+    private static void RegisterCampsiteCuisine(Dictionary<string, IReadOnlyList<TriggerDefinition>> map)
+    {
+        // P-21: cubre el disparador de Food al entrar el encantamiento o una criatura legendaria propia.
+        map["Campsite Cuisine"] =
+        [
+            new TriggerDefinition("campsite_cuisine_food_etb", TriggerKind.EntersBattlefield,
+                "Entra Campsite Cuisine o criatura legendaria propia: crear Food",
+                (s, self, ev) => ev is PermanentEnteredBattlefieldEvent entered
+                    && entered.ControllerId == self.ControllerId
+                    && (entered.PermanentId == self.InstanceId
+                        || s.Cards.TryGetValue(entered.PermanentId, out var permanent)
+                        && permanent.Definition.Supertypes.Contains("Legendary", StringComparer.OrdinalIgnoreCase)
+                        && CardCharacteristicEvaluator.IsCreature(s, permanent)),
+                (s, item, events) => ResourceEffectHandlers.CreateToken(s, item.ControllerId, "Food", 0, 0, events,
+                    "Artifact Token — Food"))
+        ];
+    }
+
+    private static void ResolveCabbageMerchantCombatDamage(GameState state, StackItem item, List<GameEvent> events)
+    {
+        var foods = state.Battlefield.Where(id =>
+        {
+            var card = state.GetCard(id);
+            return card.ControllerId == item.ControllerId
+                && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)
+                    .Any(subtype => subtype.Equals("Food", StringComparison.OrdinalIgnoreCase));
+        }).ToArray();
+        if (foods.Length == 0) return;
+        CardChoiceManager.Queue(state, item.ControllerId, "The Cabbage Merchant",
+            "Elige un Food que controlas para sacrificar", Zone.Battlefield, CardChoiceScope.Own,
+            new CardChoiceFilter(IncludeCardIds: foods, OnlyIncludedIds: true), CardChoiceOperation.Sacrifice, 1, 1, events);
     }
 
     private static bool IsFoodAtDeath(GameState state, int cardId)

@@ -70,10 +70,17 @@ public static partial class ManaProductionRules
         ArgumentNullException.ThrowIfNull(card);
         var effectiveSubtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
         if (HasMatchingBasicSubtype(effectiveSubtypes, choice)) return 1;
+        if (choice != ManaColor.Colorless && CardFaceHelper.IsLand(card)
+            && LandManaConditionRules.ControlsAnyColorLandFixer(state, card.ControllerId))
+            return 1;
         if (LandManaConditionRules.TryGetContextualTapAmount(state, card, choice, allowExoticOrchardRecursion, out var contextual))
             return contextual;
 
-        return GetTapManaAmount(CardFaceHelper.GetOracleText(card), CardFaceHelper.GetTypes(card), effectiveSubtypes, choice);
+        var oracleText = CardFaceHelper.GetOracleText(card);
+        if (TryGetManaPerCreature(state, card, oracleText, choice, out var amount)) return amount;
+        if (TryGetManaPerFood(state, card, oracleText, choice, out amount)) return amount;
+
+        return GetTapManaAmount(oracleText, CardFaceHelper.GetTypes(card), effectiveSubtypes, choice);
     }
 
     public static IReadOnlyList<(ManaColor Color, int Amount)> GetTapManaBundle(
@@ -127,10 +134,12 @@ public static partial class ManaProductionRules
 
         return choice != ManaColor.Colorless
             && (definition.OracleText.Contains("This land deals 1 damage to you.", StringComparison.OrdinalIgnoreCase)
-                || definition.OracleText.Contains("This artifact deals 1 damage to you.", StringComparison.OrdinalIgnoreCase))
+                || definition.OracleText.Contains("This artifact deals 1 damage to you.", StringComparison.OrdinalIgnoreCase)
+                || definition.OracleText.Contains("This creature deals 1 damage to you.", StringComparison.OrdinalIgnoreCase))
             ? 1
             : 0;
     }
+
 
     private static ManaColor? MapSymbol(string symbol) => symbol.ToUpperInvariant() switch
     {

@@ -87,6 +87,7 @@ public sealed partial class TurnMachine
         activePlayer.LifeTotalCantChangeUntilNextTurn = false;
         activePlayer.HasProtectionFromEverythingUntilNextTurn = false;
         state.SpellsCantBeCastThisTurn = false;
+        state.PreventCombatDamageThisTurn = false;
         state.CreaturesDiedThisTurnCount = 0;
         state.HighTideCountThisTurn = 0;
         state.BubblingMuckCountThisTurn = 0;
