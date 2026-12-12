@@ -88,6 +88,8 @@ public static partial class SpellCastOptionResolver
             CastOptionKind.RoomBackHalf => SplitAndSpecialMechanicsRules.IsRoomCard(card.Definition) ? null : $"{card.Definition.Name} no es una carta Room.",
             CastOptionKind.Harmonize => ValidateHarmonize(state, player, card, action),
             CastOptionKind.BackFace => ValidateBackFaceCast(card),
+            CastOptionKind.Offspring or CastOptionKind.Prototype or CastOptionKind.Impending
+                => BelloCastOptionRules.ValidateOption(card.Definition, action.CastOption),
             _ => "Opción de lanzamiento no reconocida."
         };
     }
@@ -113,6 +115,8 @@ public static partial class SpellCastOptionResolver
             return specCost;
         if (option == CastOptionKind.Alternative && spellDef?.AlternativeCost is { } alternativeCost)
             return ManaCostParser.Parse(alternativeCost.ManaCost);
+        if (BelloCastOptionRules.TryResolveEffectiveCost(card.Definition, option, baseCost, out var belloCost))
+            return belloCost;
 
         var total = baseCost;
         if (option == CastOptionKind.Kicker && kickerCount > 0 && TryGetKickerCost(card.Definition, out var kickCost, out _))

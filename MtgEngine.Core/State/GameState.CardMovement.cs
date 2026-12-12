@@ -14,8 +14,11 @@ public sealed partial class GameState
         if (previousZone == Zone.Exile) { card.ExilePlayPermission = null; card.AttachedToId = null; }
         if (previousZone == Zone.Graveyard) card.GrantedFlashbackUntilEndOfTurn = false;
         if (previousZone == Zone.Exile)
-            foreach (var brewmaster in _cards.Values)
-                brewmaster.HazelBrewmasterExiledCreatureIds.Remove(instanceId);
+            foreach (var perm in _cards.Values)
+            {
+                perm.HazelBrewmasterExiledCreatureIds.Remove(instanceId);
+                perm.ExiledLinkedCardIds.Remove(instanceId);
+            }
         if (previousZone == Zone.Battlefield)
         {
             card.LastBattlefieldControllerId = card.ControllerId;
@@ -87,6 +90,13 @@ public sealed partial class GameState
         card.HasBecomeAura = false;
         card.SacrificeAtNextCleanup = false;
         card.HazelBrewmasterExiledCreatureIds.Clear();
+        card.ExiledLinkedCardIds.Clear();
+        card.IsMonstrous = false;
+        card.RegenerationShields = 0;
+        card.WasCastFromStack = false;
+        card.EnteredWithOffspring = false;
+        card.IsPrototyped = false;
+        card.UntilEndOfTurnTripleGreenMana = false;
         card.LeftDoorUnlocked = false;
         card.RightDoorUnlocked = false;
         card.ControllerId = card.OwnerId;

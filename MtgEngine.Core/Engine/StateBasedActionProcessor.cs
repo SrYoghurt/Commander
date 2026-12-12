@@ -81,17 +81,29 @@ public sealed class StateBasedActionProcessor
     {
         var toGraveyard = new List<int>();
         var toExile = new List<int>();
+        var regenerated = false;
         foreach (var permanentId in state.Battlefield)
         {
             var card = state.GetCard(permanentId);
             if (!ShouldDieFromState(state, card)) continue;
+            if (CanRegenerateFromLethalDamage(state, card)
+                && BelloCastOptionRules.TryConsumeRegenerationShield(state, card, events))
+            {
+                regenerated = true;
+                continue;
+            }
+
             (card.ExileIfDiesThisTurn ? toExile : toGraveyard).Add(permanentId);
         }
 
-        var changed = MoveAllToZone(state, toGraveyard, Zone.Graveyard, events);
+        var changed = regenerated | MoveAllToZone(state, toGraveyard, Zone.Graveyard, events);
         changed |= MoveAllToZone(state, toExile, Zone.Exile, events);
         return changed;
     }
+
+    private static bool CanRegenerateFromLethalDamage(GameState state, CardInstance card) =>
+        CardCharacteristicEvaluator.IsCreature(state, card)
+        && CardCharacteristicEvaluator.GetEffectiveToughness(state, card) > 0;
 
     private static bool ShouldDieFromState(GameState state, CardInstance card)
     {

@@ -51,6 +51,7 @@ public sealed class CardInstance
         LastBattlefieldAttachmentIds = [.. source.LastBattlefieldAttachmentIds];
         LastBattlefieldControllerId = source.LastBattlefieldControllerId;
         HazelBrewmasterExiledCreatureIds = [.. source.HazelBrewmasterExiledCreatureIds];
+        ExiledLinkedCardIds = [.. source.ExiledLinkedCardIds];
         Counters = new Dictionary<CounterType, int>(source.Counters);
         Attachments = [.. source.Attachments];
         UntilEndOfTurnKeywords = [.. source.UntilEndOfTurnKeywords];
@@ -66,6 +67,12 @@ public sealed class CardInstance
         IsPrepared = source.IsPrepared;
         LeftDoorUnlocked = source.LeftDoorUnlocked;
         RightDoorUnlocked = source.RightDoorUnlocked;
+        IsMonstrous = source.IsMonstrous;
+        RegenerationShields = source.RegenerationShields;
+        WasCastFromStack = source.WasCastFromStack;
+        EnteredWithOffspring = source.EnteredWithOffspring;
+        IsPrototyped = source.IsPrototyped;
+        UntilEndOfTurnTripleGreenMana = source.UntilEndOfTurnTripleGreenMana;
     }
 
     public int InstanceId { get; }
@@ -97,6 +104,7 @@ public sealed class CardInstance
     public List<int> LastBattlefieldAttachmentIds { get; } = [];
     public int LastBattlefieldControllerId { get; set; }
     public List<int> HazelBrewmasterExiledCreatureIds { get; } = [];
+    public List<int> ExiledLinkedCardIds { get; } = [];
     public Dictionary<CounterType, int> Counters { get; } = [];
     public List<int> Attachments { get; } = [];
     public List<string> UntilEndOfTurnKeywords { get; } = [];
@@ -112,6 +120,12 @@ public sealed class CardInstance
     public bool IsPrepared { get; set; }
     public bool LeftDoorUnlocked { get; set; }
     public bool RightDoorUnlocked { get; set; }
+    public bool IsMonstrous { get; set; }
+    public int RegenerationShields { get; set; }
+    public bool WasCastFromStack { get; set; }
+    public bool EnteredWithOffspring { get; set; }
+    public bool IsPrototyped { get; set; }
+    public bool UntilEndOfTurnTripleGreenMana { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.

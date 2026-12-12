@@ -39,4 +39,5 @@ public sealed record ActivatedAbilityDefinition(
     bool ReturnSelfToHand = false,
     bool TapControlledCreatureCost = false,
     string? TapControlledTypeCost = null,
-    int TapControlledTypeCount = 1);
+    int TapControlledTypeCount = 1,
+    string[]? ExileFromOwnGraveyardTypes = null);

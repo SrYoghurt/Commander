@@ -228,7 +228,7 @@ public static partial class CardChoiceContinuations
         }
 
         var context = new CardChoiceContinuationContext(state, continuation, sourceName, chosenCardIds, events);
-        if (TryRunProsperContinuation(context)) return;
+        if (TryRunProsperContinuation(context) || TryRunBelloContinuation(context)) return;
 
         if (!Handlers.TryGetValue(continuation.Key, out var handler))
         {

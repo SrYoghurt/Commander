@@ -14,13 +14,16 @@ internal static class OptionChoiceContinuations
     public const string ParadigmCastCopy = "paradigm_cast_copy";
     public const string MayDrawCards = "may_draw_cards";
 
-    public static void Run(GameState state, OptionChoiceContinuation continuation, int selectedOptionIndex, List<GameEvent> events)
+    public static void Run(
+        GameState state, OptionChoiceContinuation continuation, IReadOnlyList<string> options, int selectedOptionIndex, List<GameEvent> events)
     {
         if (continuation.Key == CullingRitualManaChoiceRules.ContinuationKey)
         {
             CullingRitualManaChoiceRules.ResolveChoice(state, continuation, selectedOptionIndex, events);
             return;
         }
+
+        if (BelloOptionChoiceRules.TryResolve(state, continuation, options, selectedOptionIndex, events)) return;
 
         if (selectedOptionIndex is < 0 or > 1) return;
         if (continuation.Key == TirelessProvisionerToken)

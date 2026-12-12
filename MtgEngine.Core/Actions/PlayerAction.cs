@@ -75,7 +75,10 @@ public enum CastOptionKind
     ExplorationBroodship = 11,
     Alternative = 12,
     Harmonize = 13,
-    BackFace = 14
+    BackFace = 14,
+    Offspring = 15,
+    Prototype = 16,
+    Impending = 17
 }
 
 public sealed record CastSpellAction(

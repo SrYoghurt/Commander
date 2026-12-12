@@ -24,9 +24,17 @@ public sealed class StackResolver
         var sourceZone = card.CurrentZone;
         var wasCastOutsideSorceryWindow = !ActionValidator.IsSorceryWindow(state, player.PlayerId);
 
-        var manaBefore = player.ManaPool.Total + player.CreatureSpellManaPool.Total;
+        var manaBefore = player.ManaPool.Total + player.CreatureSpellManaPool.Total + player.ArtifactSpellManaPool.Total;
         StackCostPayer.PaySpellCost(state, player, card, sourceZone, action, events);
-        var noManaSpent = player.ManaPool.Total + player.CreatureSpellManaPool.Total == manaBefore;
+        var manaSpent = Math.Max(0, manaBefore - (player.ManaPool.Total + player.CreatureSpellManaPool.Total + player.ArtifactSpellManaPool.Total));
+        var noManaSpent = manaSpent == 0;
+        if (manaSpent > 0)
+        {
+            var prevSpent = player.ManaSpentOnSpellsThisTurn;
+            player.ManaSpentOnSpellsThisTurn = prevSpent + manaSpent;
+            events.Add(new ManaExpendedEvent(player.PlayerId, prevSpent, player.ManaSpentOnSpellsThisTurn));
+            TryTriggerPathOfAncestryScry(state, player, card, events);
+        }
         if (action.CastOption == CastOptionKind.ExplorationBroodship)
             StaticPermissionRules.MarkExplorationBroodshipCastUsed(state, player.PlayerId);
         var (nonlandDiscard, sacMv) = action.CastOption is CastOptionKind.Escape or CastOptionKind.Harmonize
@@ -190,6 +198,7 @@ public sealed class StackResolver
                 && CardTypeHelper.RequiresSacrificeAtNextCleanupIfCastOutsideSorceryTiming(card.Definition);
             card.KickedTimes = topItem.CastOption == CastOptionKind.Kicker ? topItem.KickerCount : 0;
             card.PromisedGiftRecipientPlayerId = topItem.GiftRecipientPlayerId;
+            BelloCastOptionRules.ApplyOnSpellEnterBattlefield(card, topItem.CastOption);
             card.HasSummoningSickness = CardFaceHelper.IsCreature(card) && !CardCharacteristicEvaluator.HasKeyword(state, card, "Haste");
             PermanentLifecycleHelper.InitializeEntersBattlefieldCounters(card, topItem.XValue, state);
         }
@@ -201,5 +210,18 @@ public sealed class StackResolver
             SplitAndSpecialMechanicsRules.OnRoomEnteredBattlefield(state, card, topItem.CastOption, events);
         }
         SpellEffectRegistry.TryResolve(state, topItem, card.Definition.Name, events);
+    }
+
+    private static void TryTriggerPathOfAncestryScry(
+        GameState state, PlayerState player, CardInstance spell, List<GameEvent> events)
+    {
+        if (!player.PathOfAncestryManaActive) return;
+        player.PathOfAncestryManaActive = false;
+        if (!CardTypeHelper.IsCreature(spell.Definition)) return;
+        var sharesType = player.CommanderIds.Any(cmdId =>
+            state.Cards.TryGetValue(cmdId, out var cmd)
+            && cmd.Definition.Subtypes.Any(st => spell.Definition.Subtypes.Contains(st, StringComparer.OrdinalIgnoreCase)));
+        if (sharesType)
+            CardChoiceManager.QueueScry(state, player.PlayerId, "Path of Ancestry", 1, events);
     }
 }

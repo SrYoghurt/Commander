@@ -21,7 +21,10 @@ public enum TargetChoiceEffectKind
     ExileColoredPermanent,
     GiveControl,
     SetStackTarget,
-    ElectroDischarge
+    ElectroDischarge,
+    DoublePowerAsCounters,
+    ExileGraveyardLinked,
+    GrantTripleGreenMana
 }
 
 /// <summary>

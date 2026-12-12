@@ -205,7 +205,7 @@ public static class CardChoiceManager
         var isValid = operation switch
         {
             CardChoiceOperation.Sacrifice or CardChoiceOperation.Destroy => sourceZone == Zone.Battlefield,
-            CardChoiceOperation.ReturnToBattlefield or CardChoiceOperation.ReturnToBattlefieldTapped => sourceZone is Zone.Graveyard or Zone.Hand,
+            CardChoiceOperation.ReturnToBattlefield or CardChoiceOperation.ReturnToBattlefieldTapped => sourceZone is Zone.Graveyard or Zone.Hand or Zone.Exile,
             CardChoiceOperation.Discard or CardChoiceOperation.PutOnTopOfLibrary => sourceZone == Zone.Hand,
             CardChoiceOperation.PutOnBottomOfLibrary or CardChoiceOperation.PutIntoGraveyard => sourceZone is Zone.Hand or Zone.Library,
             CardChoiceOperation.GrantExilePlayPermission => sourceZone == Zone.Exile,

@@ -59,6 +59,7 @@ Cada comando devuelve un `ActionExecutionResult` tipado (`IsSuccess`, `ErrorCode
 - `CardDrawnEvent(playerId, cardInstanceId)` *(oculto para otros jugadores)*
 - `SpellPutOnStackEvent(stackItemId, cardId, controllerId, targets)` y `AbilityActivatedEvent(stackItemId, sourceInstanceId, playerId, label, targets)`
 - `LandPlayedFromExileEvent(playerId, cardInstanceId)` *(permite detectar que una tierra fue jugada desde el exilio para disparadores como Prosper)*
+- `ManaExpendedEvent(playerId, previousTotal, newTotal)` *(permite disparar efectos Expend N al cruzar umbrales de maná gastado en hechizos durante el turno, ej. Muerra, Teapot Slinger, Trailtracker Scout, Wandertale Mentor)*
 - `StackItemResolvedEvent(stackItemId)`
 - `PermanentEnteredBattlefieldEvent(permanentId, cardId, controllerId, tapped)`
 - `PermanentTappedEvent(permanentId, isTapped)`

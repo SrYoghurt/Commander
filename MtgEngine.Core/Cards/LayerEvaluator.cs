@@ -29,6 +29,7 @@ public static class LayerEvaluator
         // Capa 4: Cambios de tipo y subtipo (tierras, animación explícita y animación condicional tipo Bello)
         if (card.CurrentZone == Zone.Battlefield)
             foreach (var addedType in card.UntilEndOfTurnAddedTypes) AddUnique(types, addedType);
+        BelloStaticRules.ApplyImpendingTypeRemoval(card, types);
         ApplyLandSubtypes(context, card, types, subtypes);
         var activeAnim = card.CurrentZone == Zone.Battlefield ? card.AnimationEffect : null;
         if (activeAnim is not null)
@@ -131,6 +132,7 @@ public static class LayerEvaluator
             && context.ActivePlayerId == card.ControllerId)
             AddUnique(keywords, "First strike");
         ProsperStaticRules.ApplySelfKeywords(state, card, keywords);
+        BelloStaticRules.ApplySelfKeywords(state, card, keywords);
         var isAttacking = state.Combat.AttackerToDefender.ContainsKey(card.InstanceId);
         foreach (var buff in context.StaticBuffs)
         {
@@ -178,8 +180,9 @@ public static class LayerEvaluator
                 toughness += buff.ToughnessDelta;
             }
             var (selfPower, selfToughness) = ProsperStaticRules.GetSelfStatBonus(state, card);
-            power += selfPower;
-            toughness += selfToughness;
+            var (belloPower, belloToughness) = BelloStaticRules.GetSelfStatBonus(state, card);
+            power += selfPower + belloPower;
+            toughness += selfToughness + belloToughness;
         }
 
         return (power, toughness);

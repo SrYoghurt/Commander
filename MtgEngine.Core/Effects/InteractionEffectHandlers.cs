@@ -87,7 +87,8 @@ public static class InteractionEffectHandlers
 
         var targetController = target.ControllerId;
         var targetMv = (int)target.Definition.ManaValue;
-        if (!CardCharacteristicEvaluator.HasKeyword(state, target, "Indestructible"))
+        if (!CardCharacteristicEvaluator.HasKeyword(state, target, "Indestructible")
+            && !BelloCastOptionRules.TryConsumeRegenerationShield(state, target, events))
         {
             state.MoveCardZone(target.InstanceId, Zone.Graveyard);
             events.Add(new ZoneChangedEvent(target.InstanceId, Zone.Battlefield, Zone.Graveyard));
@@ -160,7 +161,8 @@ public static class InteractionEffectHandlers
         foreach (var permanentId in state.Battlefield.ToArray())
         {
             var card = state.GetCard(permanentId);
-            if (!predicate(card) || CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible"))
+            if (!predicate(card) || CardCharacteristicEvaluator.HasKeyword(state, card, "Indestructible")
+                || BelloCastOptionRules.TryConsumeRegenerationShield(state, card, events))
             {
                 continue;
             }

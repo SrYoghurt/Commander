@@ -69,6 +69,7 @@ public static partial class ManaProductionRules
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(card);
         var effectiveSubtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
+        if (card.UntilEndOfTurnTripleGreenMana && choice == ManaColor.Green) return 3;
         if (HasMatchingBasicSubtype(effectiveSubtypes, choice)) return 1;
         if (choice != ManaColor.Colorless && CardFaceHelper.IsLand(card)
             && LandManaConditionRules.ControlsAnyColorLandFixer(state, card.ControllerId))
@@ -198,9 +199,9 @@ public static partial class ManaProductionRules
         foreach (Match match in TapAddRegex().Matches(oracleText))
         {
             var clause = match.Groups[1].Value;
-            if (choice != ManaColor.Colorless && clause.Contains("any color", StringComparison.OrdinalIgnoreCase))
+            if (TryGetAnyColorTapAmount(clause, choice, out var anyColorAmount))
             {
-                return 1;
+                return anyColorAmount;
             }
 
             var count = CountMatchingSymbols(clause, choice);

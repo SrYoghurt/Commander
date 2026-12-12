@@ -123,6 +123,24 @@ internal static class AbilityCostCardValidator
             : null;
     }
 
+    public static string? ValidateExileFromOwnGraveyardCostCards(
+        GameState state, PlayerState player, string[] allowedTypes, IReadOnlyList<int>? costCardIds)
+    {
+        if (costCardIds is not { Count: 1 })
+            return $"Debes elegir 1 carta ({string.Join("/", allowedTypes)}) de tu cementerio para exiliar.";
+        return state.Cards.TryGetValue(costCardIds[0], out var card)
+            && IsExileFromOwnGraveyardCandidate(card, player.PlayerId, allowedTypes)
+                ? null
+                : $"Debes elegir una carta ({string.Join("/", allowedTypes)}) de tu cementerio para exiliar.";
+    }
+
+    public static bool HasExileFromOwnGraveyardCandidate(GameState state, PlayerState player, string[] allowedTypes) =>
+        player.Graveyard.Any(id => IsExileFromOwnGraveyardCandidate(state.GetCard(id), player.PlayerId, allowedTypes));
+
+    private static bool IsExileFromOwnGraveyardCandidate(CardInstance card, int ownerId, string[] allowedTypes) =>
+        card.CurrentZone == Zone.Graveyard && card.OwnerId == ownerId
+        && allowedTypes.Any(type => CardTypeHelper.HasType(card.Definition, type));
+
     private static bool IsFoodSacrificeCandidate(GameState state, CardInstance card, int controllerId) =>
         card.CurrentZone == Zone.Battlefield && card.ControllerId == controllerId
         && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)

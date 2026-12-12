@@ -18,7 +18,7 @@ public static class OptionChoiceManager
         if (options.Count == 0) return;
         if (options.Count == 1)
         {
-            OptionChoiceContinuations.Run(state, continuation, 0, events);
+            OptionChoiceContinuations.Run(state, continuation, options, 0, events);
             return;
         }
 
@@ -40,7 +40,7 @@ public static class OptionChoiceManager
         var pending = Find(state, action.ChoiceId, action.PlayerId)
             ?? throw new InvalidOperationException("Elección de opciones pendiente inexistente.");
         state.PendingOptionChoices.Remove(pending);
-        OptionChoiceContinuations.Run(state, pending.Continuation, action.SelectedOptionIndex, events);
+        OptionChoiceContinuations.Run(state, pending.Continuation, pending.Options, action.SelectedOptionIndex, events);
     }
 
     private static PendingOptionChoice? Find(GameState state, int choiceId, int playerId) =>

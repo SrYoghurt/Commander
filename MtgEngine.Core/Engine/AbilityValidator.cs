@@ -75,6 +75,12 @@ public static class AbilityValidator
             if (tapError is not null) return tapError;
         }
 
+        if (ability.ExileFromOwnGraveyardTypes is { Length: > 0 } exileGyTypes)
+        {
+            var exileError = AbilityCostCardValidator.ValidateExileFromOwnGraveyardCostCards(state, player, exileGyTypes, action.CostCardIds);
+            if (exileError is not null) return exileError;
+        }
+
         if (ability.CannotTargetSelf && action.TargetIds?.Contains(card.InstanceId) == true)
         {
             return $"{card.Definition.Name} no puede hacerse objetivo a sí mismo.";
@@ -205,6 +211,10 @@ public static class AbilityValidator
         if (ability.TapControlledTypeCost is not null
             && !AbilityCostCardValidator.HasUntappedControlledType(state, player, ability.TapControlledTypeCost, ability.TapControlledTypeCount))
             return $"Debes controlar {ability.TapControlledTypeCount} permanente(s) enderezado(s) ({ability.TapControlledTypeCost}) para pagar el coste.";
+
+        if (ability.ExileFromOwnGraveyardTypes is { Length: > 0 } exileTypes
+            && !AbilityCostCardValidator.HasExileFromOwnGraveyardCandidate(state, player, exileTypes))
+            return $"Debes tener una carta ({string.Join("/", exileTypes)}) en tu cementerio para exiliar.";
 
         return ability.ExtraValidator?.Invoke(state, card);
     }

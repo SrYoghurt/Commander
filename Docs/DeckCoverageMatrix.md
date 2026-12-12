@@ -9,7 +9,7 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Ygra, Eater of All | Efecto específico probado | Capa Food y Ward; `NewDeckCommanderMechanicsTests`. |
 | Altar of the Brood | Efecto específico probado | Trigger de entrada y mill; `NewDeckCommanderMechanicsTests`. |
 | Bag End Banquet | Efecto específico probado | Al entrar crea tres Food y puede girarse para agregar `{C}` por cada Food que controla su controlador; `YgraAdditionalCoverageTests` (P-21). El test de maná excluye los Foods de oponentes. |
-| Lightning Greaves | Solo definición o script | Regla estática de Shroud/Haste; sin prueba de resolución para esta carta. |
+| Lightning Greaves | Efecto específico probado | Equip `{0}` anexa a criatura controlada y concede Haste y Shroud en capas; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
 | Phyrexian Altar | Efecto específico probado | Sacrificio, elección de color y sinergias; `NewDeckCommanderMechanicsTests`. |
 | Skullclamp | Efecto específico probado | Equipar modifica fuerza/resistencia y robar al morir la criatura equipada; `NewDeckCommanderMechanicsTests`. |
 | Bilbo, Fellow Conspirator | Efecto específico probado | Al crear fichas Food también crea la misma cantidad de fichas Treasure; `MultiDeckStaticAndManaStaplesTests` (P-21). |
@@ -57,11 +57,11 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Necroblossom Snarl | Soporte genérico probado | Flujo genérico para jugar una tierra; condición de entrada no verificada. |
 | Oran-Rief, the Vastwood | Soporte genérico probado | Flujo genérico para jugar una tierra; habilidad específica no verificada. |
 | Overgrown Tomb | Soporte genérico probado | Flujo genérico para jugar una tierra; elección de entrada no verificada. |
-| Path of Ancestry | Soporte genérico probado | Flujo genérico para jugar una tierra; habilidad específica no verificada. |
+| Path of Ancestry | Efecto específico probado | Entra girada, añade maná de la identidad de color del comandante y dispara Scry 1 al lanzar criatura que comparte tipo con el comandante; `BelloManaAndLandsTests` (P-21). |
 | Swamp | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná. |
 | Tainted Wood | Soporte genérico probado | Flujo genérico para jugar una tierra; producción específica no verificada. |
 | Temple of Malady | Soporte genérico probado | Flujo genérico para jugar una tierra; Scry no verificado. |
-| Terramorphic Expanse | Solo definición o script | Habilidad de búsqueda registrada; sin prueba de resolución específica. |
+| Terramorphic Expanse | Efecto específico probado | `{T}`, sacrificar: busca una tierra básica y la pone en el campo girada; `BelloManaAndLandsTests` (P-21). |
 | The Shire | Soporte genérico probado | Flujo genérico para jugar una tierra; habilidad específica no verificada. |
 | Twilight Mire | Solo definición o script | Habilidades de filtro registradas; sin prueba de resolución específica. |
 | Viridescent Bog | Solo definición o script | Habilidad de maná registrada; sin prueba de resolución específica. |
@@ -97,9 +97,9 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 
 | Estado | Cartas |
 |---|---:|
-| Efecto específico probado | 47 |
-| Soporte genérico probado | 15 |
-| Solo definición o script | 11 |
+| Efecto específico probado | 50 |
+| Soporte genérico probado | 14 |
+| Solo definición o script | 9 |
 | Sin soporte identificado | 13 |
 | Script externo solamente | 0 confirmadas |
 | Total único | 86 |
@@ -159,9 +159,9 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 
 | Mazo(s) | Carta | Estado | Evidencia y alcance comprobado |
 |---|---|---|---|
-| `Bello The bard.txt` | Asceticism | Efecto específico probado | Reduce el coste de `Herald of the Pantheon` y da Hexproof a criaturas; regeneración no cubierta; `CardAuditAndPhyrexianTests`. |
+| `Bello The bard.txt` | Asceticism | Efecto específico probado | Reduce el coste de `Herald of the Pantheon`, da Hexproof a criaturas y `{1}{G}` regenera criatura objetivo; `CardAuditAndPhyrexianTests`, `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
 | `Bello The bard.txt` | Bello, Bard of the Brambles | Efecto específico probado | Anima artefacto/encantamiento con capas, da habilidades y roba al hacer daño de combate; `LayerAndDamageReplacementTests`. |
-| `Bello The bard.txt` | Bramble Familiar // Fetch Quest | Efecto específico probado | Adventure muele, permite poner permanente en el campo y luego lanzar la cara criatura desde el exilio; otras habilidades de la criatura no se cubren; `PreparedAdventureRoomAndMorbidTests`. |
+| `Bello The bard.txt` | Bramble Familiar // Fetch Quest | Efecto específico probado | Adventure muele, pone permanente en campo y permite lanzar criatura desde exilio; `{1}{G}, {T}`, descartar devuelve a mano; `PreparedAdventureRoomAndMorbidTests`, `BelloManaAndLandsTests` (P-21). |
 | `Bello The bard.txt` | City on Fire | Efecto específico probado | Modifica daño y permite pagar parte del coste con Convoke; `DamageReplacementAndPowerDoublerTests`, `EmblemsAndConvokeTests`. |
 | `Bello The bard.txt` | Heartwood Crafter // Soul Tether | Efecto específico probado | Entrada preparada, activación de Soul Tether y creación de Heartwood; el resto de interacciones no está exhaustivamente probado; `PreparedAdventureRoomAndMorbidTests`. |
 | `Bello The bard.txt` | Herald of the Pantheon | Efecto específico probado | Reduce el coste de encantamientos y dispara ganancia de vida; `CardAuditAndPhyrexianTests`. |
@@ -284,6 +284,69 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 | `rootha_casino mage.txt` | Stormcatch Mentor | Efecto específico probado | Reduce `{1}` el coste de instantáneos y conjuros propios; `MultiDeckStaticAndManaStaplesTests` (P-21). |
 | `rootha_casino mage.txt`, `Multiverse_Reforged.txt` | Talisman of Creativity | Efecto específico probado | `{T}` añade `{C}` gratis o `{U}`/`{R}` con 1 daño al controlador; `MultiDeckStaticAndManaStaplesTests` (P-21). |
 | `rootha_casino mage.txt` | Wisdom of Ages | Efecto específico probado | Devuelve instantáneos y conjuros del cementerio a la mano, elimina límite de mano y se exilia; `MultiDeckStapleSpellsTests` (P-21). |
+| `Bello The bard.txt` | Beast Within | Efecto específico probado | Destruye permanente objetivo y su controlador crea ficha Beast 3/3 verde; `SpellEffectsAndTargetingTests`. |
+| `Bello The bard.txt` | Berserkers' Onslaught | Efecto específico probado | Concede Double Strike a criaturas atacantes que controlas en capas; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Bolt Bend | Efecto específico probado | Reduce coste `{3}` con criatura de fuerza 4+ y cambia objetivo único en pila; `StackManipulationAndCopyTests`. |
+| `Bello The bard.txt` | Chaos Warp | Efecto específico probado | Baraja permanente objetivo en la biblioteca de su dueño y pone permanente revelado en campo; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Cinder Glade | Efecto específico probado | Entra girada salvo 2+ tierras básicas y añade `{R}` o `{G}`; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Coati Scavenger | Efecto específico probado | Descend 4 al entrar devuelve permanente propio del cementerio a la mano; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Copperline Gorge | Efecto específico probado | Entra girada salvo 2 o menos otras tierras y añade `{R}` o `{G}`; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Earthrumbler | Efecto específico probado | Exilia artefacto o criatura del cementerio propio como coste para animarse 7/6 hasta fin de turno (+ Crew 3); `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Esika's Chariot | Efecto específico probado | ETB crea dos Cats 2/2 verdes; ataque copia ficha controlada objetivo (+ Crew 4); `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Farseek | Efecto específico probado | Busca Plains/Island/Swamp/Mountain al campo girada; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Foundry Inspector | Efecto específico probado | Reduce `{1}` el coste de hechizos de artefacto propios; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Game Trail | Efecto específico probado | Entra enderezada revelando Mountain/Forest en mano o girada sin ello; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Garruk's Uprising | Efecto específico probado | Concede Trample y roba al entrar criatura propia de fuerza 4+; `DeckCardsBlockTwoTests`, `GroupTwoRulingFixesTests`. |
+| `Bello The bard.txt` | Giggling Skitterspike | Efecto específico probado | Indestructible, Monstrosity 5 (`{5}`) y daño igual a su fuerza a cada oponente al atacar, bloquear o ser objetivo; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Gilded Lotus | Efecto específico probado | `{T}` añade tres manás de cualquier color elegido y rechaza incoloro; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Glorious Sunrise | Efecto específico probado | Inicio de combate en tu turno elige entre los 4 modos (+1/+1 Trample, tierra `{G}{G}{G}`, robo si fuerza 3+, +3 vidas); `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Gratuitous Violence | Efecto específico probado | Duplica daño de criaturas que controlas; `BelloDeckCoverageTests`, `DamageReplacementAndPowerDoublerTests`. |
+| `Bello The bard.txt` | Hoard Hauler | Efecto específico probado | Daño de combate a jugador crea Treasures por cada artefacto que controla (+ Crew 3); `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Jhoira's Familiar | Efecto específico probado | Reduce `{1}` el coste de hechizos históricos propios; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Karplusan Forest | Efecto específico probado | `{T}` añade `{C}` sin daño o `{R}`/`{G}` con 1 daño al controlador; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Keen-Eyed Curator | Efecto específico probado | `{1}` exilia carta de cementerio; con 4+ tipos exiliados obtiene `+4/+4` y Trample; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Kindred Charge | Efecto específico probado | Elige tipo de criatura, crea copias con Haste y las exilia al comienzo del siguiente End Step; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Konstrari Improviser // Soul Tether | Efecto específico probado | Entra preparado y Soul Tether desprepara creando ficha Heartwood; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Mosswort Bridge | Efecto específico probado | Hideaway 4 y lanzamiento gratis con fuerza total 10+; `PlayFromExileBlockTwoTests`. |
+| `Bello The bard.txt` | Mountain | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná `{R}`. |
+| `Bello The bard.txt` | Muerra, Trash Tactician | Efecto específico probado | Main 1 añade `{R}` o `{G}` por cada Raccoon; Expend 4 gana 3 vidas; Expend 8 exilia top 2 jugables hasta próximo fin de turno; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | N'Yami-Class Mother Ship | Efecto específico probado | Daño de combate pone permanente del tope en campo o no-permanente en mano; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Nature's Lore | Efecto específico probado | Busca carta Forest y la pone al campo enderezada; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Nautiloid Ship | Efecto específico probado | ETB exilia cementerio objetivo vinculado; daño de combate permite poner criatura exiliada al campo bajo tu control; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Overlord of the Boilerbilges | Efecto específico probado | Impending 4 (`{2}{R}{R}`) entra como encantamiento con 4 contadores Time (animable por Bello), quita 1 en End Step y hace 4 de daño al entrar/atacar; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Overprotect | Efecto específico probado | Da `+3/+3`, Trample, Hexproof e Indestructible hasta fin de turno; `StackManipulationAndCopyTests`. |
+| `Bello The bard.txt` | Peerless Recycling | Efecto específico probado | Devuelve 1 permanente (o 2 con Gift) del cementerio a la mano; `StationAndGiftTests`. |
+| `Bello The bard.txt` | Prosperous Bandit | Efecto específico probado | Offspring `{1}` crea ficha copia 1/1; daño de combate crea Treasures girados; `CombatTriggersAndTrampleTests`, `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Rampant Growth | Efecto específico probado | Busca tierra básica al campo girada; `TutorsAndLandsRulingTests`. |
+| `Bello The bard.txt` | Reliquary Tower | Efecto específico probado | Elimina tamaño máximo de mano en Cleanup; `TurnAndSbaBlockTwoTests`. |
+| `Bello The bard.txt` | Rockfall Vale | Efecto específico probado | Entra girada salvo 2+ otras tierras y añade `{R}` o `{G}`; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Rootbound Crag | Efecto específico probado | Entra girada salvo Mountain o Forest controlado; `TutorsAndLandsRulingTests`. |
+| `Bello The bard.txt` | Scrapshooter | Efecto específico probado | Gift a card y ETB destruye artefacto o encantamiento rival; `StationAndGiftTests`. |
+| `Bello The bard.txt` | Sheltered Thicket | Efecto específico probado | Entra girada, subtipos Mountain/Forest y Cycling `{2}`; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Sight of the Scalelords | Efecto específico probado | Inicio de combate en tu turno da `+2/+2` y Vigilance a criaturas con resistencia 4+; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Skitterbeam Battalion | Efecto específico probado | Prototype `{3}{R}{R}` 2/2 rojo y ETB si fue lanzado crea 2 fichas copia; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Skysovereign, Consul Flagship | Efecto específico probado | Crew 3 y ETB/ataque hace 3 daño a criatura o planeswalker rival; `AurasAndVehiclesBlockThreeTests`, `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Stomping Ground | Efecto específico probado | Shockland Mountain/Forest con pago opcional de 2 vidas; `SpellEffectsAndTargetingTests`, `TutorsAndLandsRulingTests`. |
+| `Bello The bard.txt` | Street Riot | Efecto específico probado | Durante tu turno tus criaturas ganan `+1/+0` y Trample; `LayerAndDamageReplacementTests`. |
+| `Bello The bard.txt` | Sylvan Library | Efecto específico probado | Paso de robo ofrece robar 2 adicionales y devolver 0–2 cartas robadas este turno pagando 4 vidas por cada una conservada; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Take Out the Trash | Efecto específico probado | Hace 3 daño a criatura o planeswalker (rechaza jugador) y con Raccoon ofrece descarte opcional para robar 1; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Teapot Slinger | Efecto específico probado | Expend 4 hace 2 de daño a cada oponente; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Temple of Abandon | Efecto específico probado | Entra girada y ETB dispara Scry 1; `SpellEffectsAndTargetingTests`. |
+| `Bello The bard.txt` | The Eternity Elevator | Efecto específico probado | Station 20+ añade X maná de un color igual a contadores Charge; `StationAndGiftTests`. |
+| `Bello The bard.txt` | The Regalia | Efecto específico probado | Al atacar revela del tope hasta tierra, la pone al campo girada y envía el resto al fondo; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Thickest in the Thicket | Efecto específico probado | ETB añade contadores `+1/+1` iguales a la fuerza objetivo; End Step roba 2 si controlas la mayor fuerza; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Thornspire Verge | Efecto específico probado | `{T}` añade `{R}`, o `{G}` si controlas Mountain o Forest; `TutorsAndLandsRulingTests`. |
+| `Bello The bard.txt` | Thran Dynamo | Efecto específico probado | `{T}` añade `{C}{C}{C}`; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | Tibalt's Trickery | Efecto específico probado | Contrarresta hechizo, muele 1–3, exilia hasta no-tierra con otro nombre con permiso gratis y envía resto al fondo; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Trailtracker Scout | Efecto específico probado | `{T}` añade cualquier color; Expend 8 devuelve hasta 1 permanente propio del cementerio a la mano; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Tranquil Thicket | Efecto específico probado | Entra girada, añade `{G}` y Cycling `{G}`; `BelloManaAndLandsTests` (P-21). |
+| `Bello The bard.txt` | U.S.S. Discovery, at Black Alert | Efecto específico probado | ETB/ataque Discover 5 y Station 6+ Flying; `StationAndGiftTests`. |
+| `Bello The bard.txt` | U.S.S. Prometheus, Prototype | Efecto específico probado | Station 4+ criatura Flying y 8+ Multivector Assault Mode; `StationAndGiftTests`. |
+| `Bello The bard.txt` | Utopia Sprawl | Efecto específico probado | Encanta Forest y suma maná adicional al girarlo; `AurasAndVehiclesBlockThreeTests`. |
+| `Bello The bard.txt` | Vibranium Mining Mech | Efecto específico probado | ETB/ataque crea ficha Vibranium girada indestructible (maná `{C}` solo artefactos) y `{2}` da `+1/+0`; `BelloVehiclesEnchantmentsAndSpellsTests` (P-21). |
+| `Bello The bard.txt` | Wandertale Mentor | Efecto específico probado | `{T}` añade `{R}` o `{G}` y Expend 4 pone contador `+1/+1`; `BelloCreaturesAndExpendTests` (P-21). |
+| `Bello The bard.txt` | Wear Down | Efecto específico probado | Destruye 1 artefacto/encantamiento o 2 con Gift; `StationAndGiftTests`. |
+| `Bello The bard.txt` | Weatherlight | Efecto específico probado | Daño de combate busca carta histórica en top 5; `AllSearchersPromptTests`. |
 
 ## Inventario de los nueve mazos
 
@@ -293,16 +356,16 @@ La línea base reproducible es de **671 nombres distintos en la unión** y **793
 
 | Archivo del mazo | Cartas únicas | Efecto específico probado | Soporte genérico probado | Solo definición o script | Sin soporte identificado |
 |---|---:|---:|---:|---:|---:|
-| `Bello The bard.txt` | 85 | 18 | 2 | 33 | 32 |
-| `chunli.txt` | 88 | 9 | 0 | 58 | 21 |
-| `Korvold.txt` | 97 | 35 | 2 | 35 | 25 |
-| `Kuja.txt` | 79 | 13 | 1 | 52 | 13 |
-| `lord_windgrace.txt` | 91 | 30 | 3 | 41 | 17 |
-| `neko waifu.txt` | 92 | 36 | 2 | 15 | 39 |
-| `polilla.txt` | 88 | 19 | 1 | 50 | 18 |
-| `rootha_casino mage.txt` | 87 | 14 | 0 | 10 | 63 |
-| `ygra_beatdown.txt` | 86 | 47 | 15 | 11 | 13 |
-| Unión de los nueve catálogos | 671 | 177 | 15 | 257 | 222 |
+| `Bello The bard.txt` | 85 | 83 | 2 | 0 | 0 |
+| `chunli.txt` | 88 | 10 | 0 | 57 | 21 |
+| `Korvold.txt` | 97 | 39 | 2 | 35 | 21 |
+| `Kuja.txt` | 79 | 17 | 2 | 47 | 13 |
+| `lord_windgrace.txt` | 91 | 35 | 4 | 38 | 14 |
+| `neko waifu.txt` | 92 | 37 | 1 | 15 | 39 |
+| `polilla.txt` | 88 | 20 | 2 | 48 | 18 |
+| `rootha_casino mage.txt` | 87 | 16 | 1 | 7 | 63 |
+| `ygra_beatdown.txt` | 86 | 50 | 14 | 9 | 13 |
+| Unión de los nueve catálogos | 671 | 242 | 15 | 224 | 190 |
 
 La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. Las lecturas focalizadas previas y P-21 acreditan `Culling the Weak`, `Infernal Plunge`, `Lightning Bolt`, `Prosperous Innkeeper`, `Warstorm Surge` y el lote Ygra (Food, maná dinámico de criaturas y Foods, `Heroic Intervention`, `Culling Ritual` y otras cartas). La línea base reproducible queda en `133/15/257/266`; no es cobertura funcional completa ni porcentaje de cartas terminadas: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
 

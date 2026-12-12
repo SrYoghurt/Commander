@@ -6,6 +6,23 @@ namespace MtgEngine.Core.Mana;
 
 public static partial class ManaProductionRules
 {
+    private static bool TryGetAnyColorTapAmount(string clause, ManaColor choice, out int amount)
+    {
+        amount = 0;
+        if (choice == ManaColor.Colorless) return false;
+        if (clause.Contains("any one color", StringComparison.OrdinalIgnoreCase))
+        {
+            if (clause.Contains("three mana", StringComparison.OrdinalIgnoreCase)) { amount = 3; return true; }
+            if (clause.Contains("two mana", StringComparison.OrdinalIgnoreCase)) { amount = 2; return true; }
+            if (clause.Contains("one mana", StringComparison.OrdinalIgnoreCase)) { amount = 1; return true; }
+            return false;
+        }
+
+        if (!clause.Contains("any color", StringComparison.OrdinalIgnoreCase)) return false;
+        amount = 1;
+        return true;
+    }
+
     private static bool TryGetManaPerCreature(
         GameState state, CardInstance card, string oracleText, ManaColor choice, out int amount)
     {

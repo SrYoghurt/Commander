@@ -64,6 +64,9 @@ internal static class LandAndManaActionExecutor
             events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
         }
 
+        if (CardFaceHelper.GetName(card).Equals("Path of Ancestry", StringComparison.OrdinalIgnoreCase))
+            player.PathOfAncestryManaActive = true;
+
         var subtypes = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card);
         if (state.HighTideCountThisTurn > 0 && subtypes.Any(st => st.Equals("Island", StringComparison.OrdinalIgnoreCase)))
         {

@@ -67,6 +67,9 @@ public static class TriggerRegistry
         StackManipulationSpellRegistry.RegisterTriggers(map);
         SplitAndSpecialMechanicsRules.RegisterTriggers(map);
         MultiDeckStapleTriggerRegistry.Register(map);
+        BelloCreatureTriggerRegistry.Register(map);
+        BelloVehicleTriggerRegistry.Register(map);
+        BelloEnchantmentTriggerRegistry.Register(map);
         return map;
     }
 

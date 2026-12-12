@@ -44,6 +44,7 @@ public sealed class PlayerState
         PoisonCounters = source.PoisonCounters;
         ManaPool = source.ManaPool.Clone();
         CreatureSpellManaPool = source.CreatureSpellManaPool.Clone();
+        ArtifactSpellManaPool = source.ArtifactSpellManaPool.Clone();
         LandsPlayedThisTurn = source.LandsPlayedThisTurn;
         MaxLandsPerTurn = source.MaxLandsPerTurn;
         BonusLandsThisTurn = source.BonusLandsThisTurn;
@@ -67,6 +68,9 @@ public sealed class PlayerState
         MoltenTideCountThisTurn = source.MoltenTideCountThisTurn;
         ParadigmExiledCardIds = [.. source.ParadigmExiledCardIds];
         CardsDrawnThisTurn = source.CardsDrawnThisTurn;
+        CardsDrawnThisTurnIds = [.. source.CardsDrawnThisTurnIds];
+        ManaSpentOnSpellsThisTurn = source.ManaSpentOnSpellsThisTurn;
+        PathOfAncestryManaActive = source.PathOfAncestryManaActive;
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
         HasKeptOpeningHand = source.HasKeptOpeningHand;
@@ -87,6 +91,7 @@ public sealed class PlayerState
     public int PoisonCounters { get; set; }
     public ManaPool ManaPool { get; }
     public ManaPool CreatureSpellManaPool { get; } = new();
+    public ManaPool ArtifactSpellManaPool { get; } = new();
     public int LandsPlayedThisTurn { get; set; }
     public int MaxLandsPerTurn { get; set; } = 1;
     public int BonusLandsThisTurn { get; set; }
@@ -110,6 +115,9 @@ public sealed class PlayerState
     public int MoltenTideCountThisTurn { get; set; }
     public List<int> ParadigmExiledCardIds { get; } = [];
     public int CardsDrawnThisTurn { get; set; }
+    public List<int> CardsDrawnThisTurnIds { get; } = [];
+    public int ManaSpentOnSpellsThisTurn { get; set; }
+    public bool PathOfAncestryManaActive { get; set; }
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }
     public bool HasKeptOpeningHand { get; set; }

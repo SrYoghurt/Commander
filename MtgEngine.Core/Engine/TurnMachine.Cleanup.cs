@@ -32,6 +32,8 @@ public sealed partial class TurnMachine
             permanent.UntilEndOfTurnToughnessBonus = 0;
             permanent.UntilEndOfTurnKeywords.Clear();
             permanent.UntilEndOfTurnAddedTypes.Clear();
+            permanent.RegenerationShields = 0;
+            permanent.UntilEndOfTurnTripleGreenMana = false;
             if (permanent.AnimationEffect?.ExpiresAtEndOfTurn == true) permanent.AnimationEffect = null;
         }
 
@@ -110,6 +112,9 @@ public sealed partial class TurnMachine
             player.KeepsRedManaUntilEndOfTurn = false;
             player.MoltenTideCountThisTurn = 0;
             player.CardsDrawnThisTurn = 0;
+            player.CardsDrawnThisTurnIds.Clear();
+            player.ManaSpentOnSpellsThisTurn = 0;
+            player.PathOfAncestryManaActive = false;
         }
     }
 
@@ -134,6 +139,8 @@ public sealed partial class TurnMachine
             player.ManaPool.Empty();
             if (retainedRed > 0) player.ManaPool.Add(Mana.ManaColor.Red, retainedRed);
             player.CreatureSpellManaPool.Empty();
+            player.ArtifactSpellManaPool.Empty();
+            player.PathOfAncestryManaActive = false;
         }
     }
 }

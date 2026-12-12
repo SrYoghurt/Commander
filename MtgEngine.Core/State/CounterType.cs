@@ -20,5 +20,6 @@ public enum CounterType
     Finality,
     Lore,
     Soul,
-    Wish
+    Wish,
+    Time
 }

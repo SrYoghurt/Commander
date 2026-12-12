@@ -53,12 +53,12 @@ internal static class StackCostPayer
         }
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
         ConvokeRules.TapConvokedCreatures(state, action.ConvokeCreatureIds, events);
-        var paid = action.CastOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace)
-            && CardTypeHelper.IsCreature(card.Definition)
-                ? ManaPaymentSolver.TryPay(player.ManaPool, player.CreatureSpellManaPool, cost,
-                    additionalTax, action.XValue, genericReduction, player.Life - lifeCosts, out var lifePaid)
-                : ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction,
-                    player.Life - lifeCosts, out lifePaid);
+        var restrictedPool = ResolveRestrictedSpellPool(player, card, action.CastOption);
+        var paid = restrictedPool is not null
+            ? ManaPaymentSolver.TryPay(player.ManaPool, restrictedPool, cost,
+                additionalTax, action.XValue, genericReduction, player.Life - lifeCosts, out var lifePaid)
+            : ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction,
+                player.Life - lifeCosts, out lifePaid);
         if (!paid)
             throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
         var totalLifePaid = lifePaid + lifeCosts;
@@ -206,7 +206,25 @@ internal static class StackCostPayer
             return;
         }
 
+        if (ability.ExileFromOwnGraveyardTypes is { Length: > 0 })
+        {
+            foreach (var costId in costCardIds)
+            {
+                state.MoveCardZone(costId, Zone.Exile);
+                events.Add(new ZoneChangedEvent(costId, Zone.Graveyard, Zone.Exile));
+            }
+            return;
+        }
+
         foreach (var costId in costCardIds) MoveToGraveyardAsCost(state, costId, events);
+    }
+
+    private static ManaPool? ResolveRestrictedSpellPool(PlayerState player, CardInstance card, CastOptionKind option)
+    {
+        if (option is CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace) return null;
+        if (CardTypeHelper.HasType(card.Definition, "Artifact") && player.ArtifactSpellManaPool.Total > 0)
+            return player.ArtifactSpellManaPool;
+        return CardTypeHelper.IsCreature(card.Definition) ? player.CreatureSpellManaPool : null;
     }
 
     public static void MoveToGraveyardAsCost(GameState state, int cardId, List<GameEvent> events)

@@ -84,8 +84,9 @@ internal static class SpellCastValidator
         if (action.CastOption == CastOptionKind.Harmonize && action.AdditionalCostCardId is int harmId)
             genericReduction += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, state.GetCard(harmId)));
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
-        var canPay = CanUseCreatureOnlyMana(card, action.CastOption)
-            ? ManaPaymentSolver.CanPay(player.ManaPool, player.CreatureSpellManaPool, cost,
+        var restrictedPool = ResolveRestrictedSpellPool(player, card, action.CastOption);
+        var canPay = restrictedPool is not null
+            ? ManaPaymentSolver.CanPay(player.ManaPool, restrictedPool, cost,
                 additionalTax, action.XValue, genericReduction, availableLife)
             : ManaPaymentSolver.CanPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction, availableLife);
         return canPay
@@ -101,9 +102,13 @@ internal static class SpellCastValidator
         return CardTypeHelper.CanCastAtInstantSpeed(card.Definition);
     }
 
-    private static bool CanUseCreatureOnlyMana(CardInstance card, CastOptionKind castOption) =>
-        castOption is not (CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace)
-        && CardTypeHelper.IsCreature(card.Definition);
+    private static ManaPool? ResolveRestrictedSpellPool(PlayerState player, CardInstance card, CastOptionKind castOption)
+    {
+        if (castOption is CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace) return null;
+        if (CardTypeHelper.HasType(card.Definition, "Artifact") && player.ArtifactSpellManaPool.Total > 0)
+            return player.ArtifactSpellManaPool;
+        return CardTypeHelper.IsCreature(card.Definition) ? player.CreatureSpellManaPool : null;
+    }
 
     private static ActionValidationError? ValidateLifeCosts(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {

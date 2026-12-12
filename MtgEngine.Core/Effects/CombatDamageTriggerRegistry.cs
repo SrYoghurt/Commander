@@ -28,9 +28,9 @@ internal static class CombatDamageTriggerRegistry
 
         map["Prosperous Bandit"] =
         [
-            new TriggerDefinition("bandit_dmg", TriggerKind.CombatDamageToPlayer, "Daño de combate: Crear Treasures",
+            new TriggerDefinition("bandit_dmg", TriggerKind.CombatDamageToPlayer, "Daño de combate: Crear Treasures girados",
                 IsOwnCombatDamageEvent,
-                (s, i, e) => { for (var n = 0; n < i.TriggerValue; n++) ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"); })
+                (s, i, e) => { for (var n = 0; n < i.TriggerValue; n++) ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure", entersTapped: true); })
         ];
 
         map["Hoard Hauler"] =

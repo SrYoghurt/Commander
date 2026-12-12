@@ -159,6 +159,7 @@ public static class ActivatedAbilityRegistry
         YgraFoodActivatedAbilityRules.Register(map);
         AetherfluxReservoirRules.RegisterActivatedAbility(map);
         ProsperActivatedAbilityRegistry.Register(map);
+        BelloActivatedAbilityRegistry.Register(map);
         return map;
     }
 

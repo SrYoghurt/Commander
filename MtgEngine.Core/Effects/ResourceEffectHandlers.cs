@@ -40,6 +40,7 @@ public static partial class ResourceEffectHandlers
         var topCardId = player.Library[^1];
         state.MoveCardZone(topCardId, Zone.Hand);
         player.CardsDrawnThisTurn++;
+        player.CardsDrawnThisTurnIds.Add(topCardId);
         events.Add(new ZoneChangedEvent(topCardId, Zone.Library, Zone.Hand));
         events.Add(new CardDrawnEvent(player.PlayerId, topCardId));
     }
@@ -99,6 +100,14 @@ public static partial class ResourceEffectHandlers
         if (amount <= 0) return;
         var player = state.GetPlayer(playerId);
         player.CreatureSpellManaPool.Add(color, amount);
+        events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
+    }
+
+    public static void AddArtifactSpellMana(GameState state, int playerId, ManaColor color, int amount, List<GameEvent> events)
+    {
+        if (amount <= 0) return;
+        var player = state.GetPlayer(playerId);
+        player.ArtifactSpellManaPool.Add(color, amount);
         events.Add(new ManaAddedEvent(player.PlayerId, color, amount));
     }
 

@@ -183,7 +183,8 @@ public static partial class TargetChoiceManager
                 break;
             case TargetChoiceEffectKind.CreateTokenCopy when !isPlayer
                 && state.Cards.TryGetValue(targetId, out var token) && token.CurrentZone == Zone.Battlefield && token.IsToken:
-                var copies = CardCharacteristicEvaluator.GetEffectiveSubtypes(state, token)
+                var isHazel = choice.SourceName.Contains("Hazel", StringComparison.OrdinalIgnoreCase);
+                var copies = isHazel && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, token)
                     .Any(subtype => subtype.Equals("Squirrel", StringComparison.OrdinalIgnoreCase)) ? 2 : 1;
                 ResourceEffectHandlers.CreateTokenCopies(state, choice.PlayerId, token, copies, events);
                 break;
@@ -216,6 +217,9 @@ public static partial class TargetChoiceManager
                 break;
             case TargetChoiceEffectKind.ElectroDischarge when isPlayer:
                 ApplyElectroDischarge(state, choice, targetId, events);
+                break;
+            default:
+                BelloTargetChoiceRules.TryApply(state, choice, targetId, isPlayer, events);
                 break;
         }
     }

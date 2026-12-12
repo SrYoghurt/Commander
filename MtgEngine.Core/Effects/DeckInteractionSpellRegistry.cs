@@ -34,7 +34,7 @@ internal static class DeckInteractionSpellRegistry
             t.UntilEndOfTurnKeywords.Add("Indestructible");
         });
 
-        map["Take Out the Trash"] = new(TargetKind.CreatureOrPlayer, "Elige criatura o jugador", (s, i, e) => InteractionEffectHandlers.DamageTarget(s, i, 3, e));
+        map["Take Out the Trash"] = new(TargetKind.CreatureOrPlaneswalker, "Elige criatura o planeswalker", BelloDeckSpellRegistry.ResolveTakeOutTheTrash);
         // P-21: cubre destrucción de artefacto con objetivo y mediante Overload en Multiverse Reforged.
         map["Vandalblast"] = new(TargetKind.Artifact, "Elige un artefacto que no controles", (s, i, e) =>
         {
