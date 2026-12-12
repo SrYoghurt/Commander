@@ -24,6 +24,7 @@ internal static class OptionChoiceContinuations
         }
 
         if (BelloOptionChoiceRules.TryResolve(state, continuation, options, selectedOptionIndex, events)) return;
+        if (FreeCastPromptRules.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
 
         if (selectedOptionIndex is < 0 or > 1) return;
         if (continuation.Key == TirelessProvisionerToken)

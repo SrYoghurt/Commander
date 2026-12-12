@@ -146,18 +146,19 @@ public sealed class PlayFromExileBlockTwoTests
         Assert.True(engine.ExecuteAction(new ResolveCardChoiceAction(0, hideaway.ChoiceId, [hiddenBolt.InstanceId])).IsSuccess);
         Assert.Equal(Zone.Exile, hiddenBolt.CurrentZone);
 
-        // Enderezar Mosswort Bridge y activar {G}, {T} con poder total 12 >= 10 -> otorga permiso FreeCast!
+        // Enderezar Mosswort Bridge y activar {G}, {T} con poder total 12 >= 10 -> pregunta si lanzar gratis
         bridge.IsTapped = false;
         state.GetPlayer(0).ManaPool.Add(ManaColor.Green, 1);
         Assert.True(engine.ExecuteAction(new ActivateAbilityAction(0, bridge.InstanceId, 0)).IsSuccess);
         PassRound(engine);
-        Assert.NotNull(hiddenBolt.ExilePlayPermission);
-        Assert.True(hiddenBolt.ExilePlayPermission!.FreeCast);
-
-        // Lanzar Lightning Bolt desde exilio GRATIS (0 maná en pool)
+        var hideawayPrompt = Assert.Single(state.PendingOptionChoices);
+        Assert.Equal("Mosswort Bridge", hideawayPrompt.SourceName);
         Assert.Equal(0, state.GetPlayer(0).ManaPool.Total);
-        var freeCast = engine.ExecuteAction(new CastSpellAction(0, hiddenBolt.InstanceId, [1]));
-        Assert.True(freeCast.IsSuccess, freeCast.ErrorReason);
+
+        // Aceptar lanzar Lightning Bolt gratis -> elegir objetivo J1 -> resuelve con 0 maná
+        Assert.True(engine.ExecuteAction(new ResolveOptionChoiceAction(0, hideawayPrompt.ChoiceId, 0)).IsSuccess);
+        var targetChoice = Assert.Single(state.PendingTargetChoices);
+        Assert.True(engine.ExecuteAction(new ResolveTargetChoiceAction(0, targetChoice.ChoiceId, 1, TargetIsPlayer: true)).IsSuccess);
         PassRound(engine);
         Assert.Equal(37, state.GetPlayer(1).Life);
     }

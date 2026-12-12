@@ -67,13 +67,13 @@ internal static class SpellCastValidator
         if (card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { } ep)
         {
             if (ep.FreeCast)
-                return action.CastOption == CastOptionKind.Alternative
+                return action.CastOption is CastOptionKind.Alternative or CastOptionKind.Prototype or CastOptionKind.Impending
                     ? new(ActionErrorCode.CastRestrictionNotMet, "No puedes combinar un lanzamiento gratis con otro coste alternativo.")
                     : null;
             if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
         }
 
-        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone);
+        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, card.CurrentZone, action.CastOption);
         if (StaticPermissionRules.CanCastTopLibraryPayingLife(state, player, card))
             return additionalTax <= genericReduction
                 || ManaPaymentSolver.CanPay(player.ManaPool, ManaCost.Zero, additionalTax, 0, genericReduction, 0)

@@ -64,12 +64,13 @@ public static class ActionPromptOptionBuilder
         else
         {
             options.Add(new($"Lanzar: {card.Name}", () => ps.SelectPlayHandCard(state), !card.CanAffordWithAutoTap));
+            SpellCastPromptRules.AddSpecialCostOptions(options, card, opt => ps.SelectHandCastOption(state, opt));
         }
         if (card.CanPlayBackFaceAsLand && card.BackFace is { } back)
             options.Add(new($"Jugar tierra: {back.Name}", () => ps.SelectPlayHandCard(state, true), !TablePromptHelpers.CanAttemptLandPlay(state)));
         foreach (var ab in card.AvailableHandAbilities)
             options.Add(new(ab.Label, () => ps.SelectAbility(state.ViewerPlayerId, ab.AbilityIndex), !ab.CanActivateNow));
-        var title = !isLand && !card.CanAffordWithAutoTap && card.AlternativeCost is null
+        var title = !isLand && !SpellCastPromptRules.CanAffordAnyCastOption(card) && card.AlternativeCost is null
             ? $"Maná insuficiente para {card.Name}:"
             : $"Opciones para {card.Name}:";
         return new(title, options);
@@ -90,6 +91,7 @@ public static class ActionPromptOptionBuilder
             if (card.AlternativeCost is not null)
                 options.Add(new(SpellCastPromptRules.BuildAlternativeCostLabel(card),
                     () => ps.SelectExileCastCard(state.ViewerPlayerId, CastOptionKind.Alternative)));
+            SpellCastPromptRules.AddSpecialCostOptions(options, card, opt => ps.SelectExileCastCard(state.ViewerPlayerId, opt));
         }
 
         if (card.CanPlayBackFaceAsLand && card.BackFace is { } back)

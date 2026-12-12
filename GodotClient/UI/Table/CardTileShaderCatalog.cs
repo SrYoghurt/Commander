@@ -25,7 +25,8 @@ internal static class CardTileShaderCatalog
     private static readonly Lazy<ShaderMaterial?> StaticAbilityAura = new(() => CreateSharedMaterial(StaticAbilityAuraPath));
 
     public static ShaderMaterial? GetArtMaterial(CardView card) =>
-        card.CanAffordWithAutoTap && card.CurrentZone is Zone.Hand or Zone.Command
+        (card.CanAffordWithAutoTap || card.CanAffordPrototypeWithAutoTap || card.CanAffordImpendingWithAutoTap)
+        && card.CurrentZone is Zone.Hand or Zone.Command
             ? PlayableGlow.Value
             : card.IsCommander ? CommanderFoil.Value : null;
 

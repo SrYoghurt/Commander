@@ -37,6 +37,18 @@ public static class SpellCastPromptBuilder
         if (card.AlternativeCost is not null)
             options.Add(new(SpellCastPromptRules.BuildAlternativeCostLabel(card),
                 () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Alternative)));
+        if (SpellCastPromptRules.HasPrototype(card))
+            options.Add(new(SpellCastPromptRules.BuildPrototypeLabel(card),
+                () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Prototype),
+                Disabled: !card.CanAffordPrototypeWithAutoTap));
+        if (SpellCastPromptRules.HasImpending(card))
+            options.Add(new(SpellCastPromptRules.BuildImpendingLabel(card),
+                () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Impending),
+                Disabled: !card.CanAffordImpendingWithAutoTap));
+        if (SpellCastPromptRules.HasOffspring(card))
+            options.Add(new(SpellCastPromptRules.BuildOffspringLabel(card),
+                () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Offspring),
+                Disabled: !card.CanAffordOffspringWithAutoTap));
         if (SpellCastPromptRules.HasAdventure(card))
             options.Add(new($"Lanzar Adventure: {card.BackFace!.Name}", () => ps.SpellCast.SelectCastOption(viewerId, CastOptionKind.Adventure)));
         if (SpellCastPromptRules.IsRoom(card))

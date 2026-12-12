@@ -33,7 +33,7 @@ internal static class StackCostPayer
             if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
         }
 
-        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone);
+        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, player, card, sourceZone, action.CastOption);
         if (sourceZone == Zone.Library && StaticPermissionRules.CanCastTopLibraryPayingLife(state, player, card))
         {
             var citadelLife = Math.Max(0, (int)card.Definition.ManaValue) + lifeCosts;

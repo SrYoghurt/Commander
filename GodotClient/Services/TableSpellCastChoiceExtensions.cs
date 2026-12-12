@@ -86,6 +86,9 @@ public static class TableSpellCastChoiceExtensions
         CastOptionKind.Alternative => card.AlternativeCost is not null,
         CastOptionKind.Adventure => SpellCastPromptRules.HasAdventure(card),
         CastOptionKind.RoomBackHalf => SpellCastPromptRules.IsRoom(card),
+        CastOptionKind.Prototype => SpellCastPromptRules.HasPrototype(card),
+        CastOptionKind.Impending => SpellCastPromptRules.HasImpending(card),
+        CastOptionKind.Offspring => SpellCastPromptRules.HasOffspring(card),
         _ => false
     };
 }

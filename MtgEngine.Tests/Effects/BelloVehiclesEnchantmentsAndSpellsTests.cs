@@ -140,7 +140,17 @@ public sealed class BelloVehiclesEnchantmentsAndSpellsTests
 
         new TriggerManager().QueueTriggers(state, [new DamageDealtEvent(nyami.InstanceId, 1, 5, IsCombatDamage: true, IsCommanderDamage: false)], 0);
         ResolveTopOfStack(engine);
+        var nyamiPrompt = Assert.Single(state.PendingOptionChoices);
+        Assert.Equal("N'Yami-Class Mother Ship", nyamiPrompt.SourceName);
+        Run(engine, new ResolveOptionChoiceAction(0, nyamiPrompt.ChoiceId, 0));
         Assert.Equal(Zone.Battlefield, topPerm.CurrentZone);
+
+        var secondPerm = state.CreateCardInstance(Def("tp2", "Arcane Signet", ["Artifact"]), 0, Zone.Library);
+        new TriggerManager().QueueTriggers(state, [new DamageDealtEvent(nyami.InstanceId, 1, 5, IsCombatDamage: true, IsCommanderDamage: false)], 0);
+        ResolveTopOfStack(engine);
+        var nyamiHandPrompt = Assert.Single(state.PendingOptionChoices);
+        Run(engine, new ResolveOptionChoiceAction(0, nyamiHandPrompt.ChoiceId, 1));
+        Assert.Equal(Zone.Hand, secondPerm.CurrentZone);
     }
 
     [Fact]
@@ -319,7 +329,7 @@ public sealed class BelloVehiclesEnchantmentsAndSpellsTests
         ResolveTopOfStack(engine);
         Assert.Equal(Zone.Battlefield, oppRock.CurrentZone);
 
-        // Tibalt's Trickery: counters spell, mills 1-3, exiles until different nonland with free cast
+        // Tibalt's Trickery: counters spell, mills 1-3, exiles until different nonland and prompts to cast free or bottom
         var victim = state.CreateCardInstance(Def("vic", "Victim Spell", ["Artifact"], manaCost: "{1}", mv: 1), 0, Zone.Hand);
         var trickery = state.CreateCardInstance(Def("tt", "Tibalt's Trickery", ["Instant"], manaCost: "{1}{R}", mv: 2), 0, Zone.Hand);
         var hit = state.CreateCardInstance(Def("hit", "Free Hit", ["Artifact"], manaCost: "{5}", mv: 5), 0, Zone.Library);
@@ -333,6 +343,10 @@ public sealed class BelloVehiclesEnchantmentsAndSpellsTests
         PassUntil(engine, s => s.Stack.Count == 0, "Tibalt's Trickery resuelve y contrarresta");
         Assert.Equal(Zone.Graveyard, victim.CurrentZone);
         Assert.Equal(Zone.Exile, hit.CurrentZone);
-        Assert.True(hit.ExilePlayPermission?.FreeCast);
+        var trickeryPrompt = Assert.Single(state.PendingOptionChoices);
+        Assert.Equal("Tibalt's Trickery", trickeryPrompt.SourceName);
+        Run(engine, new ResolveOptionChoiceAction(0, trickeryPrompt.ChoiceId, 0));
+        ResolveTopOfStack(engine);
+        Assert.Equal(Zone.Battlefield, hit.CurrentZone);
     }
 }

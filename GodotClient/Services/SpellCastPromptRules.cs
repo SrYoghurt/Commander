@@ -25,8 +25,49 @@ public static class SpellCastPromptRules
         card.Keywords.Any(keyword => keyword.Equals("Convoke", StringComparison.OrdinalIgnoreCase))
         || card.OracleText.Contains("Convoke", StringComparison.OrdinalIgnoreCase);
 
+    public static bool HasPrototype(CardView card) => card.HasPrototype;
+    public static bool HasImpending(CardView card) => card.HasImpending;
+    public static bool HasOffspring(CardView card) => card.HasOffspring;
+
     public static bool HasOptionalCastOption(CardView card) =>
-        HasGift(card) || HasAdventure(card) || IsRoom(card) || card.AlternativeCost is not null;
+        HasGift(card) || HasAdventure(card) || IsRoom(card) || card.AlternativeCost is not null
+        || HasPrototype(card) || HasImpending(card) || HasOffspring(card);
+
+    public static bool CanAffordAnyCastOption(CardView card) =>
+        card.CanAffordWithAutoTap
+        || card.CanAffordPrototypeWithAutoTap
+        || card.CanAffordImpendingWithAutoTap
+        || card.CanAffordOffspringWithAutoTap;
+
+    public static string BuildPrototypeLabel(CardView card)
+    {
+        var cost = string.IsNullOrWhiteSpace(card.PrototypeCostText) ? string.Empty : $" {card.PrototypeCostText}";
+        var stats = string.IsNullOrWhiteSpace(card.PrototypeStatsText) ? string.Empty : $" ({card.PrototypeStatsText})";
+        return $"Lanzar Prototype{cost}{stats}";
+    }
+
+    public static string BuildImpendingLabel(CardView card)
+    {
+        var counters = card.ImpendingCounters > 0 ? $" {card.ImpendingCounters}" : string.Empty;
+        var cost = string.IsNullOrWhiteSpace(card.ImpendingCostText) ? string.Empty : $" — {card.ImpendingCostText}";
+        return $"Lanzar Impending{counters}{cost}";
+    }
+
+    public static string BuildOffspringLabel(CardView card) =>
+        string.IsNullOrWhiteSpace(card.OffspringCostText)
+            ? "Lanzar con Offspring"
+            : $"Lanzar con Offspring {card.OffspringCostText}";
+
+    public static void AddSpecialCostOptions(
+        List<PromptOption> options, CardView card, Func<MtgEngine.Core.Actions.CastOptionKind, MtgEngine.Core.Actions.PlayerAction?> execute)
+    {
+        if (card.HasPrototype)
+            options.Add(new(BuildPrototypeLabel(card), () => execute(MtgEngine.Core.Actions.CastOptionKind.Prototype), !card.CanAffordPrototypeWithAutoTap));
+        if (card.HasImpending)
+            options.Add(new(BuildImpendingLabel(card), () => execute(MtgEngine.Core.Actions.CastOptionKind.Impending), !card.CanAffordImpendingWithAutoTap));
+        if (card.HasOffspring)
+            options.Add(new(BuildOffspringLabel(card), () => execute(MtgEngine.Core.Actions.CastOptionKind.Offspring), !card.CanAffordOffspringWithAutoTap));
+    }
 
     public static string BuildAlternativeCostLabel(CardView card)
     {

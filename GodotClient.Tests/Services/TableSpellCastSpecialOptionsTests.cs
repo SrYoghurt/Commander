@@ -275,6 +275,82 @@ public sealed class TableSpellCastSpecialOptionsTests
         Assert.Equal(land.InstanceId, cast.AdditionalCostCardId);
     }
 
+    [Fact]
+    public void P21_PrototypeSpellInHandAndExile_ShouldPromptAndSendPrototypeCastOption()
+    {
+        var battalion = HandSpell(10) with
+        {
+            Name = "Skitterbeam Battalion",
+            ManaCost = "{9}",
+            TypeLine = "Artifact Creature — Construct",
+            CanAffordWithAutoTap = false,
+            HasPrototype = true,
+            PrototypeCostText = "{3}{R}{R}",
+            PrototypeStatsText = "2/2",
+            CanAffordPrototypeWithAutoTap = true
+        };
+        var state = StateWith() with { ViewerHand = [battalion] };
+        var prompts = new TableActionPromptState();
+
+        Assert.True(prompts.TryResolveCardClick(state, battalion, out var immediate));
+        Assert.Null(immediate);
+        Assert.True(prompts.SpellCast.NeedsCastOption);
+
+        var prompt = ActionPromptOptionBuilder.Build(state, prompts);
+        Assert.True(prompt.Options[0].Disabled);
+        var protoOption = Assert.Single(prompt.Options, o => o.Text == "Lanzar Prototype {3}{R}{R} (2/2)");
+        Assert.False(protoOption.Disabled);
+
+        var cast = Assert.IsType<CastSpellAction>(protoOption.Execute());
+        Assert.Equal(CastOptionKind.Prototype, cast.CastOption);
+        Assert.Equal(battalion.InstanceId, cast.CardInstanceId);
+
+        // Desde exilio jugable tambien ofrece Prototype
+        var exiledBattalion = battalion with { CurrentZone = Zone.Exile };
+        var exileState = StateWith() with { ViewerPlayableExile = [exiledBattalion] };
+        Assert.True(prompts.TryResolveCardClick(exileState, exiledBattalion, out _));
+        var exileMenu = ActionPromptOptionBuilder.Build(exileState, prompts);
+        var exileProto = Assert.Single(exileMenu.Options, o => o.Text == "Lanzar Prototype {3}{R}{R} (2/2)");
+        var exileCast = Assert.IsType<CastSpellAction>(exileProto.Execute());
+        Assert.Equal(CastOptionKind.Prototype, exileCast.CastOption);
+    }
+
+    [Fact]
+    public void P21_ImpendingAndOffspringSpells_ShouldPromptAndSendCorrespondingCastOption()
+    {
+        var overlord = HandSpell(11) with
+        {
+            Name = "Overlord of the Boilerbilges",
+            CanAffordWithAutoTap = false,
+            HasImpending = true,
+            ImpendingCounters = 4,
+            ImpendingCostText = "{2}{R}{R}",
+            CanAffordImpendingWithAutoTap = true
+        };
+        var bandit = HandSpell(12) with
+        {
+            Name = "Prosperous Bandit",
+            CanAffordWithAutoTap = true,
+            HasOffspring = true,
+            OffspringCostText = "{1}",
+            CanAffordOffspringWithAutoTap = true
+        };
+        var state = StateWith() with { ViewerHand = [overlord, bandit] };
+        var prompts = new TableActionPromptState();
+
+        Assert.True(prompts.TryResolveCardClick(state, overlord, out _));
+        var impPrompt = ActionPromptOptionBuilder.Build(state, prompts);
+        var impOpt = Assert.Single(impPrompt.Options, o => o.Text == "Lanzar Impending 4 — {2}{R}{R}");
+        Assert.False(impOpt.Disabled);
+        Assert.Equal(CastOptionKind.Impending, Assert.IsType<CastSpellAction>(impOpt.Execute()).CastOption);
+
+        Assert.True(prompts.TryResolveCardClick(state, bandit, out _));
+        var offPrompt = ActionPromptOptionBuilder.Build(state, prompts);
+        var offOpt = Assert.Single(offPrompt.Options, o => o.Text == "Lanzar con Offspring {1}");
+        Assert.False(offOpt.Disabled);
+        Assert.Equal(CastOptionKind.Offspring, Assert.IsType<CastSpellAction>(offOpt.Execute()).CastOption);
+    }
+
     private static CardView HandSpell(int instanceId) => new()
     {
         InstanceId = instanceId,

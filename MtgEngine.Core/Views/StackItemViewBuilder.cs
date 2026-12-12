@@ -14,7 +14,7 @@ internal static class StackItemViewBuilder
     {
         var card = state.GetCard(item.SourceInstanceId);
         var cardName = CardFaceHelper.GetName(card);
-        var manaCost = card.IsTransformed && card.Definition.BackFace is { } bf ? bf.ManaCost : card.Definition.ManaCost;
+        var manaCost = ResolveStackManaCost(item, card);
         var abilityText = ResolveAbilityText(item, card, cardName);
         var targetKind = ResolveTargetKind(item, card);
         var targetSummary = FormatTargets(state, item.TargetIds, targetKind);
@@ -43,6 +43,15 @@ internal static class StackItemViewBuilder
         }
 
         var parts = new List<string>();
+        if (item.CastOption == Actions.CastOptionKind.Prototype
+            && BelloCastOptionRules.TryGetPrototypeInfo(card.Definition, out _, out var pPow, out var pTgh, out var pCost))
+            parts.Add($"Prototype {pCost} ({pPow}/{pTgh})");
+        else if (item.CastOption == Actions.CastOptionKind.Impending
+            && BelloCastOptionRules.TryGetImpendingInfo(card.Definition, out var impN, out _, out var impCost))
+            parts.Add($"Impending {impN} — {impCost}");
+        else if (item.CastOption == Actions.CastOptionKind.Offspring
+            && BelloCastOptionRules.TryGetOffspringInfo(card.Definition, out _, out var offCost))
+            parts.Add($"Offspring {offCost}");
         if (item.XValue > 0) parts.Add($"X = {item.XValue}");
 
         var modes = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.Modes;
@@ -55,6 +64,17 @@ internal static class StackItemViewBuilder
         }
 
         return parts.Count > 0 ? string.Join(" • ", parts) : null;
+    }
+
+    private static string ResolveStackManaCost(StackItem item, CardInstance card)
+    {
+        if (item.IsSpell && item.CastOption == Actions.CastOptionKind.Prototype
+            && BelloCastOptionRules.TryGetPrototypeInfo(card.Definition, out _, out _, out _, out var protoCost))
+            return protoCost;
+        if (item.IsSpell && item.CastOption == Actions.CastOptionKind.Impending
+            && BelloCastOptionRules.TryGetImpendingInfo(card.Definition, out _, out _, out var impCost))
+            return impCost;
+        return card.IsTransformed && card.Definition.BackFace is { } bf ? bf.ManaCost : card.Definition.ManaCost;
     }
 
     private static string? StripCardPrefix(string? displayLabel, string faceName, string fullName)

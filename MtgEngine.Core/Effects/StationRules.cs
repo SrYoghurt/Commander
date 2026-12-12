@@ -169,15 +169,17 @@ public static class StationRules
             missed.Add(topId);
         }
 
-        if (hit is not null)
-        {
-            hit.ExilePlayPermission = new PlayFromExilePermission(playerId, ExilePlayExpiry.EndOfCurrentTurn, state.TurnNumber, FreeCast: true);
-        }
-
+        ResourceEffectHandlers.ShuffleList(missed);
         foreach (var id in missed)
         {
             state.MoveCardToBottomOfLibrary(id);
             events.Add(new ZoneChangedEvent(id, Zone.Exile, Zone.Library));
+        }
+
+        if (hit is not null)
+        {
+            FreeCastPromptRules.QueueFreeCastPrompt(
+                state, playerId, hit, $"Discover {maxManaValue}", FreeCastDeclineDestination.Hand, events);
         }
     }
 

@@ -1,4 +1,6 @@
+using MtgEngine.Core.Actions;
 using MtgEngine.Core.Cards;
+using MtgEngine.Core.Effects;
 using MtgEngine.Core.State;
 
 namespace MtgEngine.Core.Mana;
@@ -28,20 +30,23 @@ public static class AutoTapSolver
     }
 
     public static AutoTapPlan SolveForSpell(
-        GameState state, PlayerState caster, CardInstance card, Zone sourceZone, int xValue = 0)
+        GameState state, PlayerState caster, CardInstance card, Zone sourceZone, int xValue = 0,
+        CastOptionKind castOption = CastOptionKind.Normal)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(card);
 
-        var manaCostText = card.IsTransformed && card.Definition.BackFace is { } back
-            ? back.ManaCost
-            : card.Definition.ManaCost;
-        var cost = ManaCostParser.Parse(manaCostText);
-        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, caster, card, sourceZone);
-        var startingPool = CardTypeHelper.IsCreature(card.Definition)
-            ? ManaPaymentSolver.CombinePools(caster.ManaPool, caster.CreatureSpellManaPool)
-            : caster.ManaPool;
+        var spellDef = SpellEffectRegistry.GetDefinition(card.Definition.Name);
+        var cost = castOption == CastOptionKind.Normal && card.IsTransformed && card.Definition.BackFace is { } back
+            ? ManaCostParser.Parse(back.ManaCost)
+            : SpellCastOptionResolver.ResolveEffectiveCost(card, spellDef, castOption, 0, null);
+        var (additionalTax, genericReduction) = SpellCostCalculator.GetModifiers(state, caster, card, sourceZone, castOption);
+        var startingPool = caster.ManaPool;
+        if (CardTypeHelper.IsCreature(card.Definition))
+            startingPool = ManaPaymentSolver.CombinePools(startingPool, caster.CreatureSpellManaPool);
+        if (CardTypeHelper.HasType(card.Definition, "Artifact"))
+            startingPool = ManaPaymentSolver.CombinePools(startingPool, caster.ArtifactSpellManaPool);
         return SolveWithPool(state, caster, cost, additionalTax, xValue, genericReduction, startingPool);
     }
 

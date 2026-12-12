@@ -95,6 +95,17 @@ public sealed record CardView
     public IReadOnlyList<string> GraveyardLandPlayPermissionSources { get; init; } = [];
     public bool CanCastWithFlashbackFromGraveyard { get; init; }
     public IReadOnlyList<GraveyardCastPermissionView> GraveyardCastPermissions { get; init; } = [];
+    public bool HasPrototype { get; init; }
+    public string PrototypeCostText { get; init; } = string.Empty;
+    public string PrototypeStatsText { get; init; } = string.Empty;
+    public bool CanAffordPrototypeWithAutoTap { get; init; }
+    public bool HasImpending { get; init; }
+    public string ImpendingCostText { get; init; } = string.Empty;
+    public int ImpendingCounters { get; init; }
+    public bool CanAffordImpendingWithAutoTap { get; init; }
+    public bool HasOffspring { get; init; }
+    public string OffspringCostText { get; init; } = string.Empty;
+    public bool CanAffordOffspringWithAutoTap { get; init; }
 }
 
 /// <summary>

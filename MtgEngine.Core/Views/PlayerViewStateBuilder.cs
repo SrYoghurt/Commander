@@ -110,13 +110,13 @@ public static class PlayerViewStateBuilder
     };
 
     private static ManaPoolView BuildManaPoolView(PlayerState viewer) => new(
-        viewer.ManaPool.White + viewer.CreatureSpellManaPool.White,
-        viewer.ManaPool.Blue + viewer.CreatureSpellManaPool.Blue,
-        viewer.ManaPool.Black + viewer.CreatureSpellManaPool.Black,
-        viewer.ManaPool.Red + viewer.CreatureSpellManaPool.Red,
-        viewer.ManaPool.Green + viewer.CreatureSpellManaPool.Green,
-        viewer.ManaPool.Colorless + viewer.CreatureSpellManaPool.Colorless,
-        viewer.ManaPool.Total + viewer.CreatureSpellManaPool.Total);
+        viewer.ManaPool.White + viewer.CreatureSpellManaPool.White + viewer.ArtifactSpellManaPool.White,
+        viewer.ManaPool.Blue + viewer.CreatureSpellManaPool.Blue + viewer.ArtifactSpellManaPool.Blue,
+        viewer.ManaPool.Black + viewer.CreatureSpellManaPool.Black + viewer.ArtifactSpellManaPool.Black,
+        viewer.ManaPool.Red + viewer.CreatureSpellManaPool.Red + viewer.ArtifactSpellManaPool.Red,
+        viewer.ManaPool.Green + viewer.CreatureSpellManaPool.Green + viewer.ArtifactSpellManaPool.Green,
+        viewer.ManaPool.Colorless + viewer.CreatureSpellManaPool.Colorless + viewer.ArtifactSpellManaPool.Colorless,
+        viewer.ManaPool.Total + viewer.CreatureSpellManaPool.Total + viewer.ArtifactSpellManaPool.Total);
 
     private static CardView BuildCardView(GameState state, CardInstance card, BattlefieldLayerContext layerCtx)
     {
@@ -130,6 +130,10 @@ public static class PlayerViewStateBuilder
             ? AutoTapSolver.SolveForSpell(state, payer, card, card.CurrentZone)
             : AutoTapPlan.CannotAfford;
         var hasKicker = SpellCastOptionResolver.TryGetKickerInfo(card.Definition, out _, out var kickerCostText, out var isMultikicker);
+        var hasProto = BelloCastOptionRules.TryGetPrototypeInfo(card.Definition, out _, out var protoPow, out var protoTgh, out var protoCostText);
+        var hasImp = BelloCastOptionRules.TryGetImpendingInfo(card.Definition, out var impCounters, out _, out var impCostText);
+        var hasOff = BelloCastOptionRules.TryGetOffspringInfo(card.Definition, out _, out var offCostText);
+        var canPaySpecial = canCastZone && !CardFaceHelper.IsLand(card) && !(card.CurrentZone == Zone.Exile && card.ExilePlayPermission is { FreeCast: true });
         var chars = LayerEvaluator.Evaluate(state, card, layerCtx);
 
         return new()
@@ -180,7 +184,13 @@ public static class PlayerViewStateBuilder
             BackFace = BuildBackFaceView(card.Definition.BackFace),
             GraveyardLandPlayPermissionSources = StaticPermissionRules.GetGraveyardLandPlaySources(state, owner, card),
             CanCastWithFlashbackFromGraveyard = StaticPermissionRules.CanCastWithFlashbackFromGraveyard(owner, card),
-            GraveyardCastPermissions = StaticPermissionRules.GetGraveyardCastPermissions(state, owner, card)
+            GraveyardCastPermissions = StaticPermissionRules.GetGraveyardCastPermissions(state, owner, card),
+            HasPrototype = hasProto, PrototypeCostText = protoCostText, PrototypeStatsText = hasProto ? $"{protoPow}/{protoTgh}" : string.Empty,
+            CanAffordPrototypeWithAutoTap = hasProto && canPaySpecial && AutoTapSolver.SolveForSpell(state, payer, card, card.CurrentZone, castOption: Actions.CastOptionKind.Prototype).CanAfford,
+            HasImpending = hasImp, ImpendingCostText = impCostText, ImpendingCounters = impCounters,
+            CanAffordImpendingWithAutoTap = hasImp && canPaySpecial && AutoTapSolver.SolveForSpell(state, payer, card, card.CurrentZone, castOption: Actions.CastOptionKind.Impending).CanAfford,
+            HasOffspring = hasOff, OffspringCostText = offCostText,
+            CanAffordOffspringWithAutoTap = hasOff && canCastZone && !CardFaceHelper.IsLand(card) && AutoTapSolver.SolveForSpell(state, payer, card, card.CurrentZone, castOption: Actions.CastOptionKind.Offspring).CanAfford
         };
     }
 

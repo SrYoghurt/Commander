@@ -73,17 +73,18 @@ internal static class BelloDeckSpellRegistry
             exiledOther.Add(topId);
         }
 
-        if (castableId is int foundId)
-        {
-            state.GetCard(foundId).ExilePlayPermission = new PlayFromExilePermission(
-                targetControllerId, ExilePlayExpiry.EndOfCurrentTurn, state.TurnNumber, FreeCast: true);
-        }
-
         ResourceEffectHandlers.ShuffleList(exiledOther);
         foreach (var cardId in exiledOther)
         {
             state.MoveCardToBottomOfLibrary(cardId);
             events.Add(new ZoneChangedEvent(cardId, Zone.Exile, Zone.Library));
+        }
+
+        if (castableId is int foundId)
+        {
+            FreeCastPromptRules.QueueFreeCastPrompt(
+                state, targetControllerId, state.GetCard(foundId), "Tibalt's Trickery",
+                FreeCastDeclineDestination.BottomOfLibrary, events);
         }
     }
 

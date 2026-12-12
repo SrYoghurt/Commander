@@ -235,4 +235,42 @@ public sealed class BelloCreaturesAndExpendTests
         Assert.Equal(2, treasures.Length);
         Assert.All(treasures, t => Assert.True(t.IsTapped));
     }
+
+    [Fact]
+    public void P21_Prototype_ShouldProjectAutoTapViewApplyRedAndArtifactDiscountsShowOnStackAndRejectFreeCastCombo()
+    {
+        var (engine, state) = CreateMatch();
+        var protoDef = Def("sb", "Skitterbeam Battalion", ["Artifact", "Creature"], manaCost: "{9}", mv: 9,
+            basePower: "4", baseToughness: "4", keywords: ["Trample", "Haste"],
+            oracleText: "Prototype {3}{R}{R} — 2/2\nTrample, haste\nWhen this creature enters, if you cast it, create two tokens that are copies of it.");
+        var battalion = state.CreateCardInstance(protoDef, 0, Zone.Hand);
+        state.CreateCardInstance(Def("rm", "Ruby Medallion", ["Artifact"]), 0, Zone.Battlefield);
+        state.CreateCardInstance(Def("fi", "Foundry Inspector", ["Artifact", "Creature"], basePower: "3", baseToughness: "2"), 0, Zone.Battlefield);
+        state.CreateCardInstance(Def("m1", "Mountain", ["Land"], subtypes: ["Mountain"]), 0, Zone.Battlefield);
+        state.CreateCardInstance(Def("m2", "Mountain", ["Land"], subtypes: ["Mountain"]), 0, Zone.Battlefield);
+        state.CreateCardInstance(Def("f1", "Forest", ["Land"], subtypes: ["Forest"]), 0, Zone.Battlefield);
+
+        // {3}{R}{R} reducido en {2} (Ruby Medallion + Foundry Inspector) = {1}{R}{R} -> pagable con 2 Mountains + 1 Forest, pero {9} no.
+        var view = MtgEngine.Core.Views.PlayerViewStateBuilder.Build(state, 0);
+        var cardView = Assert.Single(view.ViewerHand, c => c.InstanceId == battalion.InstanceId);
+        Assert.True(cardView.HasPrototype);
+        Assert.Equal("{3}{R}{R}", cardView.PrototypeCostText);
+        Assert.Equal("2/2", cardView.PrototypeStatsText);
+        Assert.False(cardView.CanAffordWithAutoTap);
+        Assert.True(cardView.CanAffordPrototypeWithAutoTap);
+
+        state.Players[0].ManaPool.Add(ManaColor.Red, 2);
+        state.Players[0].ManaPool.Add(ManaColor.Green, 1);
+        Run(engine, new CastSpellAction(0, battalion.InstanceId, CastOption: CastOptionKind.Prototype));
+        var stackView = Assert.Single(MtgEngine.Core.Views.PlayerViewStateBuilder.Build(state, 0).Stack);
+        Assert.Equal("{3}{R}{R}", stackView.ManaCost);
+        Assert.Equal("Prototype {3}{R}{R} (2/2)", stackView.AbilityText);
+        ResolveTopOfStack(engine);
+
+        // No se puede combinar FreeCast desde exilio con Prototype (CR 702.160c)
+        var exiledProto = state.CreateCardInstance(protoDef, 0, Zone.Exile);
+        exiledProto.ExilePlayPermission = new PlayFromExilePermission(0, ExilePlayExpiry.EndOfCurrentTurn, state.TurnNumber, FreeCast: true);
+        AssertRejected(engine, new CastSpellAction(0, exiledProto.InstanceId, CastOption: CastOptionKind.Prototype),
+            ActionErrorCode.CastRestrictionNotMet);
+    }
 }

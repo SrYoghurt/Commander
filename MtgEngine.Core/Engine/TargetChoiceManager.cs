@@ -100,6 +100,8 @@ public static partial class TargetChoiceManager
             Apply(state, pending, targetId, action.TargetIsPlayer, events);
         else if (pending.EffectKind == TargetChoiceEffectKind.HazelBrewmasterExileAndFood)
             ResourceEffectHandlers.CreateToken(state, pending.PlayerId, "Food", 0, 0, events, "Artifact Token — Food");
+        else if (pending.EffectKind == TargetChoiceEffectKind.CastFreeExiledSpell)
+            FreeCastPromptRules.ApplyDeclineById(state, pending.SourceInstanceId, pending.Amount, events);
     }
 
     private static void QueueInternal(
@@ -117,6 +119,8 @@ public static partial class TargetChoiceManager
         {
             if (effectKind == TargetChoiceEffectKind.HazelBrewmasterExileAndFood)
                 ResourceEffectHandlers.CreateToken(state, chooserId, "Food", 0, 0, events, "Artifact Token — Food");
+            else if (effectKind == TargetChoiceEffectKind.CastFreeExiledSpell)
+                FreeCastPromptRules.ApplyDeclineById(state, sourceInstanceId, amount, events);
             return;
         }
 
@@ -204,6 +208,10 @@ public static partial class TargetChoiceManager
                 break;
             case TargetChoiceEffectKind.CastSpellCopy:
                 CastSpellCopyOnStack(state, choice.PlayerId, choice.SourceInstanceId, [targetId], choice.SourceName, events);
+                break;
+            case TargetChoiceEffectKind.CastFreeExiledSpell
+                when state.Cards.TryGetValue(choice.SourceInstanceId, out var freeCard):
+                FreeCastPromptRules.CastExiledCardFreeOnStack(state, choice.PlayerId, freeCard, [targetId], events);
                 break;
             case TargetChoiceEffectKind.DoubleCreaturePower when !isPlayer && state.Cards.TryGetValue(targetId, out var boosted) && boosted.CurrentZone == Zone.Battlefield:
                 boosted.UntilEndOfTurnPowerBonus += Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, boosted));

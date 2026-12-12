@@ -243,8 +243,10 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 
 ## Ampliación 2026-12-11 — P-21 cobertura completa del mazo Bello (`Bello The bard.txt`)
 
-- Suite completa: `MtgEngine.Tests` 526/526, `GodotClient.Tests` 67/67 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
+- Suite completa: `MtgEngine.Tests` 527/527, `GodotClient.Tests` 69/69 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
 - Cobertura de `Data/decks/Bello The bard.txt`: **`83/2/0/0`** sobre sus 85 cartas únicas (83 con efecto específico probado y 2 tierras básicas `Forest`/`Mountain` en soporte genérico; 0 cartas en "Solo definición o script" y 0 en "Sin soporte identificado").
+- Proyección y UI de costes especiales (`Prototype`, `Impending`, `Offspring`): `AutoTapSolver.SolveForSpell` y `SpellCostCalculator.GetModifiers` aceptan `CastOptionKind`, `CardView` y `PlayerViewStateBuilder` proyectan coste/estadísticas/pagabilidad AutoTap, `StackItemViewBuilder` muestra coste y etiqueta en pila, `SpellCastValidator` bloquea combinar `FreeCast` con `Prototype`/`Impending` (CR 702.160c), y `GodotClient` ofrece las opciones desde mano y exilio jugable además de activar `PlayableGlow` al poder pagar Prototype/Impending.
+- Prompts interactivos de lanzamiento gratis inmediato (`FreeCastPromptRules` + `TargetChoiceEffectKind.CastFreeExiledSpell`): `Discover` (`U.S.S. Discovery`), `Tibalt's Trickery`, `Hideaway` (`Mosswort Bridge` / `Spinerock Knoll`) y `N'Yami-Class Mother Ship` ahora muestran un `PendingOptionChoice` (y `PendingTargetChoice` si el hechizo requiere objetivo) preguntando al jugador si lanzar gratis / poner en mesa o aplicar el destino alternativo (mano, fondo de biblioteca o permanecer en exilio).
 - Mecánicas nuevas en `MtgEngine.Core` (todos los archivos nuevos/editados ≤ 250 líneas):
   - **Expend 4/8** (`ManaExpendedEvent`, `TriggerKind.ManaExpended`, `PlayerState.ManaSpentOnSpellsThisTurn`): `Muerra, Trash Tactician`, `Teapot Slinger`, `Trailtracker Scout`, `Wandertale Mentor`.
   - **CastOptionKind**: `Offspring` (`Prosperous Bandit` + Treasures girados), `Prototype` (`Skitterbeam Battalion` 2/2 rojo MV 5 con copias de prototipo) e `Impending` (`Overlord of the Boilerbilges` con `CounterType.Time`, no criatura salvo animación de Bello y retirada en End Step).

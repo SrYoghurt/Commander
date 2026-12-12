@@ -61,15 +61,17 @@ public static class SpellCostCalculator
         GameState state,
         PlayerState caster,
         CardInstance card,
-        Zone sourceZone)
+        Zone sourceZone,
+        Actions.CastOptionKind castOption = Actions.CastOptionKind.Normal)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(card);
 
+        var effectiveDef = ResolveSpellDefinitionForCost(card.Definition, castOption);
         var commanderTax = sourceZone == Zone.Command ? caster.GetCommanderTax(card.InstanceId) : 0;
         var additionalTax = commanderTax + GetBattlefieldTaxIncrease(state, caster.PlayerId);
-        var reduction = GetSelfCostReduction(state, caster.PlayerId, card) + GetBattlefieldCostReduction(state, caster.PlayerId, card.Definition);
+        var reduction = GetSelfCostReduction(state, caster.PlayerId, card) + GetBattlefieldCostReduction(state, caster.PlayerId, effectiveDef);
         return (additionalTax, reduction);
     }
 
@@ -221,6 +223,12 @@ public static class SpellCostCalculator
         CardTypeHelper.HasType(spell, "Artifact")
         || CardTypeHelper.IsLegendary(spell)
         || spell.Subtypes.Any(s => s.Equals("Saga", StringComparison.OrdinalIgnoreCase));
+
+    private static CardDefinition ResolveSpellDefinitionForCost(CardDefinition def, Actions.CastOptionKind castOption) =>
+        castOption == Actions.CastOptionKind.Prototype
+            && Effects.BelloCastOptionRules.TryGetPrototypeInfo(def, out var protoCost, out _, out _, out var costText)
+            ? def with { ManaCost = costText, ManaValue = protoCost.ManaValue }
+            : def;
 
     private static bool HasManaColor(ManaCost cost, ManaColor color) =>
         cost.GetRequiredFixed(color) > 0

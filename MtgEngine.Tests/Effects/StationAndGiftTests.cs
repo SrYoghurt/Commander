@@ -161,9 +161,27 @@ public sealed class StationAndGiftTests
             0, Zone.Hand).InstanceId;
         state.Players[0].ManaPool.Add(ManaColor.Green, 5);
         Run(engine, new CastSpellAction(0, discoveryId));
-        ResolveTopOfStack(engine); // Entra al campo y resuelve Discover 5 hasta vaciar la pila
+        ResolveTopOfStack(engine); // Entra al campo y resuelve Discover 5 -> pregunta si lanzar gratis o poner en mano
         Assert.Equal(Zone.Exile, boltInLib.CurrentZone);
-        Assert.True(boltInLib.ExilePlayPermission?.FreeCast);
+        var discoverPrompt = Assert.Single(state.PendingOptionChoices);
+        Assert.Equal("Discover 5", discoverPrompt.SourceName);
+        Assert.Contains("sin pagar", discoverPrompt.Options[0], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("mano", discoverPrompt.Options[1], StringComparison.OrdinalIgnoreCase);
+
+        // Elegir lanzar Lightning Bolt sin pagar su coste -> pide objetivo -> hace 3 daño a J1
+        Run(engine, new ResolveOptionChoiceAction(0, discoverPrompt.ChoiceId, 0));
+        var boltTarget = Assert.Single(state.PendingTargetChoices);
+        Run(engine, new ResolveTargetChoiceAction(0, boltTarget.ChoiceId, 1, TargetIsPlayer: true));
+        ResolveTopOfStack(engine);
+        Assert.Equal(37, state.Players[1].Life);
+        Assert.Equal(Zone.Graveyard, boltInLib.CurrentZone);
+
+        // Si se declina Discover 5, la carta exiliada va a la mano del jugador
+        var relicInLib = state.CreateCardInstance(Def("sr", "Sol Ring", "{1}", ["Artifact"], [], "", mv: 1), 0, Zone.Library);
+        StationRules.ResolveDiscover(state, 0, 5, []);
+        var declinePrompt = Assert.Single(state.PendingOptionChoices);
+        Run(engine, new ResolveOptionChoiceAction(0, declinePrompt.ChoiceId, 1));
+        Assert.Equal(Zone.Hand, relicInLib.CurrentZone);
 
         // U.S.S. Prometheus con 8+ Charge ataca a J1 -> salpica 6 daño a J2
         var prom = state.CreateCardInstance(
@@ -173,7 +191,7 @@ public sealed class StationAndGiftTests
         AdvanceToStep(engine, TurnStep.DeclareAttackers);
         Run(engine, new DeclareAttackersAction(0, new Dictionary<int, int> { [prom.InstanceId] = 1 }));
         AdvanceToStep(engine, TurnStep.CombatDamage);
-        Assert.Equal(34, state.Players[1].Life);
+        Assert.Equal(31, state.Players[1].Life);
         Assert.Single(state.Stack);
         var splashEvents = ResolveTopOfStack(engine);
         Assert.Single(splashEvents.OfType<DamageDealtEvent>(), e => e.SourceId == prom.InstanceId && e.TargetId == 2 && e.Amount == 6);

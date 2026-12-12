@@ -40,7 +40,7 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 ## 3. Estado verificado (2026-12-10)
 
-Base de pruebas: `MtgEngine.Tests` 526/526, `GodotClient.Tests` 67/67 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`, 2026-12-11; incluye los lotes documentados de P-21 —con cobertura completa de los 85 nombres únicos de Bello (`83/2/0/0`), el lote multi-mazo de 44 cartas y los 19 planeswalkers de Multiverse Reforged—, P-24, P-25, P-26 y P-27). Godot 4.7.2 cargó `CardTileView.tscn` y `TableView.tscn` en modo headless el 2026-12-10, sin errores reportados.
+Base de pruebas: `MtgEngine.Tests` 527/527, `GodotClient.Tests` 69/69 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`, 2026-12-12; incluye los lotes documentados de P-21 —con cobertura completa de los 85 nombres únicos de Bello (`83/2/0/0`) y configuración UI/AutoTap/pila para `Prototype`, `Impending` y `Offspring`, el lote multi-mazo de 44 cartas y los 19 planeswalkers de Multiverse Reforged—, P-24, P-25, P-26 y P-27). Godot 4.7.2 cargó `CardTileView.tscn` y `TableView.tscn` en modo headless el 2026-12-10, sin errores reportados.
 
 ### Paso 0 — Guardas de sincronía
 

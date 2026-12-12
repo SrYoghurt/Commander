@@ -24,7 +24,8 @@ public enum TargetChoiceEffectKind
     ElectroDischarge,
     DoublePowerAsCounters,
     ExileGraveyardLinked,
-    GrantTripleGreenMana
+    GrantTripleGreenMana,
+    CastFreeExiledSpell
 }
 
 /// <summary>

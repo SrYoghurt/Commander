@@ -144,14 +144,14 @@ internal static class UtilityLandAbilityRegistry
                     .Where(p => p.ControllerId == c.ControllerId && CardCharacteristicEvaluator.IsCreature(s, p))
                     .Sum(p => Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(s, p))) >= 10
                     ? null : "Requiere criaturas con fuerza total 10 o mayor.",
-                Resolve: (s, i, _, _) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId))
+                Resolve: (s, i, _, e) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId, "Mosswort Bridge", e))
         ];
         map["Spinerock Knoll"] =
         [
             new ActivatedAbilityDefinition(0, "{R}, {T}: Jugar carta Hideaway gratis (7+ daño a oponente)", ManaCost: "{R}", RequiresTap: true,
                 ExtraValidator: (s, c) => s.Players.Any(p => p.PlayerId != c.ControllerId && p.LifeLostThisTurn >= 7)
                     ? null : "Requiere que un oponente haya recibido 7+ daño este turno.",
-                Resolve: (s, i, _, _) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId))
+                Resolve: (s, i, _, e) => UnlockHideawayCard(s, i.ControllerId, i.SourceInstanceId, "Spinerock Knoll", e))
         ];
 
         RegisterFilterLand(map, "Mystic Gate", "{W/U}", ManaColor.White, ManaColor.Blue, "{W}", "{U}");
@@ -159,11 +159,11 @@ internal static class UtilityLandAbilityRegistry
         RegisterFilterLand(map, "Twilight Mire", "{B/G}", ManaColor.Black, ManaColor.Green, "{B}", "{G}");
     }
 
-    private static void UnlockHideawayCard(GameState state, int controllerId, int landId)
+    private static void UnlockHideawayCard(GameState state, int controllerId, int landId, string sourceName, List<GameEvent> events)
     {
         var hidden = state.Cards.Values.FirstOrDefault(c => c.CurrentZone == Zone.Exile && c.AttachedToId == landId);
         if (hidden is not null)
-            hidden.ExilePlayPermission = new PlayFromExilePermission(controllerId, ExilePlayExpiry.EndOfCurrentTurn, state.TurnNumber, FreeCast: true, LinkedSourceId: landId);
+            FreeCastPromptRules.QueueFreeCastPrompt(state, controllerId, hidden, sourceName, FreeCastDeclineDestination.StayInExile, events);
     }
 
     private static int CountBlackPermanents(GameState state, int controllerId) =>

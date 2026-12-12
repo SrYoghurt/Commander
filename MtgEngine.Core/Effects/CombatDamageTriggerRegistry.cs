@@ -66,12 +66,13 @@ internal static class CombatDamageTriggerRegistry
                     if (player.Library.Count == 0) return;
                     var topId = player.Library[^1];
                     var c = s.GetCard(topId);
-                    var isPerm = !CardTypeHelper.IsInstantOrSorcery(c.Definition);
-                    var dest = isPerm ? Zone.Battlefield : Zone.Hand;
-                    s.MoveCardZone(topId, dest);
-                    if (isPerm) c.ControllerId = player.PlayerId;
-                    e.Add(new ZoneChangedEvent(topId, Zone.Library, dest));
-                    if (isPerm) e.Add(new PermanentEnteredBattlefieldEvent(topId, c.Definition.Name, c.ControllerId, false));
+                    if (!CardTypeHelper.IsInstantOrSorcery(c.Definition))
+                    {
+                        FreeCastPromptRules.QueuePermanentToBattlefieldOrHandPrompt(s, i.ControllerId, c, "N'Yami-Class Mother Ship", e);
+                        return;
+                    }
+                    s.MoveCardZone(topId, Zone.Hand);
+                    e.Add(new ZoneChangedEvent(topId, Zone.Library, Zone.Hand));
                 })
         ];
 

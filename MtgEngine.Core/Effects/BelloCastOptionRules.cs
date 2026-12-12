@@ -21,13 +21,18 @@ public static partial class BelloCastOptionRules
     [GeneratedRegex(@"\bImpending\s+(\d+)\s*[—\-–]\s*((?:\{[^}]+\})+)", RegexOptions.IgnoreCase)]
     private static partial Regex ImpendingRegex();
 
-    public static bool TryGetOffspringCost(CardDefinition def, out ManaCost cost)
+    public static bool TryGetOffspringCost(CardDefinition def, out ManaCost cost) =>
+        TryGetOffspringInfo(def, out cost, out _);
+
+    public static bool TryGetOffspringInfo(CardDefinition def, out ManaCost cost, out string costText)
     {
         cost = ManaCost.Zero;
+        costText = string.Empty;
         if (string.IsNullOrWhiteSpace(def.OracleText)) return false;
         var match = OffspringRegex().Match(def.OracleText);
         if (!match.Success) return false;
-        cost = ManaCostParser.Parse(match.Groups[1].Value);
+        costText = match.Groups[1].Value;
+        cost = ManaCostParser.Parse(costText);
         return true;
     }
 
@@ -48,15 +53,20 @@ public static partial class BelloCastOptionRules
         return true;
     }
 
-    public static bool TryGetImpendingInfo(CardDefinition def, out int timeCounters, out ManaCost cost)
+    public static bool TryGetImpendingInfo(CardDefinition def, out int timeCounters, out ManaCost cost) =>
+        TryGetImpendingInfo(def, out timeCounters, out cost, out _);
+
+    public static bool TryGetImpendingInfo(CardDefinition def, out int timeCounters, out ManaCost cost, out string costText)
     {
         timeCounters = 0;
         cost = ManaCost.Zero;
+        costText = string.Empty;
         if (string.IsNullOrWhiteSpace(def.OracleText)) return false;
         var match = ImpendingRegex().Match(def.OracleText);
         if (!match.Success) return false;
         timeCounters = int.Parse(match.Groups[1].Value);
-        cost = ManaCostParser.Parse(match.Groups[2].Value);
+        costText = match.Groups[2].Value;
+        cost = ManaCostParser.Parse(costText);
         return true;
     }
 
