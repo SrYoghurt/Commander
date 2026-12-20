@@ -42,6 +42,8 @@ La misma regla está en `AGENTS.md` (raíz) para agentes como Junie.
 
 Base de pruebas: `MtgEngine.Tests` 575/575, `GodotClient.Tests` 73/73 y `GameLauncher.Tests` 16/16 (`664/664` total en `dotnet test MtgCommander.sln`, 2026-12-20; incluye el cierre **12/12** del catálogo en P-21/P-24: **Bello (`83/2/0/0`)**, **Prosper (`86/2/0/0`)**, **Ygra (`84/2/0/0`)**, **Multiverse Reforged (`96/4/0/0`)**, **Aminatou (`94/3/0/0`)**, **Lord Windgrace (`88/3/0/0`)**, **Kuja (`77/2/0/0`)**, **Polilla (`86/2/0/0`)**, **Korvold (`93/4/0/0`)**, **Neko Waifu (`89/3/0/0`)**, **Chun-Li (`86/2/0/0`)** y **Rootha (`85/2/0/0`)**, además de P-25, P-26, P-27, Bloque A P-01 a P-06, división de archivos >250 líneas en `MtgEngine.Core`, Sandbox MVP, ejecución real de AutoTap al lanzar hechizos y menú de Opciones). Godot 4.7.2 cargó `Main.tscn` (incluyendo `GameOptionsDialog.tscn`, `LobbyView.tscn` y `TableView.tscn`) en modo headless el 2026-12-20, sin errores reportados.
 
+Corte posterior P-12/P-13 (2026-12-20): `MtgEngine.Tests` 575/575, `GodotClient.Tests` 80/80 y `GameLauncher.Tests` 16/16 (`671/671` total); `dotnet test MtgCommander.sln` completado correctamente.
+
 ### Paso 0 — Guardas de sincronía
 
 | ID | Tarea | Estado | Evidencia |
@@ -68,8 +70,8 @@ Base de pruebas: `MtgEngine.Tests` 575/575, `GodotClient.Tests` 73/73 y `GameLau
 | :-- | :-- | :-- | :-- |
 | P-10 | UI de `CastOptionKind` (Gift, Adventure, Room) | En curso | Implementado y con pruebas automatizadas (`19e364e`). Falta checklist manual en Godot. |
 | P-11 | UI de selección para Convoke | En curso | Igual que P-10. |
-| P-12 | Mazos favoritos en el Lobby | Pendiente | `[ ]` en `Docs/05`. |
-| P-13 | Estadísticas locales de partidas | Pendiente | `[ ]` en `Docs/05`. |
+| P-12 | Mazos favoritos en el Lobby | Hecho (2026-12-20) | `FavoriteDecksService` y `LobbyDeckSelectionController` persisten favoritos, los priorizan y conservan la selección; `FavoriteDecksServiceTests` y `LobbyPreviewLayoutTests` llevan el ID P-12. |
+| P-13 | Estadísticas locales de partidas | Hecho (2026-12-20) | `MatchSessionTracker`, `MatchCommanderCache`, `MatchStatisticsService` y `MatchStatsDialog` guardan y resumen partidas terminadas localmente; `MatchStatisticsTests` y `LobbyPreviewLayoutTests` llevan el ID P-13. |
 | P-26 | Launcher de Windows con actualización segura | En curso | `Tools/GameLauncher` consulta por defecto `releases/latest/download/manifest.json`; `Tools/New-WindowsReleaseManifest.ps1` calcula el SHA-256 y genera la URL del ZIP por tag. La Release pública más reciente es `v0.2.0` (2026-12-20; antes `v0.1.0`–`v0.1.2`) e incluye manifiesto, ZIP y launcher, con assets verificados y `latest/download/manifest.json` resolviendo a `0.2.0`; falta probar instalación y actualización en otro Windows. |
 | P-27 | Corregir affordances de mesa y causas de bloqueo en UI | En curso (código aplicado; editor pendiente) | `TableShortcutHandler` implementa F6 y bloquea Espacio ante `PendingOptionChoice`; prompts largos usan dos líneas y la mesa muestra feedback de rechazo temporal. El tooltip de las cartas en mano usa una capa propia, se posiciona encima de la carta y ajusta el texto dentro del viewport; permite pasar el cursor al tooltip sin cerrarlo inmediatamente. `CardTileView` aplica el mismo borde plateado tipo acero a los tooltips de carta; los prompts de decisión (acción de carta, general, mulligan y reemplazo de comandante) comparten ese marco metálico. También usa pulsos azul/ámbar/violeta para mareo, habilidades activadas y estáticas, sin rótulos `MS`/`ACT` ni `TAP` textual en tierras giradas. Los prompts de hechizo, habilidad y maná se anclan a la carta y reemplazan la barra inferior; el maná se elige con símbolos. Las cartas jugables desde cementerio/exilio ofrecen las acciones autorizadas existentes. Se corrigió la proyección y selección MDFC; el comandante local mide 144×201 px y «Marcar Listo» destaca. Se retiraron los títulos de las zonas de criaturas, tierras y permanentes de soporte, se aplanó su jerarquía y se centró la fila del comandante. Agrupar mazos por perfiles queda como propuesta; falta prueba visual manual en Godot. |
 
@@ -137,6 +139,8 @@ El contador de cada fila conserva el resultado del cierre fechado; la base actua
 | 2026-12-07 | P-20 | `19e364e` | 331/331 + 20/20 |
 | 2026-12-10 | P-21 | — | 466/466 + 64/64 + 16/16 |
 | 2026-12-20 | P-24 | `de60eff` | 575/575 + 73/73 + 16/16 |
+| 2026-12-20 | P-12 | — (cambios locales) | 575/575 + 80/80 + 16/16 (671/671) |
+| 2026-12-20 | P-13 | — (cambios locales) | 575/575 + 80/80 + 16/16 (671/671) |
 
 ### En curso
 - P-10 y P-11: falta el checklist manual en Godot.
@@ -168,7 +172,7 @@ Carril de calidad y cierre:
 4. P-02, P-01, P-03 y P-06.
 5. P-22 (partida real 4P) y bitácora; P-23 según los resultados de cobertura.
 6. Bloque D solo si la auditoría demuestra que una mecánica es necesaria en los mazos actuales.
-7. P-12, P-13 y opcionales.
+7. Opcionales P-07/P-08 y siguientes tareas priorizadas.
 
 ## 9. Mecánicas con prueba que no estaban documentadas (46/46 archivos `Effects` revisados; auditoría global parcial, 2026-12-10)
 
@@ -182,7 +186,7 @@ También se revisaron `ForgeChoicesAndZethiBlockOneTests` en `MtgEngine.Tests/Sc
 
 ### 9.2 Alcance todavía no revisado exhaustivamente
 
-No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: se revisaron los 46 existentes. Sí quedan sin revisión exhaustiva los demás archivos de `Engine` (además de `CombatTriggersAndTrampleTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y el resto de `Scripting` (solo se leyó `ForgeChoicesAndZethiBlockOneTests`). Una búsqueda nominal negativa en estas carpetas no demuestra que una mecánica carezca de soporte.
+No quedan archivos de `MtgEngine.Tests/Effects` pendientes de lectura integral: se revisaron los 46 existentes. Sí quedan sin revisión exhaustiva los demás archivos de `Engine` (además de `CombatTriggersAndTrampleTests`), `Views`, `Lobby`, `Networking`, `Mana`, `State`, `Cards`, `GodotClient.Tests` y el resto de `Scripting` (solo se leyó `ForgeChoicesAndZethiBlockOneTests`). Para P-12/P-13 se inspeccionaron de forma focalizada `FavoriteDecksServiceTests`, `MatchStatisticsTests`, `LobbyPreviewLayoutTests` y los componentes modificados; esto no equivale a una revisión exhaustiva de `GodotClient.Tests`. Una búsqueda nominal negativa en las carpetas no revisadas no demuestra que una mecánica carezca de soporte.
 
 ### 9.3 Mecánicas y cartas con prueba
 

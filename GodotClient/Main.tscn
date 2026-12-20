@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Services/MatchRpcChannel.cs" id="3_match_rpc"]
 [ext_resource type="PackedScene" path="res://UI/Table/TableView.tscn" id="4_table"]
 [ext_resource type="PackedScene" path="res://UI/Common/GameOptionsDialog.tscn" id="5_options"]
+[ext_resource type="PackedScene" path="res://UI/Common/MatchStatsDialog.tscn" id="6_stats"]
 
 [node name="Main" type="Node" unique_id=518663891]
 script = ExtResource("1_main")
@@ -18,4 +19,7 @@ script = ExtResource("3_match_rpc")
 visible = false
 
 [node name="GameOptionsDialog" parent="." instance=ExtResource("5_options")]
+visible = false
+
+[node name="MatchStatsDialog" parent="." instance=ExtResource("6_stats")]
 visible = false

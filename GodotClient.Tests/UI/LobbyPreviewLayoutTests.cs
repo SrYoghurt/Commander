@@ -38,6 +38,26 @@ public sealed class LobbyPreviewLayoutTests
         Assert.Contains("theme_override_styles/disabled = SubResource(\"StyleBoxFlat_ready_disabled\")", readyButton);
     }
 
+    [Trait("Task", "P-12")]
+    [Trait("Task", "P-13")]
+    [Fact]
+    public void P12_P13_LobbyAndMainScenes_ShouldExposeFavoriteDeckAndStatsControls()
+    {
+        var root = FindProjectRoot();
+        var lobbyPath = Path.Combine(root, "GodotClient", "UI", "Lobby", "LobbyView.tscn");
+        var mainPath = Path.Combine(root, "GodotClient", "Main.tscn");
+        var statsDialogPath = Path.Combine(root, "GodotClient", "UI", "Common", "MatchStatsDialog.tscn");
+
+        var favButton = ReadNodeBlock(lobbyPath, "FavoriteDeckButton");
+        var statsButton = ReadNodeBlock(lobbyPath, "StatsButton");
+        var mainStatsNode = ReadNodeBlock(mainPath, "MatchStatsDialog");
+
+        Assert.Contains("text = \"☆\"", favButton);
+        Assert.Contains("text = \"Estadísticas\"", statsButton);
+        Assert.Contains("visible = false", mainStatsNode);
+        Assert.True(File.Exists(statsDialogPath));
+    }
+
     private static string FindProjectRoot()
     {
         for (DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
