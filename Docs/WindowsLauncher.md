@@ -20,7 +20,7 @@ Por defecto, el launcher consulta `https://github.com/SrYoghurt/Commander/releas
 
 ## Publicar una actualización
 
-1. Exporta el preset `Windows Desktop` desde la misma versión de Godot .NET usada para desarrollar. `Tools\Export-Windows.ps1` genera `Build\Salen_Mesitas-win64.zip` con el ejecutable, `Data` y el runtime .NET.
+1. Exporta el preset `Windows Desktop` desde la misma versión de Godot .NET usada para desarrollar. Si PowerShell bloquea scripts, ejecútalos con `powershell -ExecutionPolicy Bypass -File <script>` (solo afecta a ese proceso). `Tools\Export-Windows.ps1` genera `Build\Salen_Mesitas-win64.zip` con el ejecutable, `Data` y el runtime .NET.
 2. Ponle al ZIP el nombre que subirás como asset de la Release, por ejemplo `Salen_Mesitas-v0.1.1-Windows-x64.zip`.
 3. Genera `Build\manifest.json`; el script calcula SHA-256 del archivo local y construye `packageUrl` con el repositorio, tag y nombre exactos del ZIP:
 
@@ -48,4 +48,4 @@ Distribuye `GameLauncher.exe` de `Tools\GameLauncher\bin\Release\net11.0-windows
 
 ## Alcance actual
 
-La implementación y el generador de manifiesto están integrados en `MtgCommander.sln` y `Tools\New-WindowsReleaseManifest.ps1`; el launcher usa la URL de Releases por defecto. La Release pública `v0.1.0` incluye `manifest.json`, el ZIP del juego y `GameLauncher.exe`; los tres assets se verificaron con respuestas HTTP 200 y el SHA-256 del ZIP coincide con el manifiesto. Falta probar instalación y actualización en otro Windows. SHA-256 detecta daños o discrepancias con el manifiesto, pero la autenticidad del manifiesto depende de GitHub y de proteger la cuenta.
+La implementación y el generador de manifiesto están integrados en `MtgCommander.sln` y `Tools\New-WindowsReleaseManifest.ps1`; el launcher usa la URL de Releases por defecto. La Release pública más reciente, `v0.2.0` (2026-12-20), incluye `manifest.json`, el ZIP del juego y `GameLauncher.exe`; los tres assets quedaron subidos y `latest/download/manifest.json` devuelve la versión `0.2.0` con el SHA-256 del ZIP publicado. Falta probar instalación y actualización en otro Windows. SHA-256 detecta daños o discrepancias con el manifiesto, pero la autenticidad del manifiesto depende de GitHub y de proteger la cuenta.

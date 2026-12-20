@@ -153,7 +153,7 @@ Algunas cartas raras no se pueden expresar como datos y está bien implementarla
 
 - Suite completa tras la integración: `MtgEngine.Tests` 382/382, `GodotClient.Tests` 22/22 y `GameLauncher.Tests` 16/16 (`dotnet test MtgCommander.sln`).
 - El launcher usa por defecto `https://github.com/SrYoghurt/Commander/releases/latest/download/manifest.json`; una prueba P-26 fija esta URL en la configuración inicial. El asset `latest` solo existe para una Release publicada, no para borradores.
-- `Tools/New-WindowsReleaseManifest.ps1` calcula el SHA-256 del ZIP y genera el manifiesto con URL del asset ligada al tag. La Release pública `v0.1.0` incluye `manifest.json`, el ZIP y `GameLauncher.exe`; se verificaron las URLs públicas y la coincidencia del hash. Falta validar instalación/actualización en otro Windows.
+- `Tools/New-WindowsReleaseManifest.ps1` calcula el SHA-256 del ZIP y genera el manifiesto con URL del asset ligada al tag. La Release pública más reciente, `v0.2.0` (2026-12-20), incluye `manifest.json`, el ZIP y `GameLauncher.exe`; se verificaron las URLs públicas y la coincidencia del hash. Falta validar instalación/actualización en otro Windows.
 
 ## Actualización 2026-12-08 — P-21 Aminatou (reanimación, interacción y ETB)
 
