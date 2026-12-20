@@ -39,10 +39,10 @@ public sealed class YgraDeckCoverageMatrixTests
         Assert.Equal(deckCards.Count, matrixCards.Length);
         Assert.Equal(matrixCards.Length, matrixCards.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.True(deckCards.SetEquals(matrixCards), "La matriz debe cubrir todas las cartas únicas del mazo y ninguna otra.");
-        Assert.Equal(50, matrixRows.Count(row => row[2] == "Efecto específico probado"));
-        Assert.Equal(14, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
-        Assert.Equal(9, matrixRows.Count(row => row[2] == "Solo definición o script"));
-        Assert.Equal(13, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
+        Assert.Equal(84, matrixRows.Count(row => row[2] == "Efecto específico probado"));
+        Assert.Equal(2, matrixRows.Count(row => row[2] == "Soporte genérico probado"));
+        Assert.Equal(0, matrixRows.Count(row => row[2] == "Solo definición o script"));
+        Assert.Equal(0, matrixRows.Count(row => row[2] == "Sin soporte identificado"));
         Assert.Contains(matrixRows, row => row[1] == "Prosperous Innkeeper" && row[2] == Categories[0]);
         Assert.All(new[]
         {
@@ -186,8 +186,8 @@ public sealed class YgraDeckCoverageMatrixTests
         var matrixLines = File.ReadAllLines(matrixPath);
         var expectedCounts = new Dictionary<string, (int Cards, int Specific, int Generic, int Definitions, int Unidentified)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Aminatou_control_B3.txt"] = (97, 39, 22, 4, 32),
-            ["Multiverse_Reforged.txt"] = (100, 49, 24, 6, 21)
+            ["Aminatou_control_B3.txt"] = (97, 94, 3, 0, 0),
+            ["Multiverse_Reforged.txt"] = (100, 96, 4, 0, 0)
         };
 
         foreach (var expected in expectedCounts)

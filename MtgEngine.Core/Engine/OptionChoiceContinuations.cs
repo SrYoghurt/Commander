@@ -25,6 +25,15 @@ internal static class OptionChoiceContinuations
 
         if (BelloOptionChoiceRules.TryResolve(state, continuation, options, selectedOptionIndex, events)) return;
         if (FreeCastPromptRules.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (YgraCompletionOptionRules.TryResolve(state, continuation, selectedOptionIndex, events)) return;
+        if (AminatouSpellRegistry.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (AminatouChoiceHandlers.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (WindgraceCompletionRules.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (KujaCompletionSpellRegistry.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (PolillaCompletionRules.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (KorvoldCompletionSpellRegistry.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (NekoWaifuSpellRegistry.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
+        if (RoothaContinuations.TryResolveOption(state, continuation, selectedOptionIndex, events)) return;
 
         if (selectedOptionIndex is < 0 or > 1) return;
         if (continuation.Key == TirelessProvisionerToken)

@@ -1,4 +1,5 @@
 using MtgEngine.Core.Actions;
+using MtgEngine.Core.Mana;
 
 namespace MtgEngine.Core.State;
 
@@ -24,6 +25,8 @@ public sealed record StackItem
     public IReadOnlyList<int> TargetIds { get; init; } = [];
     public IReadOnlyList<int> SelectedModes { get; init; } = [];
     public int XValue { get; init; }
+    public int ManaSpent { get; init; }
+    public ManaColor? ManaChoice { get; init; }
     public CastOptionKind CastOption { get; init; } = CastOptionKind.Normal;
     public int KickerCount { get; init; }
     public IReadOnlyList<int> ConvokedCreatureIds { get; init; } = [];
@@ -41,6 +44,7 @@ public sealed record StackItem
     /// Valor de maná del permanente sacrificado como coste adicional del hechizo (ej. Eldritch Evolution).
     /// </summary>
     public int SacrificedManaValue { get; init; }
+    public int SacrificedPower { get; init; }
 
     /// <summary>
     /// Indica si el coste adicional del hechizo descartó una carta que no es tierra (ej. Grab the Prize).

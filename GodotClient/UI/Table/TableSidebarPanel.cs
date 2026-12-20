@@ -27,9 +27,11 @@ public partial class TableSidebarPanel : PanelContainer
     private OptionButton _tokenOption = null!;
     private Button _createTokenButton = null!;
     private Button _undoButton = null!;
+    private SandboxToolsPanel _sandboxPanel = null!;
     private Button _concedeButton = null!;
     private Button _restartButton = null!;
     private Button _exitButton = null!;
+    private Button _optionsButton = null!;
     private ConfirmationDialog _confirmDialog = null!;
     private Action? _pendingConfirm;
 
@@ -39,6 +41,7 @@ public partial class TableSidebarPanel : PanelContainer
     public event Action? ConcedeRequested;
     public event Action? RestartRequested;
     public event Action? ExitRequested;
+    public event Action? OptionsRequested;
 
     public override void _Ready()
     {
@@ -54,9 +57,12 @@ public partial class TableSidebarPanel : PanelContainer
         _tokenOption = GetNode<OptionButton>($"{vb}/RefereeBox/TokenRow/TokenOption");
         _createTokenButton = GetNode<Button>($"{vb}/RefereeBox/TokenRow/CreateTokenButton");
         _undoButton = GetNode<Button>($"{vb}/RefereeBox/UndoButton");
+        _sandboxPanel = GetNode<SandboxToolsPanel>($"{vb}/RefereeBox/SandboxToolsPanel");
+        _sandboxPanel.Configure(() => SelectedTargetId);
         _concedeButton = GetNode<Button>($"{vb}/MatchControlsRow/ConcedeButton");
         _restartButton = GetNode<Button>($"{vb}/MatchControlsRow/RestartButton");
         _exitButton = GetNode<Button>($"{vb}/MatchControlsRow/ExitButton");
+        _optionsButton = GetNode<Button>($"{vb}/MatchControlsRow/OptionsButton");
         RefereeTokenPresetCatalog.Populate(_tokenOption);
         _confirmDialog = new ConfirmationDialog { Name = "ConfirmActionDialog", CancelButtonText = "Cancelar" };
         AddChild(_confirmDialog);
@@ -79,6 +85,7 @@ public partial class TableSidebarPanel : PanelContainer
         _undoButton.Disabled = !isHost || state.UndoCount == 0;
         _concedeButton.Disabled = viewerLost;
         SyncTargetPlayers(state.Players);
+        _sandboxPanel.UpdateState(state, catalog);
     }
 
     public void AppendWarning(string text) => _logPanel.AppendWarning(text);
@@ -99,7 +106,9 @@ public partial class TableSidebarPanel : PanelContainer
             _refereeToggle.Toggled += OnRefereeToggled;
             _minus5Button.Pressed += OnMinus5; _minus1Button.Pressed += OnMinus1; _plus1Button.Pressed += OnPlus1;
             _createTokenButton.Pressed += OnCreateToken; _undoButton.Pressed += OnUndoPressed;
-            _concedeButton.Pressed += OnConcedePressed; _restartButton.Pressed += OnRestartPressed; _exitButton.Pressed += OnExitPressed;
+            _sandboxPanel.ActionRequested += OnSandboxAction; _sandboxPanel.WarningRaised += AppendWarning;
+            _targetOption.ItemSelected += OnTargetPlayerSelected;
+            _concedeButton.Pressed += OnConcedePressed; _restartButton.Pressed += OnRestartPressed; _exitButton.Pressed += OnExitPressed; _optionsButton.Pressed += OnOptionsPressed;
             _confirmDialog.Confirmed += OnConfirmed; _confirmDialog.Canceled += OnConfirmDismissed;
             return;
         }
@@ -107,7 +116,9 @@ public partial class TableSidebarPanel : PanelContainer
         _refereeToggle.Toggled -= OnRefereeToggled;
         _minus5Button.Pressed -= OnMinus5; _minus1Button.Pressed -= OnMinus1; _plus1Button.Pressed -= OnPlus1;
         _createTokenButton.Pressed -= OnCreateToken; _undoButton.Pressed -= OnUndoPressed;
-        _concedeButton.Pressed -= OnConcedePressed; _restartButton.Pressed -= OnRestartPressed; _exitButton.Pressed -= OnExitPressed;
+        _sandboxPanel.ActionRequested -= OnSandboxAction; _sandboxPanel.WarningRaised -= AppendWarning;
+        _targetOption.ItemSelected -= OnTargetPlayerSelected;
+        _concedeButton.Pressed -= OnConcedePressed; _restartButton.Pressed -= OnRestartPressed; _exitButton.Pressed -= OnExitPressed; _optionsButton.Pressed -= OnOptionsPressed;
         _confirmDialog.Confirmed -= OnConfirmed; _confirmDialog.Canceled -= OnConfirmDismissed;
     }
 
@@ -124,6 +135,9 @@ public partial class TableSidebarPanel : PanelContainer
         RefereeActionRequested?.Invoke(new RefereeCreateTokenAction(0, SelectedTargetId, token.Name, token.Power, token.Toughness, token.Keywords));
     }
     private void OnUndoPressed() => UndoRequested?.Invoke();
+    private void OnSandboxAction(PlayerAction action) => RefereeActionRequested?.Invoke(action);
+    private void OnTargetPlayerSelected(long _) => _sandboxPanel.RefreshAutoPassButton();
+    private void OnOptionsPressed() => OptionsRequested?.Invoke();
 
     private void OnConcedePressed() =>
         Ask("Conceder partida", "¿Conceder la partida? Quedarás eliminado.", "Conceder", () => ConcedeRequested?.Invoke());

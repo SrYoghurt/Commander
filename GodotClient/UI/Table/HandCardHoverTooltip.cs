@@ -64,6 +64,11 @@ public partial class HandCardHoverTooltip : PanelContainer
 
     public void ShowFor(CardView card, CardTileView tile, Control coordinateRoot)
     {
+        if (!Services.GameSettingsService.Current.ShowCardTooltips)
+        {
+            Visible = false;
+            return;
+        }
         _hideRequest++;
         _cardInstanceId = card.InstanceId;
         _label.Text = $"{card.Name} {card.ManaCost}\n{card.TypeLine}\n{card.OracleText}";

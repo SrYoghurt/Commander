@@ -50,6 +50,27 @@ public static partial class HandAbilityRegistry
                 Resolve: (s, i, _, e) => ResourceEffectHandlers.AddMana(s, i.ControllerId, Mana.ManaColor.Red, 1, e))];
         }
 
+        if (definition.Name.Equals("Gideon's Memorial", StringComparison.OrdinalIgnoreCase))
+        {
+            return [new ActivatedAbilityDefinition(0, "{1}{W}, Descartar: 4 daño a criatura atacante o bloqueadora",
+                ManaCost: "{1}{W}", TargetKind: TargetKind.AttackingOrBlockingCreature,
+                Resolve: (s, i, _, e) => InteractionEffectHandlers.DamageTarget(s, i, 4, e))];
+        }
+
+        if (definition.Name.Equals("Magma Opus", StringComparison.OrdinalIgnoreCase))
+        {
+            return [new ActivatedAbilityDefinition(0, "{U/R}{U/R}, Descartar: Crear ficha Treasure",
+                ManaCost: "{U/R}{U/R}",
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Treasure", 0, 0, e, "Artifact Token — Treasure"))];
+        }
+
+        if (definition.Name.Equals("Rousing Refrain", StringComparison.OrdinalIgnoreCase))
+        {
+            return [new ActivatedAbilityDefinition(0, "Suspend 3 — {1}{R}: Exiliar con 3 contadores Time",
+                ManaCost: "{1}{R}", ExileSelf: true, SorcerySpeedOnly: true,
+                Resolve: (s, i, _, e) => { if (s.Cards.TryGetValue(i.SourceInstanceId, out var c)) PermanentLifecycleHelper.AddCounters(c, i.ControllerId, CounterType.Time, 3, e); })];
+        }
+
         var list = new List<ActivatedAbilityDefinition>();
         if (TryBuildCycling(definition, out var cycling))
         {

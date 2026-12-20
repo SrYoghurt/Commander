@@ -55,39 +55,44 @@ public static class AutoTapSolver
         int additionalGenericTax = 0, int xValue = 0, int genericReduction = 0)
         => SolveWithPool(state, caster, cost, additionalGenericTax, xValue, genericReduction, caster.ManaPool);
 
-    private static AutoTapPlan SolveWithPool(
+    internal static AutoTapPlan SolveWithPool(
         GameState state,
         PlayerState caster,
         ManaCost cost,
         int additionalGenericTax,
         int xValue,
         int genericReduction,
-        ManaPool startingPool)
+        ManaPool startingPool,
+        int? availableLife = null,
+        IReadOnlySet<int>? excludedPermanentIds = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(cost);
 
+        var maxLife = Math.Max(0, availableLife ?? caster.Life);
         var workingPool = startingPool.Clone();
-        if (ManaPaymentSolver.CanPay(workingPool, cost, additionalGenericTax, xValue, genericReduction, caster.Life))
+        if (ManaPaymentSolver.CanPay(workingPool, cost, additionalGenericTax, xValue, genericReduction, maxLife))
         {
             return new AutoTapPlan(true, [], 0);
         }
 
-        var ctx = new SolverContext(state, workingPool, CollectCandidates(state, caster));
+        var ctx = new SolverContext(state, workingPool, CollectCandidates(state, caster, excludedPermanentIds));
         if (!SatisfyFixedColors(ctx, cost) || !SatisfyHybridColors(ctx, cost))
         {
             return AutoTapPlan.CannotAfford;
         }
 
-        return SatisfyRemainingCost(ctx, caster, cost, additionalGenericTax, xValue, genericReduction);
+        return SatisfyRemainingCost(ctx, maxLife, cost, additionalGenericTax, xValue, genericReduction);
     }
 
-    private static List<ManaSourceCandidate> CollectCandidates(GameState state, PlayerState caster)
+    private static List<ManaSourceCandidate> CollectCandidates(
+        GameState state, PlayerState caster, IReadOnlySet<int>? excludedPermanentIds = null)
     {
         var list = new List<ManaSourceCandidate>();
         foreach (var permanentId in state.Battlefield)
         {
+            if (excludedPermanentIds is not null && excludedPermanentIds.Contains(permanentId)) continue;
             var perm = state.GetCard(permanentId);
             if (!CanTapForManaNow(state, caster, perm)) continue;
             var colors = ManaProductionRules.GetAvailableTapColors(state, perm);
@@ -150,12 +155,12 @@ public static class AutoTapSolver
     }
 
     private static AutoTapPlan SatisfyRemainingCost(
-        SolverContext ctx, PlayerState caster, ManaCost cost,
+        SolverContext ctx, int availableLife, ManaCost cost,
         int additionalTax, int xValue, int genericReduction)
     {
         foreach (var source in ctx.Candidates)
         {
-            var lifeLeft = Math.Max(0, caster.Life - ctx.TotalLifeCost);
+            var lifeLeft = Math.Max(0, availableLife - ctx.TotalLifeCost);
             if (ManaPaymentSolver.CanPay(ctx.Pool, cost, additionalTax, xValue, genericReduction, lifeLeft))
                 return new AutoTapPlan(true, ctx.Taps, ctx.TotalLifeCost);
 
@@ -163,7 +168,7 @@ public static class AutoTapSolver
             ApplyTap(ctx, source.Card, ChooseBestGenericColor(source));
         }
 
-        var finalLife = Math.Max(0, caster.Life - ctx.TotalLifeCost);
+        var finalLife = Math.Max(0, availableLife - ctx.TotalLifeCost);
         return ManaPaymentSolver.CanPay(ctx.Pool, cost, additionalTax, xValue, genericReduction, finalLife)
             ? new AutoTapPlan(true, ctx.Taps, ctx.TotalLifeCost)
             : AutoTapPlan.CannotAfford;

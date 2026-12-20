@@ -40,4 +40,6 @@ public sealed record ActivatedAbilityDefinition(
     bool TapControlledCreatureCost = false,
     string? TapControlledTypeCost = null,
     int TapControlledTypeCount = 1,
-    string[]? ExileFromOwnGraveyardTypes = null);
+    string[]? ExileFromOwnGraveyardTypes = null,
+    bool SacrificeCountEqualsX = false,
+    int ExileFromOwnGraveyardCount = 1);

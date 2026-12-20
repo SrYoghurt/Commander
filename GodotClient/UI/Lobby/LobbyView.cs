@@ -34,12 +34,14 @@ public partial class LobbyView : Control
     private Button _soloTestButton = null!;
     private OptionButton _rigOption = null!;
     private Button _launchRigButton = null!;
+    private Button _optionsButton = null!;
     private Label _roomCountLabel = null!;
     private Label _statusLabel = null!;
     private LobbyDeckSelection _currentSelection = new("Jugador", string.Empty, [], [], 0, false);
 
     public event Action<bool, int, IReadOnlyList<LobbyPlayerInfo>, DeckCatalogService>? StartMatchRequested;
     public event Action<string, IReadOnlyList<LobbyPlayerInfo>, DeckCatalogService>? StartRigRequested;
+    public event Action? OptionsRequested;
 
     public DeckCatalogService CatalogService => _catalogService;
 
@@ -83,6 +85,7 @@ public partial class LobbyView : Control
         _launchRigButton = GetNode<Button>($"{sb}/RigRow/LaunchRigButton");
         foreach (var rig in DebugRigCatalog.All) _rigOption.AddItem(rig.DisplayName);
         _roomCountLabel = GetNode<Label>("Margin/RootVBox/TopBar/RoomCountLabel");
+        _optionsButton = GetNode<Button>("Margin/RootVBox/TopBar/OptionsButton");
         _statusLabel = GetNode<Label>("Margin/RootVBox/StatusLabel");
         _seatCards = Enumerable.Range(0, 4).Select(i => GetNode<LobbyPlayerCard>($"Margin/RootVBox/ContentSplit/SeatsGrid/Seat{i}")).ToArray();
     }
@@ -94,14 +97,14 @@ public partial class LobbyView : Control
             _hostButton.Pressed += OnHostPressed; _joinButton.Pressed += OnJoinPressed; _disconnectButton.Pressed += OnDisconnectPressed;
             _reloadDecksButton.Pressed += RefreshDecks; _deckOption.ItemSelected += OnDeckSelected;
             _playerNameEdit.TextChanged += OnPlayerNameChanged; _readyButton.Toggled += OnReadyToggled;
-            _startMatchButton.Pressed += OnStartMatchPressed; _soloTestButton.Pressed += OnSoloTestPressed; _launchRigButton.Pressed += OnLaunchRigPressed;
+            _startMatchButton.Pressed += OnStartMatchPressed; _soloTestButton.Pressed += OnSoloTestPressed; _launchRigButton.Pressed += OnLaunchRigPressed; _optionsButton.Pressed += OnOptionsPressed;
             _network.LobbyPlayersChanged += RenderSeats; _network.StatusMessageLogged += SetStatusText; _network.ConnectionStateChanged += UpdateConnectionButtons;
             return;
         }
         _hostButton.Pressed -= OnHostPressed; _joinButton.Pressed -= OnJoinPressed; _disconnectButton.Pressed -= OnDisconnectPressed;
         _reloadDecksButton.Pressed -= RefreshDecks; _deckOption.ItemSelected -= OnDeckSelected;
         _playerNameEdit.TextChanged -= OnPlayerNameChanged; _readyButton.Toggled -= OnReadyToggled;
-        _startMatchButton.Pressed -= OnStartMatchPressed; _soloTestButton.Pressed -= OnSoloTestPressed; _launchRigButton.Pressed -= OnLaunchRigPressed;
+        _startMatchButton.Pressed -= OnStartMatchPressed; _soloTestButton.Pressed -= OnSoloTestPressed; _launchRigButton.Pressed -= OnLaunchRigPressed; _optionsButton.Pressed -= OnOptionsPressed;
         _network.LobbyPlayersChanged -= RenderSeats; _network.StatusMessageLogged -= SetStatusText; _network.ConnectionStateChanged -= UpdateConnectionButtons;
     }
 
@@ -212,5 +215,6 @@ public partial class LobbyView : Control
     private void OnStartMatchPressed() => StartMatchRequested?.Invoke(false, _network.CurrentPlayers.Count, _network.CurrentPlayers, _catalogService);
     private void OnSoloTestPressed() => StartMatchRequested?.Invoke(true, SelectedSoloPlayerCount, MatchLaunchBuilder.EnsureHostPlayerList(_network.IsHost, _network.CurrentPlayers, _currentSelection), _catalogService);
     private void OnLaunchRigPressed() { var idx = Math.Clamp(_rigOption.Selected, 0, DebugRigCatalog.All.Count - 1); StartRigRequested?.Invoke(DebugRigCatalog.All[idx].Id, MatchLaunchBuilder.EnsureHostPlayerList(_network.IsHost, _network.CurrentPlayers, _currentSelection), _catalogService); }
+    private void OnOptionsPressed() => OptionsRequested?.Invoke();
     private void SetStatusText(string message) => _statusLabel.Text = message;
 }

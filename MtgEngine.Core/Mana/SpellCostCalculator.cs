@@ -14,6 +14,7 @@ public static class SpellCostCalculator
 
     private static readonly Dictionary<string, Func<GameState, int, int>> SelfReductionRules = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["Into the Story"] = (state, casterId) => state.Players.Any(p => p.PlayerId != casterId && p.Graveyard.Count >= 7) ? 3 : 0,
         ["Blasphemous Act"] = (state, _) => CountBattlefieldCreatures(state),
         ["Bloodsoaked Insight"] = (state, casterId) => StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, casterId),
         ["Bloodsoaked Insight // Sanguine Morass"] = (state, casterId) => StaticPermissionRules.GetOpponentsLifeLostThisTurn(state, casterId),
@@ -26,6 +27,8 @@ public static class SpellCostCalculator
 
     private static readonly Dictionary<string, ControlledDiscountRule> ControlledReductionRules = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["Alisaie Leveilleur"] = (state, perm, _, _) => state.GetPlayer(perm.ControllerId).SpellsCastThisTurn == 1 ? 2 : 0,
+        ["Lyse Hext"] = (_, _, spell, _) => !CardTypeHelper.IsCreature(spell) ? 1 : 0,
         ["Baral, Chief of Compliance"] = InstantOrSorceryDiscount(1),
         ["Stormcatch Mentor"] = InstantOrSorceryDiscount(1),
         ["Case of the Ransacked Lab"] = InstantOrSorceryDiscount(1),
@@ -72,6 +75,8 @@ public static class SpellCostCalculator
         var commanderTax = sourceZone == Zone.Command ? caster.GetCommanderTax(card.InstanceId) : 0;
         var additionalTax = commanderTax + GetBattlefieldTaxIncrease(state, caster.PlayerId);
         var reduction = GetSelfCostReduction(state, caster.PlayerId, card) + GetBattlefieldCostReduction(state, caster.PlayerId, effectiveDef);
+        if (sourceZone == Zone.Graveyard && state.Battlefield.Any(id => state.GetCard(id).ControllerId == caster.PlayerId && CardFaceHelper.GetName(state.GetCard(id)).Equals("Emet-Selch of the Third Seat", StringComparison.OrdinalIgnoreCase)))
+            reduction += 2;
         return (additionalTax, reduction);
     }
 
@@ -157,6 +162,9 @@ public static class SpellCostCalculator
             return rule(state, casterId);
         }
 
+        var roothaSelf = Effects.RoothaPermanentRulesB.GetSelfCostReduction(state, casterId, card);
+        if (roothaSelf > 0) return roothaSelf;
+
         return card.Definition.OracleText.Contains("costs {1} less to cast for each creature on the battlefield", StringComparison.OrdinalIgnoreCase)
             ? CountBattlefieldCreatures(state)
             : 0;
@@ -178,6 +186,7 @@ public static class SpellCostCalculator
             {
                 reduction += rule(state, perm, spellDef, isInstantOrSorcery);
             }
+            reduction += Effects.RoothaPermanentRulesB.GetControlledCostReduction(perm, isInstantOrSorcery);
         }
 
         return reduction;

@@ -228,7 +228,16 @@ public static partial class CardChoiceContinuations
         }
 
         var context = new CardChoiceContinuationContext(state, continuation, sourceName, chosenCardIds, events);
-        if (TryRunProsperContinuation(context) || TryRunBelloContinuation(context)) return;
+        if (TryRunProsperContinuation(context)
+            || TryRunBelloContinuation(context)
+            || MultiverseCompletionSpellRegistry.TryRunCardChoiceContinuation(context)
+            || AminatouChoiceHandlers.TryRunCardChoiceContinuation(context)
+            || WindgraceCompletionRules.TryRunCardChoiceContinuation(context)
+            || KujaCompletionSpellRegistry.TryRunCardChoiceContinuation(context)
+            || KorvoldCompletionSpellRegistry.TryRunCardChoiceContinuation(context)
+            || NekoWaifuSpellRegistry.TryRunCardChoiceContinuation(context)
+            || ChunLiCompletionSpellRegistry.TryRunCardChoiceContinuation(context)
+            || RoothaContinuations.TryRunCardChoiceContinuation(context)) return;
 
         if (!Handlers.TryGetValue(continuation.Key, out var handler))
         {

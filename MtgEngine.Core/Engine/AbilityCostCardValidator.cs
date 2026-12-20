@@ -11,13 +11,15 @@ internal static class AbilityCostCardValidator
         PlayerState player,
         CardInstance sourceCard,
         ActivatedAbilityDefinition ability,
-        IReadOnlyList<int>? costCardIds)
+        IReadOnlyList<int>? costCardIds,
+        int xValue = 0)
     {
-        if (costCardIds is null || costCardIds.Count != ability.SacrificeControlledCount
-            || costCardIds.Distinct().Count() != costCardIds.Count)
-            return $"Debes elegir exactamente {ability.SacrificeControlledCount} permanente(s) ({ability.SacrificeControlledType}) para sacrificar.";
+        var requiredCount = ability.SacrificeCountEqualsX ? Math.Max(0, xValue) : ability.SacrificeControlledCount;
+        var ids = costCardIds ?? [];
+        if (ids.Count != requiredCount || ids.Distinct().Count() != ids.Count)
+            return $"Debes elegir exactamente {requiredCount} permanente(s) ({ability.SacrificeControlledType}) para sacrificar.";
 
-        return costCardIds.All(id => state.Cards.TryGetValue(id, out var target)
+        return ids.All(id => state.Cards.TryGetValue(id, out var target)
                 && IsSacrificeCandidate(state, target, player.PlayerId, sourceCard.InstanceId, ability))
             ? null
             : $"Uno o más permanentes elegidos no son costes válidos de sacrificio ({ability.SacrificeControlledType}).";
@@ -108,14 +110,17 @@ internal static class AbilityCostCardValidator
         card.CurrentZone == Zone.Battlefield
         && card.ControllerId == controllerId
         && !card.IsTapped
-        && (LayerEvaluator.Evaluate(state, card).Types.Any(candidate => candidate.Equals(type, StringComparison.OrdinalIgnoreCase))
-            || CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)
-                .Any(candidate => candidate.Equals(type, StringComparison.OrdinalIgnoreCase)));
+        && (type.Equals("LegendaryCreature", StringComparison.OrdinalIgnoreCase)
+            ? CardCharacteristicEvaluator.IsCreature(state, card) && CardTypeHelper.IsLegendary(card.Definition)
+            : LayerEvaluator.Evaluate(state, card).Types.Any(candidate => candidate.Equals(type, StringComparison.OrdinalIgnoreCase))
+                || CardCharacteristicEvaluator.GetEffectiveSubtypes(state, card)
+                    .Any(candidate => candidate.Equals(type, StringComparison.OrdinalIgnoreCase)));
 
-    public static string? ValidateLoyalty(CardInstance card, int loyaltyDelta)
+    public static string? ValidateLoyalty(CardInstance card, int loyaltyDelta, int maxActivationsPerTurn = 1)
     {
-        if (card.HasActivatedLoyaltyAbilityThisTurn)
-            return "Ya activaste una habilidad de lealtad de este planeswalker este turno.";
+        var used = Math.Max(card.LoyaltyActivationsThisTurn, card.HasActivatedLoyaltyAbilityThisTurn ? 1 : 0);
+        if (used >= maxActivationsPerTurn)
+            return "Ya alcanzaste el límite de habilidades de lealtad de este planeswalker este turno.";
 
         var currentLoyalty = card.Counters.GetValueOrDefault(CounterType.Loyalty, 0);
         return loyaltyDelta < 0 && currentLoyalty < -loyaltyDelta
@@ -124,22 +129,23 @@ internal static class AbilityCostCardValidator
     }
 
     public static string? ValidateExileFromOwnGraveyardCostCards(
-        GameState state, PlayerState player, string[] allowedTypes, IReadOnlyList<int>? costCardIds)
+        GameState state, PlayerState player, string[] allowedTypes, IReadOnlyList<int>? costCardIds, int requiredCount = 1)
     {
-        if (costCardIds is not { Count: 1 })
-            return $"Debes elegir 1 carta ({string.Join("/", allowedTypes)}) de tu cementerio para exiliar.";
-        return state.Cards.TryGetValue(costCardIds[0], out var card)
-            && IsExileFromOwnGraveyardCandidate(card, player.PlayerId, allowedTypes)
+        if (costCardIds is null || costCardIds.Count != requiredCount || costCardIds.Distinct().Count() != requiredCount)
+            return $"Debes elegir {requiredCount} carta(s) ({string.Join("/", allowedTypes)}) de tu cementerio para exiliar.";
+        return costCardIds.All(id => state.Cards.TryGetValue(id, out var card)
+            && IsExileFromOwnGraveyardCandidate(card, player.PlayerId, allowedTypes))
                 ? null
-                : $"Debes elegir una carta ({string.Join("/", allowedTypes)}) de tu cementerio para exiliar.";
+                : $"Debes elegir carta(s) válida(s) ({string.Join("/", allowedTypes)}) de tu cementerio para exiliar.";
     }
 
-    public static bool HasExileFromOwnGraveyardCandidate(GameState state, PlayerState player, string[] allowedTypes) =>
-        player.Graveyard.Any(id => IsExileFromOwnGraveyardCandidate(state.GetCard(id), player.PlayerId, allowedTypes));
+    public static bool HasExileFromOwnGraveyardCandidate(GameState state, PlayerState player, string[] allowedTypes, int requiredCount = 1) =>
+        player.Graveyard.Count(id => IsExileFromOwnGraveyardCandidate(state.GetCard(id), player.PlayerId, allowedTypes)) >= requiredCount;
 
     private static bool IsExileFromOwnGraveyardCandidate(CardInstance card, int ownerId, string[] allowedTypes) =>
         card.CurrentZone == Zone.Graveyard && card.OwnerId == ownerId
-        && allowedTypes.Any(type => CardTypeHelper.HasType(card.Definition, type));
+        && allowedTypes.Any(type => type.Equals("Any", StringComparison.OrdinalIgnoreCase)
+            || CardTypeHelper.HasType(card.Definition, type));
 
     private static bool IsFoodSacrificeCandidate(GameState state, CardInstance card, int controllerId) =>
         card.CurrentZone == Zone.Battlefield && card.ControllerId == controllerId

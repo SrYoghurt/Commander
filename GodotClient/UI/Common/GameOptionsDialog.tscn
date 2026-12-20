@@ -1,0 +1,183 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Common/GameOptionsDialog.cs" id="1_opt"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.055, 0.07, 0.1, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.75, 0.79, 0.98)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="GameOptionsDialog" type="Control"]
+visible = false
+z_index = 200
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_opt")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.62)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Opciones"
+
+[node name="VideoHeader" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.94, 1)
+theme_override_font_sizes/font_size = 13
+text = "Pantalla y Video"
+
+[node name="ModeRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="ModeLabel" type="Label" parent="Center/Panel/Margin/VBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Modo de pantalla"
+
+[node name="ModeOption" type="OptionButton" parent="Center/Panel/Margin/VBox/ModeRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="ResolutionRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="ResolutionLabel" type="Label" parent="Center/Panel/Margin/VBox/ResolutionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resolución"
+
+[node name="ResolutionOption" type="OptionButton" parent="Center/Panel/Margin/VBox/ResolutionRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="ScaleRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="ScaleLabel" type="Label" parent="Center/Panel/Margin/VBox/ScaleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Escala de interfaz"
+
+[node name="ScaleOption" type="OptionButton" parent="Center/Panel/Margin/VBox/ScaleRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="VSyncCheck" type="CheckBox" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Activar VSync"
+
+[node name="AudioHeader" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.94, 1)
+theme_override_font_sizes/font_size = 13
+text = "Audio"
+
+[node name="VolumeRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="VolumeLabel" type="Label" parent="Center/Panel/Margin/VBox/VolumeRow"]
+layout_mode = 2
+text = "Volumen maestro"
+
+[node name="VolumeSlider" type="HSlider" parent="Center/Panel/Margin/VBox/VolumeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="VolumeValueLabel" type="Label" parent="Center/Panel/Margin/VBox/VolumeRow"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+horizontal_alignment = 2
+text = "100%"
+
+[node name="MuteCheck" type="CheckBox" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Silenciar audio"
+
+[node name="GameHeader" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.94, 1)
+theme_override_font_sizes/font_size = 13
+text = "Juego"
+
+[node name="AutoTapCheck" type="CheckBox" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Auto-Tap al lanzar hechizos"
+
+[node name="TooltipCheck" type="CheckBox" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Mostrar tooltips en cartas de la mano"
+
+[node name="Spacer" type="HSeparator" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DefaultsButton" type="Button" parent="Center/Panel/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Por defecto"
+
+[node name="Flex" type="Control" parent="Center/Panel/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CancelButton" type="Button" parent="Center/Panel/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Cancelar"
+
+[node name="ApplyButton" type="Button" parent="Center/Panel/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Aplicar"
+
+[node name="SaveButton" type="Button" parent="Center/Panel/Margin/VBox/ButtonsRow"]
+layout_mode = 2
+text = "Guardar"

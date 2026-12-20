@@ -41,10 +41,12 @@ public static partial class KeywordTriggerRegistry
 
     private static readonly TriggerDefinition WardTrigger = new(
         WardKey, TriggerKind.Targeted, "Ward: pagar coste o contrarrestar",
-        (_, self, ev) => ev switch
+        (s, self, ev) => ev switch
         {
-            SpellPutOnStackEvent sp => sp.ControllerId != self.ControllerId && sp.TargetIds.Contains(self.InstanceId),
-            AbilityActivatedEvent ab => ab.ControllerId != self.ControllerId && ab.TargetIds.Contains(self.InstanceId),
+            SpellPutOnStackEvent sp => sp.ControllerId != self.ControllerId && sp.TargetIds.Contains(self.InstanceId)
+                && !(CardCharacteristicEvaluator.IsCreature(s, self) && StaticPermissionRules.ControlsNowhereToRun(s, sp.ControllerId)),
+            AbilityActivatedEvent ab => ab.ControllerId != self.ControllerId && ab.TargetIds.Contains(self.InstanceId)
+                && !(CardCharacteristicEvaluator.IsCreature(s, self) && StaticPermissionRules.ControlsNowhereToRun(s, ab.ControllerId)),
             _ => false
         },
         ResolveWard);

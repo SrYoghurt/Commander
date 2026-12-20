@@ -30,8 +30,8 @@ public static class SpellCastRules
         SpellAdditionalCostKind kind,
         int? costCardId)
     {
-        if (kind == SpellAdditionalCostKind.ExileRedCards)
-            return costCardId is null ? null : "El coste se paga con la lista de cartas rojas que se exilian de la mano.";
+        if (kind is SpellAdditionalCostKind.ExileRedCards or SpellAdditionalCostKind.ExileSixFromGraveyard or SpellAdditionalCostKind.Delve)
+            return costCardId is null ? null : "El coste se paga con la lista de cartas que se exilian.";
         if (kind == SpellAdditionalCostKind.None)
             return costCardId is null ? null : "Este hechizo no requiere carta de coste adicional.";
 
@@ -49,6 +49,9 @@ public static class SpellCastRules
                 ? null : "Debes elegir una tierra que controles para sacrificar.",
             SpellAdditionalCostKind.SacrificeCreature => IsControlledPermanentType(state, costCard, casterId, "Creature")
                 ? null : "Debes elegir una criatura que controles para sacrificar.",
+            SpellAdditionalCostKind.SacrificeArtifactOrCreature => IsControlledPermanentType(state, costCard, casterId, "Artifact")
+                || IsControlledPermanentType(state, costCard, casterId, "Creature")
+                ? null : "Debes elegir un artefacto o criatura que controles para sacrificar.",
             _ => null
         };
     }
@@ -56,6 +59,22 @@ public static class SpellCastRules
     public static string? ValidateAdditionalCostCards(
         GameState state, int casterId, int spellInstanceId, SpellAdditionalCostKind kind, IReadOnlyList<int>? costCardIds)
     {
+        if (kind == SpellAdditionalCostKind.Delve)
+        {
+            var delveIds = costCardIds ?? [];
+            if (delveIds.Distinct().Count() != delveIds.Count) return "No puedes exiliar dos veces la misma carta con Delve.";
+            var gy = state.GetPlayer(casterId).Graveyard;
+            return delveIds.All(id => gy.Contains(id)) ? null : "Todas las cartas de Delve deben estar en tu cementerio.";
+        }
+        if (kind == SpellAdditionalCostKind.ExileSixFromGraveyard)
+        {
+            var gyIds = costCardIds ?? [];
+            if (gyIds.Count != 6 || gyIds.Distinct().Count() != 6)
+                return "Debes elegir exactamente 6 cartas distintas de tu cementerio para exiliar.";
+            var gy = state.GetPlayer(casterId).Graveyard;
+            return gyIds.All(id => gy.Contains(id))
+                ? null : "Todas las cartas exiliadas como coste adicional deben estar en tu cementerio.";
+        }
         if (kind != SpellAdditionalCostKind.ExileRedCards) return null;
         var ids = costCardIds ?? [];
         if (ids.Distinct().Count() != ids.Count)
@@ -137,7 +156,10 @@ public static class SpellCastRules
         if (selectedModes is null || selectedModes.Count == 0)
             return $"{cardName} requiere elegir al menos un modo válido.";
         var allowMultiple = spellDef.AllowMultipleModes
-            || (spellDef.AllowMultipleModesIfControlsCommander && ControlsCommander(state, casterId));
+            || (spellDef.AllowMultipleModesIfControlsCommander && ControlsCommander(state, casterId))
+            || (spellDef.AllowTwoModesIfControlsWizard && selectedModes.Count <= 2
+                && state.Battlefield.Any(id => state.GetCard(id).ControllerId == casterId
+                    && CardCharacteristicEvaluator.GetEffectiveSubtypes(state, state.GetCard(id)).Any(st => st.Equals("Wizard", StringComparison.OrdinalIgnoreCase))));
         if (!allowMultiple && selectedModes.Count != 1)
             return $"{cardName} requiere elegir exactamente 1 modo.";
         if (selectedModes.Distinct().Count() != selectedModes.Count || selectedModes.Any(m => m < 0 || m >= modes.Count))

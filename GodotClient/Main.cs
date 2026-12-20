@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using GodotClient.Services;
+using GodotClient.UI.Common;
 using GodotClient.UI.Lobby;
 using GodotClient.UI.Table;
 using MtgEngine.Core.Events;
@@ -17,32 +18,40 @@ public partial class Main : Node
     private LobbyView _lobbyView = null!;
     private TableView _tableView = null!;
     private MatchRpcChannel _matchChannel = null!;
+    private GameOptionsDialog _optionsDialog = null!;
 
     public override void _Ready()
     {
-        CallDeferred(MethodName.ApplyInitialWindowBounds);
+        CallDeferred(MethodName.ApplyInitialSettings);
         _lobbyView = GetNode<LobbyView>("LobbyView");
         _tableView = GetNode<TableView>("TableView");
         _matchChannel = GetNode<MatchRpcChannel>("MatchRpcChannel");
+        _optionsDialog = GetNode<GameOptionsDialog>("GameOptionsDialog");
         _tableView.BindChannel(_matchChannel, _lobbyView.CatalogService);
 
         _lobbyView.StartMatchRequested += OnStartMatchRequested;
         _lobbyView.StartRigRequested += OnStartRigRequested;
+        _lobbyView.OptionsRequested += OnOptionsRequested;
         _tableView.ExitMatchRequested += OnExitMatchRequested;
+        _tableView.OptionsRequested += OnOptionsRequested;
         _matchChannel.MatchStateReceived += OnMatchStateReceived;
         _matchChannel.ActionRejected += OnActionRejected;
     }
 
-    private void ApplyInitialWindowBounds() => WindowBoundsGuard.ApplyToWindow(GetWindow());
+    private void ApplyInitialSettings() => GameSettingsService.LoadAndApply(GetWindow());
 
     public override void _ExitTree()
     {
         _lobbyView.StartMatchRequested -= OnStartMatchRequested;
         _lobbyView.StartRigRequested -= OnStartRigRequested;
+        _lobbyView.OptionsRequested -= OnOptionsRequested;
         _tableView.ExitMatchRequested -= OnExitMatchRequested;
+        _tableView.OptionsRequested -= OnOptionsRequested;
         _matchChannel.MatchStateReceived -= OnMatchStateReceived;
         _matchChannel.ActionRejected -= OnActionRejected;
     }
+
+    private void OnOptionsRequested() => _optionsDialog.Open();
 
     private void OnStartMatchRequested(
         bool fillSoloSeats,

@@ -23,6 +23,12 @@ public sealed class CombatValidator
             return "Los atacantes ya fueron declarados en este combate.";
         }
 
+        if (state.CreaturesCantAttackThisTurn
+            && (action.AttackerToDefenderMap.Count > 0 || action.AttackerToPlaneswalkerMap is { Count: > 0 }))
+        {
+            return "Las criaturas no pueden atacar este turno.";
+        }
+
         foreach (var (attackerId, defenderId) in action.AttackerToDefenderMap)
         {
             var error = ValidateSingleAttacker(state, action.PlayerId, attackerId, defenderId);
@@ -109,7 +115,8 @@ public sealed class CombatValidator
             || attacker.ControllerId != playerId)
             return $"El atacante {attackerId} no está bajo tu control en el campo.";
 
-        if (!CardCharacteristicEvaluator.IsCreature(state, attacker) || attacker.IsTapped)
+        if (!CardCharacteristicEvaluator.IsCreature(state, attacker) || attacker.IsTapped
+            || Effects.NekoWaifuPermanentRules.CannotAttackOrBlock(state, attacker))
             return $"La carta {attacker.Definition.Name} no puede atacar.";
 
         if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Defender"))
@@ -136,7 +143,8 @@ public sealed class CombatValidator
             return $"El bloqueador {blockerId} no está bajo tu control en el campo.";
         }
 
-        if (blocker.CantBlockThisTurn || !CardCharacteristicEvaluator.IsCreature(state, blocker) || blocker.IsTapped)
+        if (blocker.CantBlockThisTurn || Effects.NekoWaifuPermanentRules.CannotAttackOrBlock(state, blocker)
+            || !CardCharacteristicEvaluator.IsCreature(state, blocker) || blocker.IsTapped)
         {
             return $"{blocker.Definition.Name} no puede bloquear.";
         }
@@ -159,7 +167,7 @@ public sealed class CombatValidator
             var legalCount = state.Battlefield.Count(id =>
             {
                 var c = state.GetCard(id);
-                return c.ControllerId == defenderId && !c.CantBlockThisTurn && CardCharacteristicEvaluator.IsCreature(state, c) && !c.IsTapped
+                return c.ControllerId == defenderId && !c.CantBlockThisTurn && !Effects.NekoWaifuPermanentRules.CannotAttackOrBlock(state, c) && CardCharacteristicEvaluator.IsCreature(state, c) && !c.IsTapped
                     && CanCreatureBlockAttacker(state, c, attacker);
             });
             var minNeeded = CardCharacteristicEvaluator.HasKeyword(state, attacker, "Menace") ? 2 : 1;

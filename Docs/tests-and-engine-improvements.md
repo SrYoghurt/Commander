@@ -6,7 +6,7 @@ Mejorar la calidad de `MtgEngine.Tests/Engine` y aumentar la robustez y mantenib
 
 ## Estado de avance
 
-Estado sincronizado desde la integración `1fd4a3e`, las actualizaciones P-21/P-24/P-25 del 2026-12-08, P-27 del 2026-12-09 y la mejora visual UX/UI de VFX de cartas, vínculos de efectos continuos, prompts centrados con simbología oficial SVG de WotC, botón «Atacar con todo» y tooltip de mano anclado encima de la carta (`484/484` en `MtgEngine.Tests`, `65/65` en `GodotClient.Tests`, `16/16` en `GameLauncher.Tests`); las entradas fechadas abajo conservan sus resultados históricos.
+Estado sincronizado desde la integración `1fd4a3e`, las actualizaciones P-21/P-24/P-25 del 2026-12-08, P-27 del 2026-12-09, el lote completo de Bello P-21 del 2026-12-11, y el cierre del Bloque A (P-01 a P-06), división de archivos >250 líneas en `MtgEngine.Core`, Sandbox MVP, ejecución real de AutoTap al lanzar hechizos, menú de Opciones y cierre total **12/12 del catálogo** (`Bello` `83/2/0/0`, `Prosper` `86/2/0/0`, `Ygra` `84/2/0/0`, `Multiverse Reforged` `96/4/0/0`, `Aminatou` `94/3/0/0`, `Lord Windgrace` `88/3/0/0`, `Kuja` `77/2/0/0`, `Polilla` `86/2/0/0`, `Korvold` `93/4/0/0`, `Neko Waifu` `89/3/0/0`, `Chun-Li` `86/2/0/0` y `Rootha` `85/2/0/0`) del 2026-12-20 (`575/575` en `MtgEngine.Tests`, `73/73` en `GodotClient.Tests`, `16/16` en `GameLauncher.Tests`, **`664/664`** total); las entradas fechadas abajo conservan sus resultados históricos.
 
 ### Aplicado
 
@@ -49,13 +49,14 @@ Estado sincronizado desde la integración `1fd4a3e`, las actualizaciones P-21/P-
 
 ### Pendiente
 
-- [ ] `StackResolver` conserva 4 `InvalidOperationException` (habilidad activada no encontrada, habilidad de mano no encontrada y dos fallos de pago de maná). Si son invariantes, capturarlas en un único punto de `GameEngine` y restaurar el snapshot de undo para no dejar el estado a medias.
-- [ ] `PutHandAbilityOnStack` emite `ZoneChangedEvent` con `Zone.Hand` fijo. Prioridad baja mientras las habilidades de mano solo se activen desde la mano; cambiarlo a `card.CurrentZone` si se añaden otras zonas.
-- [ ] `ResolveTopOfStack` obtiene la carta fuente con `state.GetCard` en dos ramas; probar el caso en que la fuente cambie de zona antes de resolver.
+- [x] `GameEngine.ExecuteAction` centraliza `InvalidOperationException` (incluidas las de `StackResolver`, `StackCostPayer` y `CardChoiceContinuations`), restaura el snapshot de undo y retorna `ActionErrorCode.InternalInvariantViolation` (`EngineStabilityTests`, P-01).
+- [x] `PutHandAbilityOnStack` emite `ZoneChangedEvent` con `card.CurrentZone` real (`EngineStabilityTests`, P-04).
+- [x] Prueba de habilidad activada cuya fuente cambia de zona antes de resolver (`EngineStabilityTests`, P-05).
 - [x] Añadir un test de Deathtouch con Trample y varios bloqueadores (cubierto con verificación de `DamageDealtEvent` y *City on Fire* en `CombatTriggersAndTrampleTests`).
-- [ ] Confirmar en los tests que los rechazos esperados comprueban `ErrorCode`, que LIFO se valida con `StackItemResolvedEvent` y que el Commander Tax se prueba con 3 y 4 maná.
-- [ ] Emitir un evento cuando un hechizo se anula por objetivo ilegal (`SpellEffectRegistry.TryResolve` hoy devuelve `true` sin evento).
-- [ ] Buscar las cartas en el registro con `CardNameNormalizer` en lugar de `OrdinalIgnoreCase`, conservando los alias de doble cara (`Malakir Rebirth // Malakir Mire`).
+- [x] Confirmar en los tests que los rechazos esperados comprueban `ErrorCode`, que LIFO se valida con `StackItemResolvedEvent` y que el Commander Tax se prueba con 3 y 4 maná (`StackAndCommanderTaxTests`, `CombatAndSbaTests`, `PlaneswalkerCombatAndDamageTests`, P-06).
+- [x] Emitir `SpellFizzledEvent` cuando un hechizo se anula por objetivo ilegal sin disparar `SpellCounteredEvent` (`SpellEffectRegistry.TryResolve` y `ResolveModalSpell`, formateado en `GameEventBurstLimiter`, `EngineStabilityTests`, P-02).
+- [x] Buscar las cartas en `SpellEffectRegistry`, `TriggerRegistry` y `ActivatedAbilityRegistry` con `CardNameNormalizer` mediante `RegistryNameIndex`, conservando alias de doble cara sin filtrar habilidades a caras traseras transformadas (`EngineStabilityTests`, P-03).
+- [x] Refactorización de límite de 250 líneas (`GEMINI.md`) en `MtgEngine.Core`: divididos `CreatureAbilityRegistry` (286 → `CreatureAbilityRegistry.cs` + `.Sacrifice.cs`), `ManaPaymentSolver` (260 → `ManaPaymentSolver.cs` + `.Spending.cs`), `SpellEffectRegistry` (`SpellEffectRegistry.cs` + `.Definitions.cs`) y `ActivatedAbilityRegistry` (`ActivatedAbilityRegistry.cs` + `.Artifacts.cs`). Máximo actual en `MtgEngine.Core`: 248 líneas.
 - [ ] Opcional: guard en tiempo de ejecución cambiando la firma de `Register` para recibir un mapa que lance al duplicar (toca `SpellEffectRegistry`, `ModalSpellRegistry`, `TutorSpellRegistry`, `DeckInteractionSpellRegistry` y `StapleTutorRegistry`).
 - [ ] Opcional: plantillas de datos para rampa, rituales y palabras clave hasta fin de turno, y un campo o comentario con el motivo en cada carta manual.
 - [ ] Evaluar la caché de costes parseados solo si el parseo resulta medible.

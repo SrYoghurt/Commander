@@ -21,7 +21,7 @@ public static partial class TargetChoiceManager
                 ? DamageReplacementCalculator.ComputeModifiedDamage(state, source, player.PlayerId, baseAmount, isCombatDamage: false, targetIsPlayer: true)
                 : baseAmount;
             if (damage <= 0) return;
-            ResourceEffectHandlers.AdjustLife(player, -damage, events);
+            ResourceEffectHandlers.ApplyDamageLifeLoss(player, damage, events);
             events.Add(new DamageDealtEvent(sourceInstanceId, player.PlayerId, damage, IsCombatDamage: false, IsCommanderDamage: false));
             return;
         }

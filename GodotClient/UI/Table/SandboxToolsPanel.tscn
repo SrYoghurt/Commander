@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Table/SandboxToolsPanel.cs" id="1_sbx"]
+
+[node name="SandboxToolsPanel" type="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 3
+script = ExtResource("1_sbx")
+
+[node name="SandboxLabel" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Sandbox (Host)"
+
+[node name="QuickRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AddManaButton" type="Button" parent="QuickRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "+10 WUBRGC"
+
+[node name="UntapButton" type="Button" parent="QuickRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "Enderezar"
+
+[node name="AutoPassToggle" type="Button" parent="."]
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 11
+text = "Auto-Pass jugador: OFF"
+clip_text = true
+
+[node name="SpawnRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="CardInput" type="LineEdit" parent="SpawnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+placeholder_text = "Buscar carta..."
+
+[node name="SpawnControls" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ZoneOption" type="OptionButton" parent="SpawnControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+clip_text = true
+fit_to_longest_item = false
+
+[node name="SpawnButton" type="Button" parent="SpawnControls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Añadir"
+
+[node name="MatchHintLabel" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+clip_text = true

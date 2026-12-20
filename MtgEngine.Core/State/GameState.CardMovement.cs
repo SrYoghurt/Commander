@@ -9,6 +9,14 @@ public sealed partial class GameState
         var card = GetCard(instanceId);
         var previousZone = card.CurrentZone;
         if (previousZone == destination) return;
+        if (destination == Zone.Graveyard && card.Definition.Name.Equals("Nexus of Fate", StringComparison.OrdinalIgnoreCase))
+        {
+            RemoveFromZoneCollection(card);
+            card.CurrentZone = Zone.Library;
+            GetPlayer(card.OwnerId).Library.Add(card.InstanceId);
+            Effects.ResourceEffectHandlers.ShuffleList(GetPlayer(card.OwnerId).Library);
+            return;
+        }
         if (previousZone == Zone.Battlefield) CaptureTriggeredPermanentPowerBeforeLeaving(card);
         RemoveFromZoneCollection(card);
         if (previousZone == Zone.Exile) { card.ExilePlayPermission = null; card.AttachedToId = null; }
@@ -26,7 +34,9 @@ public sealed partial class GameState
             card.LastBattlefieldAttachmentIds.AddRange(card.Attachments);
             if (destination == Zone.Graveyard && CardFaceHelper.IsCreature(card))
             {
+                card.HadMinusOneCounterOnLastDeath = card.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne, 0) > 0;
                 CreaturesDiedThisTurnCount++;
+                card.DiedFromBattlefieldThisTurn = true;
                 if (card.ReturnToBattlefieldTappedOnDie && !card.IsToken && !PendingDieReturnIds.Contains(card.InstanceId))
                     PendingDieReturnIds.Add(card.InstanceId);
             }
@@ -73,6 +83,8 @@ public sealed partial class GameState
         card.HasDeathtouchDamage = false;
         card.HasSummoningSickness = false;
         card.HasActivatedLoyaltyAbilityThisTurn = false;
+        card.LoyaltyActivationsThisTurn = 0;
+        card.EnteredXValue = 0;
         card.HasActivatedOncePerTurnAbility = false;
         card.IsTransformed = false;
         card.ExileIfDiesThisTurn = false;
@@ -97,6 +109,16 @@ public sealed partial class GameState
         card.EnteredWithOffspring = false;
         card.IsPrototyped = false;
         card.UntilEndOfTurnTripleGreenMana = false;
+        card.IsSupperForSpidersFoodOnly = false;
+        card.HasLegolasReflexesTriggerThisTurn = false;
+        card.ActivatedAbilitiesBlockedThisTurn = false;
+        card.IsFaceDownManifest = false;
+        card.SacrificeAtNextEndStep = false;
+        card.TimesAttackedThisTurn = 0;
+        card.ExileAtNextEndStep = false;
+        card.CopiedDefinitionExpiresAtEndOfTurn = false;
+        card.PreventAllCombatDamageThisTurn = false;
+        card.IsCaseSolved = false;
         card.LeftDoorUnlocked = false;
         card.RightDoorUnlocked = false;
         card.ControllerId = card.OwnerId;

@@ -76,7 +76,8 @@ public static class TableSpellCastChoiceExtensions
             GiftRecipientPlayerId: prompt.GiftRecipientPlayerId,
             AdditionalCostCardIds: prompt.ChosenExileCostCardIds,
             AlternativeCostCardId: castOption == CastOptionKind.Alternative ? prompt.ChosenCostCardId : null,
-            AlternativeCostCardIds: castOption == CastOptionKind.Alternative ? prompt.ChosenAlternativeCostCardIds : null);
+            AlternativeCostCardIds: castOption == CastOptionKind.Alternative ? prompt.ChosenAlternativeCostCardIds : null,
+            AutoTap: GameSettingsService.Current.AutoTapEnabled);
     }
 
     private static bool IsSupportedCastOption(CardView card, CastOptionKind castOption) => castOption switch

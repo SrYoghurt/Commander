@@ -13,9 +13,11 @@ public static class DebugRigCatalog
     public const string StackResponse = "stack-response";
     public const string XAndCostReduction = "x-and-cost-reduction";
     public const string TutorShockland = "tutor-shockland";
+    public const string Sandbox = "sandbox";
 
     public static IReadOnlyList<DebugRigDefinition> All { get; } =
     [
+        new(Sandbox, "Rig: Sandbox de Cartas (Dummy Auto-Pass)", "Maná/tierras listas, rival en Auto-Pass y herramientas para spawnear cartas en cualquier zona.", 2),
         new(Combat4P, "Rig: Combate 4P + Cmdr 21", "Korvold con 18 de daño de comandante previo, Swiftfoot Boots y 3 rivales.", 4),
         new(StackResponse, "Rig: Pila y Respuestas", "Instants, Counterspell, Pyroblast y Rakdos Charm listos para responder en pila.", 4),
         new(XAndCostReduction, "Rig: Hechizos X + Reducción", "Baral, Jet Medallion, Exsanguinate, Blasphemous Act y auto-tap reducido.", 2),
@@ -34,7 +36,7 @@ public static class DebugRigCatalog
         var players = Enumerable.Range(0, def.PlayerCount)
             .Select(i => new PlayerState(i, i < playerNames.Count && !string.IsNullOrWhiteSpace(playerNames[i])
                 ? playerNames[i]
-                : i == 0 ? "Jugador 1" : $"Bot {i + 1}"))
+                : i == 0 ? "Jugador 1" : def.Id == Sandbox ? "Dummy (Auto-Pass)" : $"Bot {i + 1}"))
             .ToList();
 
         var state = new GameState(players);
@@ -42,6 +44,7 @@ public static class DebugRigCatalog
 
         switch (def.Id)
         {
+            case Sandbox: BuildSandbox(state, catalog); break;
             case Combat4P: BuildCombat4P(state, catalog); break;
             case StackResponse: BuildStackResponse(state, catalog); break;
             case XAndCostReduction: BuildXAndCostReduction(state, catalog); break;
@@ -53,6 +56,22 @@ public static class DebugRigCatalog
         state.ActivePlayerIndex = 0;
         state.PriorityPlayerIndex = 0;
         return state;
+    }
+
+    private static void BuildSandbox(GameState state, CardCatalog? catalog)
+    {
+        AddLands(state, catalog, 0, ["Plains", "Plains", "Island", "Island", "Swamp", "Swamp", "Mountain", "Mountain", "Forest", "Forest"]);
+        AddCard(state, catalog, "Sol Ring", 0, Zone.Hand);
+        AddCard(state, catalog, "Lightning Bolt", 0, Zone.Hand);
+        AddCard(state, catalog, "Demonic Tutor", 0, Zone.Hand);
+
+        var dummy = state.Players[1];
+        dummy.AutoPassTurn = true;
+        AddLands(state, catalog, 1, ["Forest", "Forest", "Island", "Swamp"]);
+        var bear = AddCard(state, catalog, "Grizzly Bears", 1, Zone.Battlefield);
+        bear.HasSummoningSickness = false;
+        AddCard(state, catalog, "Sol Ring", 1, Zone.Battlefield);
+        AddCard(state, catalog, "Grizzly Bears", 1, Zone.Graveyard);
     }
 
     private static void BuildCombat4P(GameState state, CardCatalog? catalog)

@@ -27,6 +27,21 @@ public static class SplitAndSpecialMechanicsRules
     {
         ability = null!;
         if (def.BackFace is null) return false;
+        if (def.BackFace.Name.Equals("Braingeyser", StringComparison.OrdinalIgnoreCase))
+        {
+            ability = new ActivatedAbilityDefinition(
+                abilityIndex, "Braingeyser ({X}{U}{U}): Despreparar; jugador objetivo roba X cartas",
+                ManaCost: "{U}{U}", SorcerySpeedOnly: true, TargetKind: TargetKind.Player,
+                ExtraValidator: (_, perm) => perm.IsPrepared ? null : $"{CardFaceHelper.GetName(perm)} no está preparado.",
+                Resolve: (s, i, _, e) =>
+                {
+                    if (!s.Cards.TryGetValue(i.SourceInstanceId, out var perm) || !perm.IsPrepared) return;
+                    perm.IsPrepared = false;
+                    if (i.TargetIds.Count > 0 && i.XValue > 0) ResourceEffectHandlers.DrawCards(s, i.TargetIds[0], i.XValue, 0, e);
+                });
+            return true;
+        }
+
         if (def.BackFace.Name.Equals("Molten Tide", StringComparison.OrdinalIgnoreCase))
         {
             var moltenCost = string.IsNullOrWhiteSpace(def.BackFace.ManaCost) ? "{R}" : def.BackFace.ManaCost;

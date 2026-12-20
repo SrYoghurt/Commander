@@ -11,11 +11,7 @@ public sealed class CombatDamageResolver
 {
     public void Resolve(GameState state, StateBasedActionProcessor sba, List<GameEvent> events)
     {
-        if (state.Combat.AttackerToDefender.Count == 0 || state.PreventCombatDamageThisTurn)
-        {
-            return;
-        }
-
+        if (state.Combat.AttackerToDefender.Count == 0 || state.PreventCombatDamageThisTurn) return;
         if (AnyCombatCreatureHasFirstOrDoubleStrike(state))
         {
             ExecuteDamagePass(state, isFirstStrikePass: true, events);
@@ -58,6 +54,7 @@ public sealed class CombatDamageResolver
         IReadOnlyList<int> blockerIds,
         List<GameEvent> events)
     {
+        if (attacker.PreventAllCombatDamageThisTurn) return;
         var power = CardCharacteristicEvaluator.GetEffectivePower(state, attacker);
         if (power <= 0)
         {
@@ -92,7 +89,7 @@ public sealed class CombatDamageResolver
     private static void DealCombatDamageToPlaneswalker(
         GameState state, CardInstance attacker, int pwId, int amount, List<GameEvent> events)
     {
-        if (!state.Cards.TryGetValue(pwId, out var pw) || pw.CurrentZone != Zone.Battlefield || !CardFaceHelper.IsPlaneswalker(pw))
+        if (attacker.PreventAllCombatDamageThisTurn || !state.Cards.TryGetValue(pwId, out var pw) || pw.CurrentZone != Zone.Battlefield || !CardFaceHelper.IsPlaneswalker(pw))
             return;
         var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, pw.ControllerId, amount, isCombatDamage: true);
         if (finalAmount <= 0) return;
@@ -178,12 +175,18 @@ public sealed class CombatDamageResolver
         bool hasDeathtouch,
         List<GameEvent> events)
     {
+        if (source.PreventAllCombatDamageThisTurn || target.PreventAllCombatDamageThisTurn) return;
         var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, source, target.ControllerId, amount, isCombatDamage: true);
-        target.DamageMarked += finalAmount;
-        if (hasDeathtouch)
+        if (CardCharacteristicEvaluator.HasKeyword(state, source, "Infect"))
         {
-            target.HasDeathtouchDamage = true;
+            if (finalAmount > 0)
+            {
+                target.Counters[CounterType.MinusOneMinusOne] = target.Counters.GetValueOrDefault(CounterType.MinusOneMinusOne) + finalAmount;
+                events.Add(new CountersAddedEvent(target.InstanceId, target.ControllerId, CounterType.MinusOneMinusOne, finalAmount));
+            }
         }
+        else target.DamageMarked += finalAmount;
+        if (hasDeathtouch) target.HasDeathtouchDamage = true;
 
         events.Add(new DamageDealtEvent(source.InstanceId, target.InstanceId, finalAmount, IsCombatDamage: true, IsCommanderDamage: false));
         ApplyLifelinkIfPresent(state, source, finalAmount, events);
@@ -196,19 +199,25 @@ public sealed class CombatDamageResolver
         int amount,
         List<GameEvent> events)
     {
+        if (attacker.PreventAllCombatDamageThisTurn) return;
         var defender = state.GetPlayer(defenderId);
         if (defender.HasProtectionFromEverythingUntilNextTurn) return;
         var finalAmount = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, attacker, defenderId, amount, isCombatDamage: true, targetIsPlayer: true);
-        var oldLife = defender.Life;
-        defender.Life -= finalAmount;
-        if (finalAmount > 0) defender.LifeLostThisTurn += finalAmount;
         if (attacker.IsCommander)
         {
             defender.RecordCommanderDamage(attacker.InstanceId, finalAmount);
         }
 
+        if (CardCharacteristicEvaluator.HasKeyword(state, attacker, "Infect"))
+        {
+            defender.PoisonCounters += finalAmount;
+            events.Add(new DamageDealtEvent(attacker.InstanceId, defenderId, finalAmount, IsCombatDamage: true, attacker.IsCommander));
+            ApplyLifelinkIfPresent(state, attacker, finalAmount, events);
+            return;
+        }
+
         events.Add(new DamageDealtEvent(attacker.InstanceId, defenderId, finalAmount, IsCombatDamage: true, attacker.IsCommander));
-        events.Add(new LifeChangedEvent(defenderId, oldLife, defender.Life));
+        Effects.ResourceEffectHandlers.ApplyDamageLifeLoss(defender, finalAmount, events);
         ApplyLifelinkIfPresent(state, attacker, finalAmount, events);
     }
 

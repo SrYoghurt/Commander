@@ -87,7 +87,7 @@ public static class TableActionPromptCardPlayExtensions
         CastOptionKind castOption)
     {
         if (!prompt.SpellCast.TryStart(card, castOption))
-            return new CastSpellAction(viewerId, card.InstanceId, CastOption: castOption);
+            return new CastSpellAction(viewerId, card.InstanceId, CastOption: castOption, AutoTap: GameSettingsService.Current.AutoTapEnabled);
 
         prompt.CardPromptAnchor = card;
         return castOption == CastOptionKind.Normal && prompt.SpellCast.NeedsCastOption

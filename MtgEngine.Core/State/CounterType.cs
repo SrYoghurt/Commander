@@ -21,5 +21,8 @@ public enum CounterType
     Lore,
     Soul,
     Wish,
-    Time
+    Time,
+    Quest,
+    Chorus,
+    Dream
 }

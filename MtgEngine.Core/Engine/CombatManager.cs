@@ -37,6 +37,7 @@ public sealed class CombatManager
         {
             state.Combat.AttackerToDefender[attackerId] = defenderId;
             var attacker = state.GetCard(attackerId);
+            attacker.TimesAttackedThisTurn++;
             if (!CardCharacteristicEvaluator.HasKeyword(state, attacker, "Vigilance"))
             {
                 attacker.IsTapped = true;

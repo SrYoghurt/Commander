@@ -22,8 +22,29 @@ internal static class TriggerMultiplierCalculator
                 || subtype.Equals("Shaman", StringComparison.OrdinalIgnoreCase)))
     ];
 
-    public static int GetMultiplier(GameState state, CardInstance source, TriggerKind kind, GameEvent gameEvent) => 1
-        + Rules
+    public static int GetMultiplier(GameState state, CardInstance source, TriggerKind kind, GameEvent gameEvent)
+    {
+        if (gameEvent is PermanentEnteredBattlefieldEvent)
+        {
+            var blockedByOppElesh = state.Battlefield.Any(id =>
+            {
+                var c = state.GetCard(id);
+                return c.ControllerId != source.ControllerId
+                    && CardFaceHelper.GetName(c).Equals("Elesh Norn, Mother of Machines", StringComparison.OrdinalIgnoreCase);
+            });
+            if (blockedByOppElesh) return 0;
+        }
+
+        var extraElesh = gameEvent is PermanentEnteredBattlefieldEvent
+            ? state.Battlefield.Count(id =>
+            {
+                var c = state.GetCard(id);
+                return c.ControllerId == source.ControllerId
+                    && CardFaceHelper.GetName(c).Equals("Elesh Norn, Mother of Machines", StringComparison.OrdinalIgnoreCase);
+            })
+            : 0;
+
+        return 1 + extraElesh + Rules
             .Where(rule => rule.AppliesTo(state, source, kind, gameEvent))
             .Sum(rule => state.Battlefield.Count(id =>
             {
@@ -31,4 +52,5 @@ internal static class TriggerMultiplierCalculator
                 return card.ControllerId == source.ControllerId
                     && card.Definition.Name.Equals(rule.CardName, StringComparison.OrdinalIgnoreCase);
             }));
+    }
 }

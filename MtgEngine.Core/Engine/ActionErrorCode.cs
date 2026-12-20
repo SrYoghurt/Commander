@@ -55,5 +55,8 @@ public enum ActionErrorCode
     InvalidRefereeAction = 56,
     InvalidCardChoice = 57,
     InvalidTargetChoice = 58,
-    InvalidOptionChoice = 59
+    InvalidOptionChoice = 59,
+
+    // Errores internos controlados (con restauración de snapshot)
+    InternalInvariantViolation = 60
 }

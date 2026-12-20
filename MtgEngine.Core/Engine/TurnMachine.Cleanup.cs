@@ -34,19 +34,31 @@ public sealed partial class TurnMachine
             permanent.UntilEndOfTurnAddedTypes.Clear();
             permanent.RegenerationShields = 0;
             permanent.UntilEndOfTurnTripleGreenMana = false;
+            permanent.HasLegolasReflexesTriggerThisTurn = false;
+            permanent.ActivatedAbilitiesBlockedThisTurn = false;
+            permanent.TimesAttackedThisTurn = 0;
+            permanent.PreventAllCombatDamageThisTurn = false;
+            if (permanent.CopiedDefinitionExpiresAtEndOfTurn) { permanent.CopiedDefinition = null; permanent.CopiedDefinitionExpiresAtEndOfTurn = false; }
             if (permanent.AnimationEffect?.ExpiresAtEndOfTurn == true) permanent.AnimationEffect = null;
         }
 
-        foreach (var card in state.Cards.Values) card.GrantedFlashbackUntilEndOfTurn = false;
+        foreach (var card in state.Cards.Values)
+        {
+            card.GrantedFlashbackUntilEndOfTurn = false;
+            card.DiedFromBattlefieldThisTurn = false;
+        }
         EmptyAllManaPools(state, isCleanup: true);
         var activePlayer = state.Players[state.ActivePlayerIndex];
+        if (state.SingleCombatLockedUntilEndOfPlayerTurnId == activePlayer.PlayerId && state.TurnNumber > state.SingleCombatCastTurnNumber)
+            state.SingleCombatLockedUntilEndOfPlayerTurnId = null;
         ExpireExilePlayPermissions(state, activePlayer.PlayerId);
-        var excess = activePlayer.Hand.Count - PlayerState.DefaultMaxHandSize;
+        var maxHandSize = AminatouPermanentRules.GetEffectiveMaxHandSize(state, activePlayer.PlayerId);
+        var excess = activePlayer.Hand.Count - maxHandSize;
         if (!activePlayer.HasLost && excess > 0 && !StaticPermissionRules.HasNoMaximumHandSize(state, activePlayer.PlayerId))
         {
             CardChoiceManager.Queue(
                 state, activePlayer.PlayerId, "Paso de Limpieza",
-                $"Descarta {excess} carta(s) hasta tu límite de mano ({PlayerState.DefaultMaxHandSize})",
+                $"Descarta {excess} carta(s) hasta tu límite de mano ({maxHandSize})",
                 Zone.Hand, CardChoiceScope.Own, new CardChoiceFilter(),
                 CardChoiceOperation.Discard, excess, excess, events,
                 CardChoiceContinuations.FinishCleanupAndStartNextTurnFor(activePlayer.PlayerId));
@@ -76,7 +88,14 @@ public sealed partial class TurnMachine
             for (var index = 0; index < state.Players.Count; index++)
             {
                 if (state.Players[index].PlayerId == extraPlayerId && !state.Players[index].HasLost)
+                {
+                    if (state.Players[index].LoseAtNextExtraTurnEndStep)
+                    {
+                        state.Players[index].LoseAtNextExtraTurnEndStep = false;
+                        state.Players[index].LoseAtThisTurnEndStep = true;
+                    }
                     return index;
+                }
             }
         }
 
@@ -89,11 +108,14 @@ public sealed partial class TurnMachine
         activePlayer.LifeTotalCantChangeUntilNextTurn = false;
         activePlayer.HasProtectionFromEverythingUntilNextTurn = false;
         state.SpellsCantBeCastThisTurn = false;
+        state.CreaturesCantAttackThisTurn = false;
+        state.ExtraCombatPhasesAfterMain = 0;
         state.PreventCombatDamageThisTurn = false;
         state.CreaturesDiedThisTurnCount = 0;
         state.HighTideCountThisTurn = 0;
         state.BubblingMuckCountThisTurn = 0;
         state.BonusRoundCountThisTurn = 0;
+        state.TotalInstantSorceryCastThisTurn = 0;
         foreach (var player in state.Players)
         {
             player.BonusLandsThisTurn = 0;
@@ -102,11 +124,25 @@ public sealed partial class TurnMachine
             player.LifeLostThisTurn = 0;
             player.PermanentLeftBattlefieldThisTurn = false;
             player.SpellsCastThisTurn = 0;
+            player.NoncreatureSpellsCastThisTurn = 0;
+            player.NoncreatureSpellTypesCastThisTurn.Clear();
+            player.EmetSelchTriggeredThisTurn = false;
+            player.HasTreasureManaThisTurn = false;
+            player.UsedRainOfRichesCascadeThisTurn = false;
+            player.AlaniaCopiedInstantThisTurn = false;
+            player.AlaniaCopiedSorceryThisTurn = false;
+            player.AlaniaCopiedOtterThisTurn = false;
+            player.SurgeToVictoryExiledCardId = null;
             player.InstantSorceryCastThisTurn = 0;
             player.MaxInstantSorceryManaValueThisTurn = 0;
             player.CastBlueOrBlackSpellThisTurn = false;
             player.SpellsCannotBeCounteredThisTurn = false;
             player.CantGainLifeThisTurn = false;
+            player.CantLoseThisTurn = false;
+            player.CantCastSpellsThisTurn = false;
+            player.HellishRebukeActiveThisTurn = false;
+            player.RainOfFilthActiveThisTurn = false;
+            player.NissaLandfallCountThisTurn = 0;
             player.PendingNextSpellCopiesThisTurn = 0;
             player.CanCastSpellsAsThoughTheyHadFlashThisTurn = false;
             player.KeepsRedManaUntilEndOfTurn = false;
@@ -115,6 +151,9 @@ public sealed partial class TurnMachine
             player.CardsDrawnThisTurnIds.Clear();
             player.ManaSpentOnSpellsThisTurn = 0;
             player.PathOfAncestryManaActive = false;
+            player.NontokenCreaturesEnteredThisTurn = 0;
+            player.UsedAsForetoldThisTurn = false;
+            player.UsedOneWithMultiverseThisTurn = false;
         }
     }
 
@@ -140,6 +179,8 @@ public sealed partial class TurnMachine
             if (retainedRed > 0) player.ManaPool.Add(Mana.ManaColor.Red, retainedRed);
             player.CreatureSpellManaPool.Empty();
             player.ArtifactSpellManaPool.Empty();
+            player.LegendarySpellManaPool.Empty();
+            player.PlaneswalkerSpellManaPool.Empty();
             player.PathOfAncestryManaActive = false;
         }
     }

@@ -38,7 +38,8 @@ public sealed class CardInstance
         DamageMarked = source.DamageMarked;
         HasDeathtouchDamage = source.HasDeathtouchDamage;
         CommanderReplacementResolvedInCurrentZone = source.CommanderReplacementResolvedInCurrentZone;
-        HasActivatedLoyaltyAbilityThisTurn = source.HasActivatedLoyaltyAbilityThisTurn;
+        LoyaltyActivationsThisTurn = source.LoyaltyActivationsThisTurn;
+        EnteredXValue = source.EnteredXValue;
         HasActivatedOncePerTurnAbility = source.HasActivatedOncePerTurnAbility;
         LastOncePerTurnTriggerTurn = source.LastOncePerTurnTriggerTurn;
         IsTransformed = source.IsTransformed;
@@ -73,6 +74,18 @@ public sealed class CardInstance
         EnteredWithOffspring = source.EnteredWithOffspring;
         IsPrototyped = source.IsPrototyped;
         UntilEndOfTurnTripleGreenMana = source.UntilEndOfTurnTripleGreenMana;
+        IsSupperForSpidersFoodOnly = source.IsSupperForSpidersFoodOnly;
+        DiedFromBattlefieldThisTurn = source.DiedFromBattlefieldThisTurn;
+        HasLegolasReflexesTriggerThisTurn = source.HasLegolasReflexesTriggerThisTurn;
+        ActivatedAbilitiesBlockedThisTurn = source.ActivatedAbilitiesBlockedThisTurn;
+        IsFaceDownManifest = source.IsFaceDownManifest;
+        SacrificeAtNextEndStep = source.SacrificeAtNextEndStep;
+        TimesAttackedThisTurn = source.TimesAttackedThisTurn;
+        ExileAtNextEndStep = source.ExileAtNextEndStep;
+        HadMinusOneCounterOnLastDeath = source.HadMinusOneCounterOnLastDeath;
+        CopiedDefinitionExpiresAtEndOfTurn = source.CopiedDefinitionExpiresAtEndOfTurn;
+        PreventAllCombatDamageThisTurn = source.PreventAllCombatDamageThisTurn;
+        IsCaseSolved = source.IsCaseSolved;
     }
 
     public int InstanceId { get; }
@@ -91,7 +104,13 @@ public sealed class CardInstance
     public int DamageMarked { get; set; }
     public bool HasDeathtouchDamage { get; set; }
     public bool CommanderReplacementResolvedInCurrentZone { get; set; }
-    public bool HasActivatedLoyaltyAbilityThisTurn { get; set; }
+    public bool HasActivatedLoyaltyAbilityThisTurn
+    {
+        get => LoyaltyActivationsThisTurn > 0;
+        set => LoyaltyActivationsThisTurn = value ? Math.Max(1, LoyaltyActivationsThisTurn) : 0;
+    }
+    public int LoyaltyActivationsThisTurn { get; set; }
+    public int EnteredXValue { get; set; }
     public bool HasActivatedOncePerTurnAbility { get; set; }
     public int LastOncePerTurnTriggerTurn { get; set; }
     public bool IsTransformed { get; set; }
@@ -126,6 +145,18 @@ public sealed class CardInstance
     public bool EnteredWithOffspring { get; set; }
     public bool IsPrototyped { get; set; }
     public bool UntilEndOfTurnTripleGreenMana { get; set; }
+    public bool IsSupperForSpidersFoodOnly { get; set; }
+    public bool DiedFromBattlefieldThisTurn { get; set; }
+    public bool HasLegolasReflexesTriggerThisTurn { get; set; }
+    public bool ActivatedAbilitiesBlockedThisTurn { get; set; }
+    public bool IsFaceDownManifest { get; set; }
+    public bool SacrificeAtNextEndStep { get; set; }
+    public int TimesAttackedThisTurn { get; set; }
+    public bool ExileAtNextEndStep { get; set; }
+    public bool HadMinusOneCounterOnLastDeath { get; set; }
+    public bool CopiedDefinitionExpiresAtEndOfTurn { get; set; }
+    public bool PreventAllCombatDamageThisTurn { get; set; }
+    public bool IsCaseSolved { get; set; }
 
     /// <summary>
     /// Crea una copia aislada de esta carta para snapshots e historial de Undo.
@@ -160,4 +191,5 @@ public sealed record PlayFromExilePermission(
     int GrantedOnTurnNumber,
     bool FreeCast = false,
     bool SpendManaAsAnyColor = false,
-    int? LinkedSourceId = null);
+    int? LinkedSourceId = null,
+    string? AlternativeManaCost = null);

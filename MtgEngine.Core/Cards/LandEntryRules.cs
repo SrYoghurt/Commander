@@ -121,6 +121,10 @@ public static class LandEntryRules
             return CountControlledLands(state, controller.PlayerId, basicOnly: false, enteringCardId) < 2;
         if (oracleText.Contains("unless you control two or fewer other lands", StringComparison.OrdinalIgnoreCase))
             return CountControlledLands(state, controller.PlayerId, basicOnly: false, enteringCardId) > 2;
+        if (oracleText.Contains("unless it's your first, second, or third turn of the game", StringComparison.OrdinalIgnoreCase))
+            return controller.TurnsTaken > 3;
+        if (oracleText.Contains("unless your opponents control eight or more lands", StringComparison.OrdinalIgnoreCase))
+            return state.Battlefield.Count(id => state.GetCard(id).ControllerId != controller.PlayerId && CardFaceHelper.IsLand(state.GetCard(id))) < 8;
         if (oracleText.Contains("unless you control a legendary creature", StringComparison.OrdinalIgnoreCase))
             return !ControlsLegendaryCreature(state, controller.PlayerId);
         if (TryEvaluateRevealHandTapped(state, controller, oracleText, enteringCardId, out var revealTapped))
@@ -134,10 +138,18 @@ public static class LandEntryRules
     {
         if (oracleText.Contains("reveal a Swamp or Mountain card from your hand", StringComparison.OrdinalIgnoreCase))
         { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Swamp", "Mountain"); return true; }
+        if (oracleText.Contains("reveal a Swamp or Forest card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Swamp", "Forest"); return true; }
         if (oracleText.Contains("reveal a Mountain or Forest card from your hand", StringComparison.OrdinalIgnoreCase))
         { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Mountain", "Forest"); return true; }
         if (oracleText.Contains("reveal a Plains or Island card from your hand", StringComparison.OrdinalIgnoreCase))
         { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Plains", "Island"); return true; }
+        if (oracleText.Contains("reveal an Island or Swamp card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Island", "Swamp"); return true; }
+        if (oracleText.Contains("reveal a Plains or Swamp card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Plains", "Swamp"); return true; }
+        if (oracleText.Contains("reveal an Island or Mountain card from your hand", StringComparison.OrdinalIgnoreCase))
+        { entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Island", "Mountain"); return true; }
         if (oracleText.Contains("reveal a Soldier card from your hand", StringComparison.OrdinalIgnoreCase))
         {
             entersTapped = !HasSubtypeCardInHand(state, controller, enteringCardId, "Soldier")
@@ -153,16 +165,26 @@ public static class LandEntryRules
     {
         if (oracleText.Contains("unless you control three or more other Islands", StringComparison.OrdinalIgnoreCase))
             return CountControlledLandSubtype(state, controllerId, "Island", enteringCardId) < 3;
-        if (oracleText.Contains("unless you control an Island", StringComparison.OrdinalIgnoreCase))
-            return CountControlledLandSubtype(state, controllerId, "Island", enteringCardId) == 0;
-        if (oracleText.Contains("unless you control a Forest", StringComparison.OrdinalIgnoreCase))
-            return CountControlledLandSubtype(state, controllerId, "Forest", enteringCardId) == 0;
         if (oracleText.Contains("unless you control a Swamp or a Mountain", StringComparison.OrdinalIgnoreCase))
             return !ControlsAnySubtype(state, controllerId, "Swamp", "Mountain", enteringCardId);
+        if (oracleText.Contains("unless you control a Swamp or a Forest", StringComparison.OrdinalIgnoreCase))
+            return !ControlsAnySubtype(state, controllerId, "Swamp", "Forest", enteringCardId);
         if (oracleText.Contains("unless you control a Mountain or a Forest", StringComparison.OrdinalIgnoreCase))
             return !ControlsAnySubtype(state, controllerId, "Mountain", "Forest", enteringCardId);
         if (oracleText.Contains("unless you control a Plains or an Island", StringComparison.OrdinalIgnoreCase))
             return !ControlsAnySubtype(state, controllerId, "Plains", "Island", enteringCardId);
+        if (oracleText.Contains("unless you control a Mountain or a Plains", StringComparison.OrdinalIgnoreCase))
+            return !ControlsAnySubtype(state, controllerId, "Mountain", "Plains", enteringCardId);
+        if (oracleText.Contains("unless you control an Island or a Swamp", StringComparison.OrdinalIgnoreCase))
+            return !ControlsAnySubtype(state, controllerId, "Island", "Swamp", enteringCardId);
+        if (oracleText.Contains("unless you control a Plains or a Swamp", StringComparison.OrdinalIgnoreCase))
+            return !ControlsAnySubtype(state, controllerId, "Plains", "Swamp", enteringCardId);
+        if (oracleText.Contains("unless you control an Island or a Mountain", StringComparison.OrdinalIgnoreCase))
+            return !ControlsAnySubtype(state, controllerId, "Island", "Mountain", enteringCardId);
+        if (oracleText.Contains("unless you control an Island", StringComparison.OrdinalIgnoreCase))
+            return CountControlledLandSubtype(state, controllerId, "Island", enteringCardId) == 0;
+        if (oracleText.Contains("unless you control a Forest", StringComparison.OrdinalIgnoreCase))
+            return CountControlledLandSubtype(state, controllerId, "Forest", enteringCardId) == 0;
 
         return false;
     }

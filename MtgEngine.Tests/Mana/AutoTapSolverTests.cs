@@ -115,6 +115,77 @@ public sealed class AutoTapSolverTests
         Assert.Equal(1, SpellCostCalculator.GetMaxAffordableX(state, p0, spell, Zone.Hand, maxLegalTargets: legalCreatures));
     }
 
+    [Fact]
+    public void CastSpellWithAutoTap_ShouldTapExactLandsRespectFloatingManaAndExcludeSacrificedPermanent()
+    {
+        var state = CreateTwoPlayerState();
+        var p0 = state.Players[0];
+        var swamp1 = state.CreateCardInstance(Def("s1", "Swamp", "", ["Land"], ["Swamp"], ""), 0, Zone.Battlefield);
+        var swamp2 = state.CreateCardInstance(Def("s2", "Swamp", "", ["Land"], ["Swamp"], ""), 0, Zone.Battlefield);
+        var forest = state.CreateCardInstance(Def("f1", "Forest", "", ["Land"], ["Forest"], ""), 0, Zone.Battlefield);
+        var tutor = state.CreateCardInstance(Def("dt", "Demonic Tutor", "{1}{B}", ["Sorcery"], [], ""), 0, Zone.Hand);
+        var engine = new MtgEngine.Core.Engine.GameEngine(state);
+        engine.StartMatch();
+        state.CurrentPhase = TurnPhase.PrecombatMain;
+        state.CurrentStep = TurnStep.Main1;
+        state.ActivePlayerIndex = 0;
+        state.PriorityPlayerIndex = 0;
+
+        // Sin AutoTap falla con InsufficientMana cuando el pool está vacío
+        var manualFail = engine.ExecuteAction(new MtgEngine.Core.Actions.CastSpellAction(0, tutor.InstanceId, AutoTap: false));
+        Assert.Equal(MtgEngine.Core.Engine.ActionErrorCode.InsufficientMana, manualFail.ErrorCode);
+
+        // Con AutoTap gira exactamente 2 tierras (incluido un Swamp) y pone el hechizo en la pila
+        var autoResult = engine.ExecuteAction(new MtgEngine.Core.Actions.CastSpellAction(0, tutor.InstanceId, AutoTap: true));
+        Assert.True(autoResult.IsSuccess, autoResult.ErrorReason);
+        Assert.Equal(2, new[] { swamp1, swamp2, forest }.Count(c => c.IsTapped));
+        Assert.Contains(new[] { swamp1, swamp2 }, c => c.IsTapped);
+        Assert.Equal(0, p0.ManaPool.Total);
+        Assert.Single(state.Stack);
+    }
+
+    [Fact]
+    public void CastSpellWithAutoTap_ShouldSkipTappedLandsAndNotTapConvokedOrAdditionalCostPermanent()
+    {
+        var state = CreateTwoPlayerState();
+        var p0 = state.Players[0];
+        var dork = state.CreateCardInstance(Def("d", "Llanowar Elves", "{G}", ["Creature"], ["Elf"], "{T}: Add {G}.", "1", "1"), 0, Zone.Battlefield);
+        var forest = state.CreateCardInstance(Def("f", "Forest", "", ["Land"], ["Forest"], ""), 0, Zone.Battlefield);
+        var harrow = state.CreateCardInstance(Def("h", "Harrow", "{2}{G}", ["Instant"], [], ""), 0, Zone.Hand);
+        var engine = new MtgEngine.Core.Engine.GameEngine(state);
+        engine.StartMatch();
+        state.CurrentPhase = TurnPhase.PrecombatMain;
+        state.CurrentStep = TurnStep.Main1;
+        state.ActivePlayerIndex = 0;
+        state.PriorityPlayerIndex = 0;
+        p0.ManaPool.Add(ManaColor.Colorless, 2);
+
+        // Si Harrow sacrifica el único Forest, AutoTap NO puede girar ese Forest; debe usar el elfo ({G})
+        var result = engine.ExecuteAction(new MtgEngine.Core.Actions.CastSpellAction(
+            0, harrow.InstanceId, AdditionalCostCardId: forest.InstanceId, AutoTap: true));
+        Assert.True(result.IsSuccess, result.ErrorReason);
+        Assert.True(dork.IsTapped);
+        Assert.Equal(Zone.Graveyard, forest.CurrentZone);
+    }
+
+    [Fact]
+    public void CastSpellWithAutoTap_ShouldFailWithInsufficientManaWhenSourcesAreNotEnough()
+    {
+        var state = CreateTwoPlayerState();
+        state.CreateCardInstance(Def("s1", "Swamp", "", ["Land"], ["Swamp"], ""), 0, Zone.Battlefield);
+        var tutor = state.CreateCardInstance(Def("dt", "Demonic Tutor", "{1}{B}", ["Sorcery"], [], ""), 0, Zone.Hand);
+        var engine = new MtgEngine.Core.Engine.GameEngine(state);
+        engine.StartMatch();
+        state.CurrentPhase = TurnPhase.PrecombatMain;
+        state.CurrentStep = TurnStep.Main1;
+        state.ActivePlayerIndex = 0;
+        state.PriorityPlayerIndex = 0;
+
+        var result = engine.ExecuteAction(new MtgEngine.Core.Actions.CastSpellAction(0, tutor.InstanceId, AutoTap: true));
+        Assert.Equal(MtgEngine.Core.Engine.ActionErrorCode.InsufficientMana, result.ErrorCode);
+        Assert.All(state.Battlefield, id => Assert.False(state.GetCard(id).IsTapped));
+    }
+
     private static GameState CreateTwoPlayerState() =>
         new([new PlayerState(0, "J1"), new PlayerState(1, "J2")]);
 

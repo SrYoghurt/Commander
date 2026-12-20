@@ -25,6 +25,12 @@ public sealed class TriggerManager
             CollectTriggersForEvent(state, events[i], pending, queuedFoodSacrificeTriggers);
             DelayedEffectRules.ConsumeAtEndStep(state, events[i]);
             EmblemRules.QueueTriggersForEvent(state, events[i], events);
+            YgraCompletionPermanentRules.HandleDynamicTriggers(state, events[i], events);
+            MultiverseCompletionPermanentRules.HandleDynamicLifeGainAndEndStep(state, events[i], events);
+            AminatouChoiceHandlers.HandleDynamicPhaseEvents(state, events[i], events);
+            KujaCompletionPermanentRules.HandleDynamicEvents(state, events[i], events);
+            KorvoldCompletionPermanentRules.HandleDynamicEvents(state, events[i], events);
+            RoothaPermanentRulesB.HandleDynamicEvents(state, events[i], events);
         }
 
         if (pending.Count == 0)
@@ -66,6 +72,7 @@ public sealed class TriggerManager
         List<(TriggerDefinition Def, CardInstance Source, int TriggerValue, int? TriggeredPlayerId, int? TriggeredPermanentId, IReadOnlyList<int> TargetIds)> pending,
         HashSet<(int SourceId, int BatchId)> queuedFoodSacrificeTriggers)
     {
+        if (NekoWaifuPermanentRules.HasLostAllAbilities(state, source)) return;
         if (gameEvent is DamageDealtEvent { IsCombatDamage: true, Amount: > 0 } damage
             && context.LayerContext is not null
             && source.InstanceId == damage.SourceId

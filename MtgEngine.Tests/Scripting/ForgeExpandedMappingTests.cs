@@ -57,7 +57,7 @@ public sealed class ForgeExpandedMappingTests : IDisposable
     public void ModalSpellAndPlaneswalkerLoyalty_ShouldParseAndResolveAccurately()
     {
         const string modalTxt = """
-            Name:Restoration Magic
+            Name:Scripted Restoration Magic
             A:SP$ Charm | Choices$ DBCure,DBCura
             SVar:DBCure:DB$ Pump | ValidTgts$ Permanent | KW$ Hexproof & Indestructible | SpellDescription$ Target permanent gains hexproof and indestructible.
             SVar:DBCura:DB$ Pump | ValidTgts$ Permanent | KW$ Hexproof & Indestructible | SubAbility$ DBGain | SpellDescription$ Target permanent gains hexproof and indestructible. Gain 3 life.
@@ -75,7 +75,7 @@ public sealed class ForgeExpandedMappingTests : IDisposable
         var state = CreateTwoPlayerState();
         var bearId = state.CreateCardInstance(Def("b", "Grizzly Bears", "{1}{G}", ["Creature"], ["Bear"], "2", "2"), 0, Zone.Battlefield).InstanceId;
         var oppBearId = state.CreateCardInstance(Def("ob", "Runeclaw Bear", "{1}{G}", ["Creature"], ["Bear"], "2", "2"), 1, Zone.Battlefield).InstanceId;
-        var modalId = state.CreateCardInstance(Def("rm", "Restoration Magic", "{W}", ["Instant"], []), 0, Zone.Hand).InstanceId;
+        var modalId = state.CreateCardInstance(Def("rm", "Scripted Restoration Magic", "{W}", ["Instant"], []), 0, Zone.Hand).InstanceId;
         var obCard = state.CreateCardInstance(Def("on", "Ob Nixilis Reignited", "{3}{B}{B}", ["Planeswalker"], ["Nixilis"]), 0, Zone.Battlefield);
         obCard.Counters[CounterType.Loyalty] = 5;
 
@@ -108,7 +108,7 @@ public sealed class ForgeExpandedMappingTests : IDisposable
             A:SP$ AddTurn | NumTurns$ 1
             """;
         const string deathriteTxt = """
-            Name:Deathrite Shaman
+            Name:Scripted Deathrite Shaman
             A:AB$ ChangeZone | Cost$ G T | Origin$ Graveyard | Destination$ Exile | ValidTgts$ Creature | SubAbility$ DBGain
             SVar:DBGain:DB$ GainLife | Defined$ You | LifeAmount$ 2
             """;
@@ -131,7 +131,7 @@ public sealed class ForgeExpandedMappingTests : IDisposable
         var gyCreature = state.CreateCardInstance(Def("gc", "Llanowar Elves", "{G}", ["Creature"], ["Elf"], "1", "1"), 1, Zone.Graveyard).InstanceId;
         var conscriptsId = state.CreateCardInstance(Def("zc", "Zealous Conscripts", "{4}{R}", ["Creature"], ["Human"], "3", "3"), 0, Zone.Hand).InstanceId;
         var nexusId = state.CreateCardInstance(Def("nf", "Nexus of Fate", "{5}{U}{U}", ["Instant"], []), 0, Zone.Hand).InstanceId;
-        var drsId = state.CreateCardInstance(Def("drs", "Deathrite Shaman", "{B/G}", ["Creature"], ["Elf"], "1", "2"), 0, Zone.Battlefield).InstanceId;
+        var drsId = state.CreateCardInstance(Def("drs", "Scripted Deathrite Shaman", "{B/G}", ["Creature"], ["Elf"], "1", "2"), 0, Zone.Battlefield).InstanceId;
         var regaliaId = state.CreateCardInstance(Def("tr", "The Regalia", "{3}", ["Creature"], ["Vehicle"], "4", "4"), 0, Zone.Battlefield).InstanceId;
 
         var engine = StartToMain1(state);

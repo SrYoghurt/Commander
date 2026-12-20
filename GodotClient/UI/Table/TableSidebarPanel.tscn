@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://UI/Table/TableSidebarPanel.cs" id="1_side"]
 [ext_resource type="PackedScene" path="res://UI/Table/StackPanel.tscn" id="2_stack"]
 [ext_resource type="PackedScene" path="res://UI/Table/MatchLogPanel.tscn" id="3_log"]
+[ext_resource type="PackedScene" path="res://UI/Table/SandboxToolsPanel.tscn" id="4_sbx"]
 
 [node name="TableSidebarPanel" type="PanelContainer"]
 custom_minimum_size = Vector2(256, 0)
@@ -105,6 +106,9 @@ theme_override_font_sizes/font_size = 11
 text = "Deshacer última acción"
 clip_text = true
 
+[node name="SandboxToolsPanel" parent="Margin/VBox/RefereeBox" instance=ExtResource("4_sbx")]
+layout_mode = 2
+
 [node name="MatchControlsRow" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
@@ -128,4 +132,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Salir"
+clip_text = true
+
+[node name="OptionsButton" type="Button" parent="Margin/VBox/MatchControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Opciones"
 clip_text = true

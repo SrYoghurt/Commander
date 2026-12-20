@@ -71,6 +71,7 @@ public sealed class StateBasedActionProcessor
 
     private static string? GetLossReason(PlayerState player)
     {
+        if (player.CantLoseThisTurn) return null;
         if (player.AttemptedDrawFromEmptyLibrary) return "Intentó robar con la biblioteca vacía";
         if (player.Life <= 0) return "Vida <= 0";
         if (player.HasLethalCommanderDamage()) return "21+ de daño de comandante";

@@ -97,6 +97,37 @@ internal static class UtilityLandAbilityRegistry
         map["Cabal Coffers"] = [new ActivatedAbilityDefinition(0, "{2}, {T}: +{B} por cada Swamp", ManaCost: "{2}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { var swamps = s.Battlefield.Count(id => { var c = s.GetCard(id); return c.ControllerId == i.ControllerId && CardCharacteristicEvaluator.GetEffectiveSubtypes(s, c).Any(st => st.Equals("Swamp", StringComparison.OrdinalIgnoreCase)); }); if (swamps > 0) ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, swamps, e); })];
         map["Viridescent Bog"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{B}{G}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Green, 1, e); })];
         map["Shadowblood Ridge"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{B}{R}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Red, 1, e); })];
+        map["Darkwater Catacombs"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{U}{B}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Blue, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); })];
+        map["Desolate Mire"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{W}{B}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.White, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Black, 1, e); })];
+        map["Skycloud Expanse"] = [new ActivatedAbilityDefinition(0, "{1}, {T}: +{W}{U}", ManaCost: "{1}", RequiresTap: true, IsManaAbility: true, Resolve: (s, i, _, e) => { ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.White, 1, e); ResourceEffectHandlers.AddMana(s, i.ControllerId, ManaColor.Blue, 1, e); })];
+        map["Scavenger Grounds"] =
+        [
+            new ActivatedAbilityDefinition(0, "{2}, {T}, Sacrificar un Desert: Exiliar todos los cementerios", ManaCost: "{2}", RequiresTap: true, SacrificeControlledType: "Desert",
+                Resolve: (s, _, _, e) => { foreach (var p in s.Players) foreach (var id in p.Graveyard.ToArray()) { s.MoveCardZone(id, Zone.Exile); e.Add(new ZoneChangedEvent(id, Zone.Graveyard, Zone.Exile)); } })
+        ];
+        map["Grim Backwoods"] = [new ActivatedAbilityDefinition(0, "{2}{B}{G}, {T}, Sacrificar criatura: Robar 1 carta", ManaCost: "{2}{B}{G}", RequiresTap: true, SacrificeControlledType: "Creature", Resolve: (s, i, _, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))];
+        map["Oran-Rief, the Vastwood"] =
+        [
+            new ActivatedAbilityDefinition(0, "{T}: +1/+1 en cada criatura verde que entró este turno", RequiresTap: true,
+                Resolve: (s, i, _, e) =>
+                {
+                    foreach (var id in s.Battlefield.ToArray())
+                    {
+                        var c = s.GetCard(id);
+                        if (c.EnteredBattlefieldTurnNumber == s.TurnNumber
+                            && CardCharacteristicEvaluator.IsCreature(s, c)
+                            && CardTypeHelper.HasColor(c.Definition, "G"))
+                        {
+                            PermanentLifecycleHelper.AddCounters(c, i.ControllerId, CounterType.PlusOnePlusOne, 1, e);
+                        }
+                    }
+                })
+        ];
+        map["The Shire"] =
+        [
+            new ActivatedAbilityDefinition(0, "{1}{G}, {T}, Girar criatura propia: Crear Food", ManaCost: "{1}{G}", RequiresTap: true, TapControlledCreatureCost: true,
+                Resolve: (s, i, _, e) => ResourceEffectHandlers.CreateToken(s, i.ControllerId, "Food", 0, 0, e, "Artifact Token — Food"))
+        ];
 
         map["Leechridden Swamp"] =
         [
@@ -157,6 +188,10 @@ internal static class UtilityLandAbilityRegistry
         RegisterFilterLand(map, "Mystic Gate", "{W/U}", ManaColor.White, ManaColor.Blue, "{W}", "{U}");
         RegisterFilterLand(map, "Graven Cairns", "{B/R}", ManaColor.Black, ManaColor.Red, "{B}", "{R}");
         RegisterFilterLand(map, "Twilight Mire", "{B/G}", ManaColor.Black, ManaColor.Green, "{B}", "{G}");
+        RegisterFilterLand(map, "Cascade Bluffs", "{U/R}", ManaColor.Blue, ManaColor.Red, "{U}", "{R}");
+        RegisterFilterLand(map, "Fetid Heath", "{W/B}", ManaColor.White, ManaColor.Black, "{W}", "{B}");
+        RegisterFilterLand(map, "Rugged Prairie", "{R/W}", ManaColor.Red, ManaColor.White, "{R}", "{W}");
+        RegisterFilterLand(map, "Sunken Ruins", "{U/B}", ManaColor.Blue, ManaColor.Black, "{U}", "{B}");
     }
 
     private static void UnlockHideawayCard(GameState state, int controllerId, int landId, string sourceName, List<GameEvent> events)

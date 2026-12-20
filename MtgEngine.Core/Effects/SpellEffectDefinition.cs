@@ -30,4 +30,5 @@ public sealed record SpellEffectDefinition(
     IReadOnlyList<TargetSlotDefinition>? GiftTargetSlots = null,
     SpellAlternativeCostDefinition? AlternativeCost = null,
     int LifeCostPerX = 0,
-    bool AllowMultipleModesIfControlsCommander = false);
+    bool AllowMultipleModesIfControlsCommander = false,
+    bool AllowTwoModesIfControlsWizard = false);

@@ -30,6 +30,7 @@ public static class LayerEvaluator
         if (card.CurrentZone == Zone.Battlefield)
             foreach (var addedType in card.UntilEndOfTurnAddedTypes) AddUnique(types, addedType);
         BelloStaticRules.ApplyImpendingTypeRemoval(card, types);
+        Effects.PolillaCompletionRules.ApplyDevotionTypeRemoval(state, card, types);
         ApplyLandSubtypes(context, card, types, subtypes);
         var activeAnim = card.CurrentZone == Zone.Battlefield ? card.AnimationEffect : null;
         if (activeAnim is not null)
@@ -54,6 +55,14 @@ public static class LayerEvaluator
         {
             AddUnique(types, "Artifact");
             AddUnique(subtypes, "Food");
+        }
+
+        if (card.CurrentZone == Zone.Battlefield && card.IsSupperForSpidersFoodOnly)
+        {
+            types.Clear();
+            types.Add("Artifact");
+            subtypes.Clear();
+            subtypes.Add("Food");
         }
 
         var isCreature = types.Any(t => t.Equals("Creature", StringComparison.OrdinalIgnoreCase));
@@ -133,6 +142,10 @@ public static class LayerEvaluator
             AddUnique(keywords, "First strike");
         ProsperStaticRules.ApplySelfKeywords(state, card, keywords);
         BelloStaticRules.ApplySelfKeywords(state, card, keywords);
+        Effects.NekoWaifuPermanentRules.ApplySelfKeywords(state, card, keywords);
+        Effects.RoothaPermanentRulesB.ApplySelfKeywords(state, card, keywords);
+        if (card.IsToken && Effects.MultiverseCompletionPermanentRules.ControlsCard(state, card.ControllerId, "Gideon's Memorial"))
+            AddUnique(keywords, "Vigilance");
         var isAttacking = state.Combat.AttackerToDefender.ContainsKey(card.InstanceId);
         foreach (var buff in context.StaticBuffs)
         {
@@ -166,12 +179,17 @@ public static class LayerEvaluator
 
         if (card.CurrentZone == Zone.Battlefield && isCreature)
         {
+            if (card.IsToken && Effects.MultiverseCompletionPermanentRules.ControlsCard(state, card.ControllerId, "Gideon's Memorial"))
+                power += 1;
+            if (card.TimesAttackedThisTurn > 0 && Effects.MultiverseCompletionPermanentRules.ControlsCard(state, card.ControllerId, "Moraug, Fury of Akoum"))
+                power += card.TimesAttackedThisTurn;
             foreach (var attId in card.Attachments)
             {
                 if (!state.Cards.TryGetValue(attId, out var att) || att.CurrentZone != Zone.Battlefield) continue;
                 var (ap, at, _) = Effects.AuraRules.GetAuraModifiers(att);
-                power += ap;
-                toughness += at;
+                var (np, nt) = Effects.NekoWaifuPermanentRules.GetAttachmentBonus(card, att);
+                power += ap + np;
+                toughness += at + nt;
             }
             foreach (var buff in context.StaticBuffs)
             {

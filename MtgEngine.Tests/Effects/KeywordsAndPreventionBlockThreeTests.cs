@@ -133,7 +133,10 @@ public sealed class KeywordsAndPreventionBlockThreeTests
         Assert.Equal(41, state.GetPlayer(0).Life);
 
         Assert.True(engine.ExecuteAction(new CastSpellAction(0, swords.InstanceId, TargetIds: [bear.InstanceId])).IsSuccess);
-        PassRound(engine);
+        PassRound(engine); // Resuelve disparador de The Lord of Pain
+        var lopChoice = Assert.Single(state.PendingTargetChoices);
+        Assert.True(engine.ExecuteAction(new ResolveTargetChoiceAction(0, lopChoice.ChoiceId, 2, TargetIsPlayer: true)).IsSuccess);
+        PassRound(engine); // Resuelve Swords to Plowshares
         Assert.Equal(40, state.GetPlayer(1).Life); // Bloqueado por The Lord of Pain
 
         // Sulfuric Vortex bloquea ganancia de vida de TODOS (incluido su controlador)

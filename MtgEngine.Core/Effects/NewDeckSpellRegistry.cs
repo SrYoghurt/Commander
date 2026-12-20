@@ -54,6 +54,15 @@ internal static class NewDeckSpellRegistry
         ProsperDeckSpellRegistry.Register(map);
         AlternativeCostSpellRegistry.Register(map);
         MultiDeckStapleSpellRegistry.Register(map);
+        YgraCompletionSpellRegistry.Register(map);
+        MultiverseCompletionSpellRegistry.Register(map);
+        AminatouSpellRegistry.Register(map);
+        WindgraceCompletionRules.RegisterSpells(map);
+        KujaCompletionSpellRegistry.RegisterSpells(map);
+        KorvoldCompletionSpellRegistry.RegisterSpells(map);
+        NekoWaifuSpellRegistry.Register(map);
+        ChunLiCompletionSpellRegistry.Register(map);
+        RoothaSpellRegistryA.Register(map);
         return map;
     }
 

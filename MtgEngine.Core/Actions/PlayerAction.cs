@@ -25,6 +25,10 @@ namespace MtgEngine.Core.Actions;
 [JsonDerivedType(typeof(RefereeAdjustPoisonAction), "ref_adjust_poison")]
 [JsonDerivedType(typeof(RefereeCreateTokenAction), "ref_create_token")]
 [JsonDerivedType(typeof(RefereeMoveCardZoneAction), "ref_move_zone")]
+[JsonDerivedType(typeof(RefereeAddManaAction), "ref_add_mana")]
+[JsonDerivedType(typeof(RefereeSpawnCardAction), "ref_spawn_card")]
+[JsonDerivedType(typeof(RefereeUntapAllAction), "ref_untap_all")]
+[JsonDerivedType(typeof(RefereeSetAutoPassAction), "ref_set_autopass")]
 [JsonDerivedType(typeof(TakeMulliganAction), "take_mulligan")]
 [JsonDerivedType(typeof(KeepOpeningHandAction), "keep_opening_hand")]
 [JsonDerivedType(typeof(UndoManaAction), "undo_mana")]
@@ -78,7 +82,9 @@ public enum CastOptionKind
     BackFace = 14,
     Offspring = 15,
     Prototype = 16,
-    Impending = 17
+    Impending = 17,
+    AsForetold = 18,
+    OneWithMultiverse = 19
 }
 
 public sealed record CastSpellAction(
@@ -94,7 +100,8 @@ public sealed record CastSpellAction(
     int? GiftRecipientPlayerId = null,
     IReadOnlyList<int>? AdditionalCostCardIds = null,
     int? AlternativeCostCardId = null,
-    IReadOnlyList<int>? AlternativeCostCardIds = null) : PlayerAction(PlayerId);
+    IReadOnlyList<int>? AlternativeCostCardIds = null,
+    bool AutoTap = false) : PlayerAction(PlayerId);
 
 public sealed record ActivateAbilityAction(
     int PlayerId,
@@ -154,6 +161,27 @@ public sealed record RefereeMoveCardZoneAction(
     int PlayerId,
     int CardInstanceId,
     Zone Destination) : PlayerAction(PlayerId);
+
+public sealed record RefereeAddManaAction(
+    int PlayerId,
+    int TargetPlayerId,
+    int AmountPerColor) : PlayerAction(PlayerId);
+
+public sealed record RefereeSpawnCardAction(
+    int PlayerId,
+    int ControllerId,
+    string CardName,
+    Zone Destination) : PlayerAction(PlayerId);
+
+public sealed record RefereeUntapAllAction(
+    int PlayerId,
+    int TargetPlayerId,
+    bool ClearSummoningSickness = true) : PlayerAction(PlayerId);
+
+public sealed record RefereeSetAutoPassAction(
+    int PlayerId,
+    int TargetPlayerId,
+    bool Enabled) : PlayerAction(PlayerId);
 
 public sealed record TakeMulliganAction(int PlayerId) : PlayerAction(PlayerId);
 

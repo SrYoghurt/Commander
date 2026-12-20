@@ -40,6 +40,7 @@ public sealed partial class TurnMachine
     public void StartTurn(GameState state, List<GameEvent> events)
     {
         var activePlayer = state.Players[state.ActivePlayerIndex];
+        activePlayer.TurnsTaken++;
         ResetTurnFlags(state, activePlayer);
 
         state.CurrentPhase = TurnPhase.Beginning;
@@ -61,6 +62,20 @@ public sealed partial class TurnMachine
         if (state.CurrentStep == TurnStep.EndOfCombat)
         {
             state.Combat.Clear();
+            if (state.ExtraCombatPhasesAfterMain > 0)
+            {
+                state.ExtraCombatPhasesAfterMain--;
+                UntapActivePlayerCreatures(state, events);
+                AdvanceToStep(state, TurnPhase.Combat, TurnStep.BeginningOfCombat, events);
+                return;
+            }
+        }
+        else if (state.CurrentStep == TurnStep.Main2 && state.ExtraCombatPhasesAfterMain > 0)
+        {
+            state.ExtraCombatPhasesAfterMain--;
+            UntapActivePlayerCreatures(state, events);
+            AdvanceToStep(state, TurnPhase.Combat, TurnStep.BeginningOfCombat, events);
+            return;
         }
 
         var currentIndex = FindStepIndex(state.CurrentStep);
@@ -98,6 +113,15 @@ public sealed partial class TurnMachine
         {
             DrawTurnCard(state, events);
         }
+        else if (step == TurnStep.Main1)
+        {
+            var active = state.Players[state.ActivePlayerIndex];
+            if (active.PendingManaDrainColorless > 0)
+            {
+                Effects.ResourceEffectHandlers.AddMana(state, active.PlayerId, Mana.ManaColor.Colorless, active.PendingManaDrainColorless, events);
+                active.PendingManaDrainColorless = 0;
+            }
+        }
         else if (step == TurnStep.CombatDamage)
         {
             _combat.ResolveCombatDamage(state, _sba, events);
@@ -117,6 +141,7 @@ public sealed partial class TurnMachine
 
             card.HasSummoningSickness = false;
             card.HasActivatedLoyaltyAbilityThisTurn = false;
+            card.LoyaltyActivationsThisTurn = 0;
             card.HasActivatedOncePerTurnAbility = false;
             if (!card.IsTapped || AuraRules.PreventsUntap(state, card)) continue;
 
@@ -133,8 +158,24 @@ public sealed partial class TurnMachine
         }
     }
 
-    private static void DrawTurnCard(GameState state, List<GameEvent> events) =>
-        Effects.ResourceEffectHandlers.DrawSingleCard(state, state.Players[state.ActivePlayerIndex], events);
+    private static void DrawTurnCard(GameState state, List<GameEvent> events)
+    {
+        var active = state.Players[state.ActivePlayerIndex];
+        if (Effects.YgraCompletionPermanentRules.SkipsDrawStep(state, active.PlayerId)) return;
+        Effects.ResourceEffectHandlers.DrawSingleCard(state, active, events);
+    }
+
+    private static void UntapActivePlayerCreatures(GameState state, List<GameEvent> events)
+    {
+        var activeId = state.Players[state.ActivePlayerIndex].PlayerId;
+        foreach (var id in state.Battlefield)
+        {
+            var card = state.GetCard(id);
+            if (card.ControllerId != activeId || !card.IsTapped || !CardCharacteristicEvaluator.IsCreature(state, card)) continue;
+            card.IsTapped = false;
+            events.Add(new PermanentTappedEvent(id, false));
+        }
+    }
 
     private static int FindStepIndex(TurnStep step) =>
         Math.Max(0, Array.FindIndex(StepOrder, s => s.Step == step));

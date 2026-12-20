@@ -54,6 +54,16 @@ internal static class GiftSpellRegistry
                 new(TargetKind.ArtifactOrEnchantment, "Elige 1.er artefacto o encantamiento objetivo"),
                 new(TargetKind.ArtifactOrEnchantment, "Elige 2.º artefacto o encantamiento objetivo")
             ]);
+
+        map["Into the Flood Maw"] = new(
+            TargetKind.Creature, "Elige criatura objetivo que controle un oponente",
+            ResolveIntoTheFloodMaw,
+            ExtraTargetCheck: SpellCastRules.RequireOpponentControl,
+            GiftTargetSlots:
+            [
+                new(TargetKind.NonlandPermanent, "Elige permanente no tierra objetivo que controle un oponente",
+                    SpellCastRules.RequireOpponentControl)
+            ]);
     }
 
     private static string? RequireOwnPermanentInGraveyard(GameState state, int casterId, int cardId) =>
@@ -152,5 +162,16 @@ internal static class GiftSpellRegistry
             if (SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, TargetKind.ArtifactOrEnchantment, tid))
                 InteractionEffectHandlers.DestroyTarget(state, item with { TargetIds = [tid] }, false, false, 0, events);
         }
+    }
+
+    private static void ResolveIntoTheFloodMaw(GameState state, StackItem item, List<GameEvent> events)
+    {
+        var gifted = GiftRules.TryDeliverPromisedGift(state, item, GiftKind.TappedFish, events);
+        if (item.TargetIds.Count == 0) return;
+        var kind = gifted ? TargetKind.NonlandPermanent : TargetKind.Creature;
+        var tid = item.TargetIds[0];
+        if (!SpellTargetValidator.IsTargetStillLegal(state, item.ControllerId, kind, tid)
+            || SpellCastRules.RequireOpponentControl(state, item.ControllerId, tid) is not null) return;
+        DeckSpellHandlers.BounceTarget(state, item, 0, events);
     }
 }

@@ -30,6 +30,7 @@ internal static class StackCostPayer
 
         if (sourceZone == Zone.Exile && card.ExilePlayPermission is { } ep)
         {
+            if (!string.IsNullOrWhiteSpace(ep.AlternativeManaCost)) cost = ManaCostParser.Parse(ep.AlternativeManaCost);
             if (ep.SpendManaAsAnyColor) cost = new ManaCost { Generic = cost.ManaValue, XCount = cost.XCount };
         }
 
@@ -42,8 +43,8 @@ internal static class StackCostPayer
                 throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
             return;
         }
-        if (spellDef?.AdditionalCost == SpellAdditionalCostKind.ExileRedCards)
-            genericReduction += 2 * (action.AdditionalCostCardIds?.Count ?? 0);
+        if (spellDef?.AdditionalCost is SpellAdditionalCostKind.ExileRedCards or SpellAdditionalCostKind.Delve)
+            genericReduction += (spellDef.AdditionalCost == SpellAdditionalCostKind.Delve ? 1 : 2) * (action.AdditionalCostCardIds?.Count ?? 0);
         if (action.CastOption == CastOptionKind.Harmonize && action.AdditionalCostCardId is int harmId)
         {
             var harmCreature = state.GetCard(harmId);
@@ -54,16 +55,21 @@ internal static class StackCostPayer
         (cost, genericReduction) = ConvokeRules.ApplyToCost(state, cost, genericReduction, action.ConvokeCreatureIds);
         ConvokeRules.TapConvokedCreatures(state, action.ConvokeCreatureIds, events);
         var restrictedPool = ResolveRestrictedSpellPool(player, card, action.CastOption);
+        var availableLife = player.Life - lifeCosts;
+        if (action.AutoTap)
+            LandAndManaActionExecutor.TryAutoTapForSpell(state, player, cost, additionalTax, action, genericReduction, restrictedPool, availableLife, events);
         var paid = restrictedPool is not null
             ? ManaPaymentSolver.TryPay(player.ManaPool, restrictedPool, cost,
-                additionalTax, action.XValue, genericReduction, player.Life - lifeCosts, out var lifePaid)
+                additionalTax, action.XValue, genericReduction, availableLife, out var lifePaid)
             : ManaPaymentSolver.TryPay(player.ManaPool, cost, additionalTax, action.XValue, genericReduction,
-                player.Life - lifeCosts, out lifePaid);
+                availableLife, out lifePaid);
         if (!paid)
             throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
         var totalLifePaid = lifePaid + lifeCosts;
         if (totalLifePaid > 0) ResourceEffectHandlers.AdjustLife(player, -totalLifePaid, events);
         PayAlternativeCostCard(state, action, alternativeCost, events);
+        if (action.CastOption == CastOptionKind.AsForetold) player.UsedAsForetoldThisTurn = true;
+        if (action.CastOption == CastOptionKind.OneWithMultiverse) player.UsedOneWithMultiverseThisTurn = true;
         if (sourceZone == Zone.Command) player.IncrementCommanderCastCount(card.InstanceId);
     }
 
@@ -162,14 +168,17 @@ internal static class StackCostPayer
         if (CardFaceHelper.IsPlaneswalker(card))
         {
             var delta = ability.IsVariableLoyaltyX ? -xValue : ability.LoyaltyDelta;
-            card.HasActivatedLoyaltyAbilityThisTurn = true;
+            card.LoyaltyActivationsThisTurn++;
             card.Counters[CounterType.Loyalty] = Math.Max(0, card.Counters.GetValueOrDefault(CounterType.Loyalty, 0) + delta);
             if (delta > 0) events.Add(new CountersAddedEvent(card.InstanceId, player.PlayerId, CounterType.Loyalty, delta));
         }
 
         if (ability.SacrificeSelf)
-        {
             PermanentLifecycleHelper.SacrificePermanent(state, card.InstanceId, events);
+        else if (ability.ExileSelf)
+        {
+            state.MoveCardZone(card.InstanceId, Zone.Exile);
+            events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Battlefield, Zone.Exile));
         }
         else if (ability.ReturnSelfToHand)
         {
@@ -222,6 +231,10 @@ internal static class StackCostPayer
     private static ManaPool? ResolveRestrictedSpellPool(PlayerState player, CardInstance card, CastOptionKind option)
     {
         if (option is CastOptionKind.Adventure or CastOptionKind.RoomBackHalf or CastOptionKind.BackFace) return null;
+        if (CardTypeHelper.HasType(card.Definition, "Planeswalker") && player.PlaneswalkerSpellManaPool.Total > 0)
+            return player.PlaneswalkerSpellManaPool;
+        if (CardTypeHelper.IsLegendary(card.Definition) && player.LegendarySpellManaPool.Total > 0)
+            return player.LegendarySpellManaPool;
         if (CardTypeHelper.HasType(card.Definition, "Artifact") && player.ArtifactSpellManaPool.Total > 0)
             return player.ArtifactSpellManaPool;
         return CardTypeHelper.IsCreature(card.Definition) ? player.CreatureSpellManaPool : null;

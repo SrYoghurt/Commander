@@ -89,6 +89,7 @@ internal static class FreeCastPromptRules
         if (card.CurrentZone != Zone.Exile) return;
         var player = state.GetPlayer(controllerId);
         player.SpellsCastThisTurn++;
+        if (!CardTypeHelper.IsCreature(card.Definition)) player.NoncreatureSpellsCastThisTurn++;
         if (CardTypeHelper.IsInstantOrSorcery(card.Definition))
         {
             player.InstantSorceryCastThisTurn++;

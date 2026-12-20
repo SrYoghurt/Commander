@@ -31,6 +31,11 @@ public static class AbilityValidator
             return blockReason;
         }
 
+        if (!ability.IsManaAbility && YgraCompletionSpellRegistry.StackHasSplitSecond(state))
+        {
+            return "No puedes activar habilidades que no sean de maná mientras haya un hechizo con Split Second en la pila.";
+        }
+
         if (ability.ResolveManaChoices is not null)
         {
             var requiredChoices = Math.Max(0, ability.ManaChoiceCount?.Invoke(state, card) ?? 0);
@@ -38,6 +43,9 @@ public static class AbilityValidator
                 return $"Debes elegir exactamente {requiredChoices} colores de maná.";
             if (action.ManaChoices.Any(color => !Enum.IsDefined(color) || color == ManaColor.Colorless))
                 return "El maná de esta habilidad debe ser de uno de los cinco colores.";
+            if (CardFaceHelper.GetName(card).Equals("Interplanar Beacon", StringComparison.OrdinalIgnoreCase)
+                && action.ManaChoices.Distinct().Count() != requiredChoices)
+                return "Interplanar Beacon requiere dos colores distintos.";
         }
 
         var costError = ValidateCosts(state, player, card, ability, action.XValue);
@@ -59,7 +67,7 @@ public static class AbilityValidator
 
         if (!ability.ForageCost && !string.IsNullOrWhiteSpace(ability.SacrificeControlledType))
         {
-            var sacError = AbilityCostCardValidator.ValidateSacrificeCostCards(state, player, card, ability, action.CostCardIds);
+            var sacError = AbilityCostCardValidator.ValidateSacrificeCostCards(state, player, card, ability, action.CostCardIds, action.XValue);
             if (sacError is not null) return sacError;
         }
 
@@ -77,7 +85,8 @@ public static class AbilityValidator
 
         if (ability.ExileFromOwnGraveyardTypes is { Length: > 0 } exileGyTypes)
         {
-            var exileError = AbilityCostCardValidator.ValidateExileFromOwnGraveyardCostCards(state, player, exileGyTypes, action.CostCardIds);
+            var exileError = AbilityCostCardValidator.ValidateExileFromOwnGraveyardCostCards(
+                state, player, exileGyTypes, action.CostCardIds, ability.ExileFromOwnGraveyardCount);
             if (exileError is not null) return exileError;
         }
 
@@ -170,9 +179,10 @@ public static class AbilityValidator
         if (ability.LoyaltyDelta != 0 || ability.IsVariableLoyaltyX || CardFaceHelper.IsPlaneswalker(card))
         {
             var effectiveDelta = ability.IsVariableLoyaltyX ? -xValue : ability.LoyaltyDelta;
+            var maxActivations = MultiverseCompletionPermanentRules.GetMaxLoyaltyActivationsPerTurn(state, player.PlayerId);
             var loyaltyError = xValue < 0
                 ? "Valor de X inválido para esta habilidad."
-                : AbilityCostCardValidator.ValidateLoyalty(card, effectiveDelta);
+                : AbilityCostCardValidator.ValidateLoyalty(card, effectiveDelta, maxActivations);
             if (loyaltyError is not null)
             {
                 return loyaltyError;
@@ -213,8 +223,8 @@ public static class AbilityValidator
             return $"Debes controlar {ability.TapControlledTypeCount} permanente(s) enderezado(s) ({ability.TapControlledTypeCost}) para pagar el coste.";
 
         if (ability.ExileFromOwnGraveyardTypes is { Length: > 0 } exileTypes
-            && !AbilityCostCardValidator.HasExileFromOwnGraveyardCandidate(state, player, exileTypes))
-            return $"Debes tener una carta ({string.Join("/", exileTypes)}) en tu cementerio para exiliar.";
+            && !AbilityCostCardValidator.HasExileFromOwnGraveyardCandidate(state, player, exileTypes, ability.ExileFromOwnGraveyardCount))
+            return $"Debes tener {ability.ExileFromOwnGraveyardCount} carta(s) ({string.Join("/", exileTypes)}) en tu cementerio para exiliar.";
 
         return ability.ExtraValidator?.Invoke(state, card);
     }

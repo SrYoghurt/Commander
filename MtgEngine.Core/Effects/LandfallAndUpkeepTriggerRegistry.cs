@@ -138,9 +138,9 @@ internal static class LandfallAndUpkeepTriggerRegistry
 
         map["Spelunking"] =
         [
-            new TriggerDefinition("spelunking_etb", TriggerKind.EntersBattlefield, "ETB: Robar 1 carta",
+            new TriggerDefinition("spelunking_etb", TriggerKind.EntersBattlefield, "ETB: Robar 1 y poner tierra opcional",
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
-                (s, i, e) => ResourceEffectHandlers.DrawCards(s, i.ControllerId, 1, 0, e))
+                WindgraceCompletionRules.ResolveSpelunkingEtb)
         ];
 
         map["Soul of Windgrace"] =

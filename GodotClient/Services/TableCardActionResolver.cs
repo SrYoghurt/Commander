@@ -19,12 +19,12 @@ public static class TableCardActionResolver
         {
             return card.TypeLine.Contains("Land", StringComparison.OrdinalIgnoreCase)
                 ? new PlayLandAction(viewerId, card.InstanceId)
-                : new CastSpellAction(viewerId, card.InstanceId);
+                : new CastSpellAction(viewerId, card.InstanceId, AutoTap: GameSettingsService.Current.AutoTapEnabled);
         }
 
         if (card.CurrentZone == Zone.Command && card.OwnerId == viewerId && card.IsCommander)
         {
-            return new CastSpellAction(viewerId, card.InstanceId);
+            return new CastSpellAction(viewerId, card.InstanceId, AutoTap: GameSettingsService.Current.AutoTapEnabled);
         }
 
         if (card.CurrentZone == Zone.Battlefield && card.ControllerId == viewerId

@@ -21,8 +21,14 @@ internal static class LandManaConditionRules
         ["Mox Amber"] = (s, c, ch, _) => EvaluateMoxAmber(s, c.ControllerId, ch),
         ["Temple of the False God"] = (s, c, ch, _) => ch == ManaColor.Colorless && CountControlledLands(s, c.ControllerId) >= 5 ? 2 : 0,
         ["Tainted Peak"] = (s, c, ch, _) => EvaluateTaintedPeak(s, c.ControllerId, ch),
+        ["Tainted Wood"] = (s, c, ch, _) => EvaluateTaintedWood(s, c.ControllerId, ch),
         ["Thornspire Verge"] = (s, c, ch, _) => EvaluateThornspireVerge(s, c.ControllerId, ch),
-        ["Nimbus Maze"] = (s, c, ch, _) => EvaluateNimbusMaze(s, c.ControllerId, ch)
+        ["Nimbus Maze"] = (s, c, ch, _) => EvaluateNimbusMaze(s, c.ControllerId, ch),
+        ["Reflecting Pool"] = (s, c, ch, allow) => allow && CanOwnLandProduceColor(s, c, ch) ? 1 : 0,
+        ["Spire of Industry"] = (s, c, ch, _) => EvaluateSpireOfIndustry(s, c.ControllerId, ch),
+        ["Plaza of Heroes"] = (s, c, ch, _) => EvaluatePlazaOfHeroes(s, c.ControllerId, ch),
+        ["Gleaming Bastion"] = (s, c, ch, _) => EvaluateEnteredOrBasicLand(s, c, ch, ManaColor.White, ManaColor.Blue),
+        ["Hidden Lair"] = (s, c, ch, _) => EvaluateEnteredOrBasicLand(s, c, ch, ManaColor.Blue, ManaColor.Black)
     };
 
     private static readonly HashSet<string> AnyColorLandFixers = new(StringComparer.OrdinalIgnoreCase)
@@ -96,6 +102,13 @@ internal static class LandManaConditionRules
         _ => 0
     };
 
+    private static int EvaluateTaintedWood(GameState state, int controllerId, ManaColor choice) => choice switch
+    {
+        ManaColor.Colorless => 1,
+        ManaColor.Black or ManaColor.Green => ControlsLandSubtype(state, controllerId, "Swamp") ? 1 : 0,
+        _ => 0
+    };
+
     private static int EvaluateThornspireVerge(GameState state, int controllerId, ManaColor choice) => choice switch
     {
         ManaColor.Red => 1,
@@ -111,6 +124,52 @@ internal static class LandManaConditionRules
         ManaColor.Blue => ControlsLandSubtype(state, controllerId, "Plains") ? 1 : 0,
         _ => 0
     };
+
+    private static bool CanOwnLandProduceColor(GameState state, CardInstance pool, ManaColor choice)
+    {
+        foreach (var permId in state.Battlefield)
+        {
+            if (permId == pool.InstanceId) continue;
+            var perm = state.GetCard(permId);
+            if (perm.ControllerId != pool.ControllerId || !CardFaceHelper.IsLand(perm)) continue;
+            if (ManaProductionRules.GetTapManaAmount(state, perm, choice, allowExoticOrchardRecursion: false) > 0)
+                return true;
+        }
+        return false;
+    }
+
+    private static int EvaluateSpireOfIndustry(GameState state, int controllerId, ManaColor choice)
+    {
+        if (choice == ManaColor.Colorless) return 1;
+        return state.Battlefield.Any(id => state.GetCard(id).ControllerId == controllerId && CardFaceHelper.HasType(state.GetCard(id), "Artifact")) ? 1 : 0;
+    }
+
+    private static int EvaluatePlazaOfHeroes(GameState state, int controllerId, ManaColor choice)
+    {
+        if (choice == ManaColor.Colorless) return 1;
+        var symbol = ColorToSymbol(choice);
+        if (string.IsNullOrEmpty(symbol)) return 0;
+        return state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == controllerId
+                && CardTypeHelper.IsLegendary(perm.Definition)
+                && CardTypeHelper.HasColor(perm.Definition, symbol);
+        }) ? 1 : 0;
+    }
+
+    private static int EvaluateEnteredOrBasicLand(GameState state, CardInstance land, ManaColor choice, ManaColor first, ManaColor second)
+    {
+        if (choice == ManaColor.Colorless) return 1;
+        if (choice != first && choice != second) return 0;
+        if (land.EnteredBattlefieldTurnNumber == state.TurnNumber) return 1;
+        return state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == land.ControllerId && CardFaceHelper.IsLand(perm)
+                && CardFaceHelper.GetSupertypes(perm).Any(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase));
+        }) ? 1 : 0;
+    }
 
     private static bool ControlsLandSubtype(GameState state, int controllerId, string subtype) =>
         state.Battlefield.Any(id =>

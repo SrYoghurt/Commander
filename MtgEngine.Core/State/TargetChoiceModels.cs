@@ -25,7 +25,32 @@ public enum TargetChoiceEffectKind
     DoublePowerAsCounters,
     ExileGraveyardLinked,
     GrantTripleGreenMana,
-    CastFreeExiledSpell
+    CastFreeExiledSpell,
+    SeasonBuffControlledCreature,
+    RootcastTwoCounters,
+    RootcastCopyControlledToken,
+    RootcastPlayerSquirrelToken,
+    RootcastOpponentSacrificeArtifact,
+    IchormoonAddCounter,
+    OathOfTeferiFlicker,
+    ElderspellBoostPlaneswalker,
+    NowhereToRunDebuff,
+    ArchaeomancerReturn,
+    SisterHospitallerReanimate,
+    VenserBounce,
+    AirbenderExile,
+    AirbenderFlicker,
+    RaffineConnive,
+    BahamutDestroy,
+    SzarelPutCounters,
+    TillerEngineTap,
+    DreadhordeArcanistCast,
+    ZealousConscriptsSteal,
+    EnchantersBaneChoice,
+    KarazikarTap,
+    PersistentConstrictorCounter,
+    NekoWaifuCastSpell,
+    SphinxBoneWandDamage
 }
 
 /// <summary>

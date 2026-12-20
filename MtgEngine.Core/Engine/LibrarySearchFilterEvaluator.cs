@@ -15,9 +15,17 @@ public static class LibrarySearchFilterEvaluator
         IReadOnlyList<string>? allowedSubtypes,
         int maxNumericValue)
     {
+        var hasOppMindcensor = !IsTopNLookFilter(filterKind) && state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId != player.PlayerId
+                && CardFaceHelper.GetName(perm).Equals("Aven Mindcensor", StringComparison.OrdinalIgnoreCase);
+        });
         var candidateIds = IsTopNLookFilter(filterKind)
             ? player.Library.TakeLast(Math.Max(0, maxNumericValue))
-            : player.Library;
+            : hasOppMindcensor
+                ? player.Library.TakeLast(4)
+                : player.Library;
 
         var eligible = new List<int>();
         foreach (var cardId in candidateIds)

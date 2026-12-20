@@ -93,11 +93,13 @@ public sealed class PlaneswalkerCombatAndDamageTests
         var selfAttack = engine.ExecuteAction(new DeclareAttackersAction(
             0, new Dictionary<int, int>(), new Dictionary<int, int> { [lifelinker.InstanceId] = ownPw.InstanceId }));
         Assert.False(selfAttack.IsSuccess);
+        Assert.Equal(ActionErrorCode.InvalidAttackDeclaration, selfAttack.ErrorCode);
 
         // No puede atacar al mismo tiempo a un jugador y a un Planeswalker
         var dualAttack = engine.ExecuteAction(new DeclareAttackersAction(
             0, new Dictionary<int, int> { [lifelinker.InstanceId] = 1 }, new Dictionary<int, int> { [lifelinker.InstanceId] = oppPw.InstanceId }));
         Assert.False(dualAttack.IsSuccess);
+        Assert.Equal(ActionErrorCode.InvalidAttackDeclaration, dualAttack.ErrorCode);
 
         // Ataque legal con Lifelink + City on Fire (2 * 3 = 6 daño al Planeswalker: 7 -> 1 lealtad, y J0 gana 6 vidas)
         var validAttack = engine.ExecuteAction(new DeclareAttackersAction(

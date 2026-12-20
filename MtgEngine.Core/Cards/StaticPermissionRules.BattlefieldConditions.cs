@@ -11,6 +11,11 @@ public static partial class StaticPermissionRules
         "Grand Abolisher"
     };
 
+    private static readonly HashSet<string> ActiveTurnOpponentSpellOnlyLockPermits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Voice of Victory"
+    };
+
     private static readonly HashSet<string> AllArtifactAbilityBlockers = new(StringComparer.OrdinalIgnoreCase)
     {
         "Collector Ouphe"
@@ -31,12 +36,16 @@ public static partial class StaticPermissionRules
             var perm = state.GetCard(id);
             var name = CardFaceHelper.GetName(perm);
             return OwnTurnOnlyCasters.Contains(name)
-                || (perm.ControllerId == activePlayerId && ActiveTurnOpponentLockPermits.Contains(name));
+                || (perm.ControllerId == activePlayerId
+                    && (ActiveTurnOpponentLockPermits.Contains(name) || ActiveTurnOpponentSpellOnlyLockPermits.Contains(name)));
         });
     }
 
     public static string? GetActivatedAbilityBlockReason(GameState state, int playerId, CardInstance permanent)
     {
+        if (permanent.ActivatedAbilitiesBlockedThisTurn || NekoWaifuPermanentRules.HasLostAllAbilities(state, permanent))
+            return $"Las habilidades activadas de {CardFaceHelper.GetName(permanent)} no pueden activarse.";
+
         var isArtifact = CardCharacteristicEvaluator.HasType(state, permanent, "Artifact");
         if (isArtifact)
         {
@@ -150,6 +159,14 @@ public static partial class StaticPermissionRules
     {
         "Electro, Assaulting Battery"
     };
+
+    public static bool ControlsNowhereToRun(GameState state, int playerId) =>
+        state.Battlefield.Any(id =>
+        {
+            var perm = state.GetCard(id);
+            return perm.ControllerId == playerId
+                && CardFaceHelper.GetName(perm).Equals("Nowhere to Run", StringComparison.OrdinalIgnoreCase);
+        });
 
     public static bool KeepsUnspentRedMana(GameState state, PlayerState player, bool isCleanup) =>
         (!isCleanup && player.KeepsRedManaUntilEndOfTurn)

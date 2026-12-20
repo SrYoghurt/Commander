@@ -107,11 +107,12 @@ public static class PermanentLifecycleHelper
             card.IsPrepared = true;
         }
 
+        card.EnteredXValue = xValue;
         var name = card.Definition.Name;
         if (name.Equals("Dark Depths", StringComparison.OrdinalIgnoreCase))
-        {
             card.Counters[CounterType.Ice] = 10;
-        }
+        else if (name.Equals("Astral Cornucopia", StringComparison.OrdinalIgnoreCase) && xValue > 0)
+            card.Counters[CounterType.Charge] = xValue;
         else if (name.Equals("Baloth Prime", StringComparison.OrdinalIgnoreCase))
         {
             card.IsTapped = true;

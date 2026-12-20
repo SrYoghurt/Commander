@@ -31,5 +31,12 @@ public enum TargetKind
     ColoredPermanent = 23,
     OpponentCreatureWithManaValueThreeOrMore = 24,
     NoncreaturePermanent = 25,
-    ControlledCreatureOrPlaneswalker = 26
+    ControlledCreatureOrPlaneswalker = 26,
+    StackItem = 27,
+    LegendaryCreature = 28,
+    NonlandPermanentInOwnGraveyard = 29,
+    AttackingOrBlockingCreature = 30,
+    CardInExile = 31,
+    SpellOrPermanent = 32,
+    InstantOrSorceryInOwnGraveyard = 33
 }

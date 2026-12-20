@@ -121,9 +121,13 @@ public static partial class SpellTargetValidator
         return kind switch
         {
             TargetKind.SpellOnStack => ValidateStackTarget(state, targetId),
+            TargetKind.StackItem => state.Stack.Any(item => item.StackItemId == targetId) ? null : "El elemento objetivo ya no está en la pila.",
+            TargetKind.CardInExile => state.Cards.TryGetValue(targetId, out var ex) && ex.CurrentZone == Zone.Exile ? null : "La carta objetivo debe estar exiliada.",
+            TargetKind.SpellOrPermanent => state.Stack.Any(s => s.IsSpell && s.SourceInstanceId == targetId) ? null : ValidateBattlefieldTarget(state, casterPlayerId, TargetKind.Permanent, targetId),
             TargetKind.Player => ValidatePlayerTarget(state, targetId),
             TargetKind.CreatureOrPlayer => ValidateCreatureOrPlayerTarget(state, casterPlayerId, targetId),
             TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard
+                or TargetKind.NonlandPermanentInOwnGraveyard or TargetKind.InstantOrSorceryInOwnGraveyard
                 => ValidateGraveyardTarget(state, casterPlayerId, kind, targetId),
             _ => ValidateBattlefieldTarget(state, casterPlayerId, kind, targetId)
         };
@@ -132,24 +136,17 @@ public static partial class SpellTargetValidator
     private static string? ValidateGraveyardTarget(GameState state, int casterPlayerId, TargetKind kind, int targetId)
     {
         if (!state.Cards.TryGetValue(targetId, out var card) || card.CurrentZone != Zone.Graveyard)
-        {
             return "La carta objetivo debe estar en un cementerio.";
-        }
-
         if (kind == TargetKind.LandInOwnGraveyard)
-        {
-            return card.OwnerId == casterPlayerId && CardTypeHelper.IsLand(card.Definition)
-                ? null
-                : "Debes elegir una carta de tierra en tu cementerio.";
-        }
-
+            return card.OwnerId == casterPlayerId && CardTypeHelper.IsLand(card.Definition) ? null : "Debes elegir una carta de tierra en tu cementerio.";
         if (kind == TargetKind.CreatureInGraveyard)
-        {
-            return CardTypeHelper.IsCreature(card.Definition)
-                ? null
-                : "Debes elegir una carta de criatura en un cementerio.";
-        }
-
+            return CardTypeHelper.IsCreature(card.Definition) ? null : "Debes elegir una carta de criatura en un cementerio.";
+        if (kind == TargetKind.NonlandPermanentInOwnGraveyard)
+            return card.OwnerId == casterPlayerId && !CardTypeHelper.IsLand(card.Definition) && !CardTypeHelper.IsInstantOrSorcery(card.Definition)
+                ? null : "Debes elegir una carta de permanente no tierra en tu cementerio.";
+        if (kind == TargetKind.InstantOrSorceryInOwnGraveyard)
+            return card.OwnerId == casterPlayerId && CardTypeHelper.IsInstantOrSorcery(card.Definition)
+                ? null : "Debes elegir un instantáneo o conjuro en tu cementerio.";
         return null;
     }
 
@@ -194,10 +191,9 @@ public static partial class SpellTargetValidator
             return $"{activeName} tiene Shroud y no puede ser objetivo.";
         }
 
-        if (card.ControllerId != casterPlayerId && CardCharacteristicEvaluator.HasKeyword(state, card, "Hexproof"))
-        {
+        if (card.ControllerId != casterPlayerId && CardCharacteristicEvaluator.HasKeyword(state, card, "Hexproof")
+            && !(CardCharacteristicEvaluator.IsCreature(state, card) && StaticPermissionRules.ControlsNowhereToRun(state, casterPlayerId)))
             return $"{activeName} tiene Hexproof y no puede ser objetivo de oponentes.";
-        }
 
         if (kind is TargetKind.ControlledCreature or TargetKind.ControlledLand && card.ControllerId != casterPlayerId)
         {
@@ -236,6 +232,9 @@ public static partial class SpellTargetValidator
         TargetKind.NoncreaturePermanent => !CardCharacteristicEvaluator.IsCreature(state, card),
         TargetKind.ControlledCreatureOrPlaneswalker => card.ControllerId == casterPlayerId
             && (CardCharacteristicEvaluator.IsCreature(state, card) || CardFaceHelper.IsPlaneswalker(card)),
+        TargetKind.LegendaryCreature => CardCharacteristicEvaluator.IsCreature(state, card) && CardTypeHelper.IsLegendary(card.Definition),
+        TargetKind.AttackingOrBlockingCreature => CardCharacteristicEvaluator.IsCreature(state, card)
+            && (state.Combat.AttackerToDefender.ContainsKey(card.InstanceId) || state.Combat.BlockerToAttacker.ContainsKey(card.InstanceId)),
         _ => false
     };
 

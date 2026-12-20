@@ -104,6 +104,10 @@ text_overrun_behavior = 3
 layout_mode = 2
 text = "0 / 4 jugadores"
 
+[node name="OptionsButton" type="Button" parent="Margin/RootVBox/TopBar"]
+layout_mode = 2
+text = "Opciones"
+
 [node name="ContentSplit" type="HBoxContainer" parent="Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3

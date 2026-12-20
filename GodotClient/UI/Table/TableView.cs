@@ -42,6 +42,7 @@ public partial class TableView : Control
     private bool _hasAttackAllPrompt;
 
     public event System.Action? ExitMatchRequested;
+    public event System.Action? OptionsRequested;
 
     public override void _Ready() { _catalog = new DeckCatalogService(new LocalDataPaths()); AddChild(_audio); BindNodes(); BindEvents(true); }
 
@@ -122,7 +123,7 @@ public partial class TableView : Control
             _actionPromptBar.Cancelled += OnPromptCancelled; _commanderBar.ChoiceSelected += OnCommanderChoice;
             _cardActionPrompt.OptionTriggered += OnPromptOptionTriggered; _cardActionPrompt.Cancelled += OnPromptCancelled;
             _sidebar.StackItemHovered += OnStackItemHovered; _sidebar.RefereeActionRequested += SendAction; _sidebar.UndoRequested += OnUndo;
-            _sidebar.ConcedeRequested += OnConcede; _sidebar.RestartRequested += OnRestart; _sidebar.ExitRequested += OnExit;
+            _sidebar.ConcedeRequested += OnConcede; _sidebar.RestartRequested += OnRestart; _sidebar.ExitRequested += OnExit; _sidebar.OptionsRequested += OnOptions;
             _myGraveyardButton.Pressed += OnOpenMyGraveyard;
             _zoneBrowser.CardHovered += OnCardHovered; _zoneBrowser.CardClicked += OnZoneBrowserCardClicked;
             _librarySearchDialog.CardHovered += OnCardHovered; _librarySearchDialog.SearchResolved += SendAction;
@@ -138,7 +139,7 @@ public partial class TableView : Control
             _actionPromptBar.Cancelled -= OnPromptCancelled; _commanderBar.ChoiceSelected -= OnCommanderChoice;
             _cardActionPrompt.OptionTriggered -= OnPromptOptionTriggered; _cardActionPrompt.Cancelled -= OnPromptCancelled;
             _sidebar.StackItemHovered -= OnStackItemHovered; _sidebar.RefereeActionRequested -= SendAction; _sidebar.UndoRequested -= OnUndo;
-            _sidebar.ConcedeRequested -= OnConcede; _sidebar.RestartRequested -= OnRestart; _sidebar.ExitRequested -= OnExit;
+            _sidebar.ConcedeRequested -= OnConcede; _sidebar.RestartRequested -= OnRestart; _sidebar.ExitRequested -= OnExit; _sidebar.OptionsRequested -= OnOptions;
             _myGraveyardButton.Pressed -= OnOpenMyGraveyard;
             _zoneBrowser.CardHovered -= OnCardHovered; _zoneBrowser.CardClicked -= OnZoneBrowserCardClicked;
             _librarySearchDialog.CardHovered -= OnCardHovered; _librarySearchDialog.SearchResolved -= SendAction;
@@ -278,6 +279,7 @@ public partial class TableView : Control
     private void OnConcede() { if (_state is not null) SendAction(new ConcedeAction(_state.ViewerPlayerId)); }
     private void OnRestart() { CardTapAnimationTracker.Reset(); _channel?.RequestRestartMatch(); }
     private void OnExit() { _zoneBrowser.Visible = false; _librarySearchDialog.Visible = false; CardTapAnimationTracker.Reset(); ExitMatchRequested?.Invoke(); }
+    private void OnOptions() => OptionsRequested?.Invoke();
     private void SendAction(PlayerAction action) => _channel?.SendPlayerAction(action);
 
     private static bool HasExternalPrompt(PlayerViewState state) =>

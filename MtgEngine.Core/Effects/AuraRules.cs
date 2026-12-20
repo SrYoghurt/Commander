@@ -90,6 +90,10 @@ public static partial class AuraRules
         var err = SpellTargetValidator.Validate(state, casterId, kind, auraDef.Name, targetIds);
         if (err is not null || targetIds is null || targetIds.Count == 0) return err;
 
+        if (auraDef.OracleText.Contains("Enchant creature an opponent controls", StringComparison.OrdinalIgnoreCase)
+            && state.GetCard(targetIds[0]).ControllerId == casterId)
+            return $"{auraDef.Name} solo puede encantar una criatura controlada por un oponente.";
+
         if (auraDef.OracleText.Contains("Enchant Forest", StringComparison.OrdinalIgnoreCase))
         {
             var target = state.GetCard(targetIds[0]);
@@ -112,6 +116,8 @@ public static partial class AuraRules
                 .Any(st => st.Equals("Forest", StringComparison.OrdinalIgnoreCase));
         if (oracle.Contains("Enchant land", StringComparison.OrdinalIgnoreCase)) return CardFaceHelper.IsLand(host);
         if (oracle.Contains("Enchant artifact", StringComparison.OrdinalIgnoreCase)) return CardFaceHelper.HasType(host, "Artifact");
+        if (oracle.Contains("Enchant creature an opponent controls", StringComparison.OrdinalIgnoreCase))
+            return CardCharacteristicEvaluator.IsCreature(state, host) && host.ControllerId != aura.ControllerId;
         if (oracle.Contains("Enchant creature", StringComparison.OrdinalIgnoreCase)) return CardCharacteristicEvaluator.IsCreature(state, host);
         return true;
     }

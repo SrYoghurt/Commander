@@ -45,6 +45,25 @@ public sealed class PlayerState
         ManaPool = source.ManaPool.Clone();
         CreatureSpellManaPool = source.CreatureSpellManaPool.Clone();
         ArtifactSpellManaPool = source.ArtifactSpellManaPool.Clone();
+        LegendarySpellManaPool = source.LegendarySpellManaPool.Clone();
+        PlaneswalkerSpellManaPool = source.PlaneswalkerSpellManaPool.Clone();
+        PendingManaDrainColorless = source.PendingManaDrainColorless;
+        UsedAsForetoldThisTurn = source.UsedAsForetoldThisTurn;
+        UsedOneWithMultiverseThisTurn = source.UsedOneWithMultiverseThisTurn;
+        OathOfTeferiReturnCardIds = [.. source.OathOfTeferiReturnCardIds];
+        NezahalReturnTappedCardIds = [.. source.NezahalReturnTappedCardIds];
+        CantLoseThisTurn = source.CantLoseThisTurn;
+        CantCastSpellsThisTurn = source.CantCastSpellsThisTurn;
+        TurnsTaken = source.TurnsTaken;
+        PendingPactOfNegationTriggers = source.PendingPactOfNegationTriggers;
+        HellishRebukeActiveThisTurn = source.HellishRebukeActiveThisTurn;
+        PendingNextUpkeepDraws = source.PendingNextUpkeepDraws;
+        ReboundExiledCardIds = [.. source.ReboundExiledCardIds];
+        EnergyCounters = source.EnergyCounters;
+        RainOfFilthActiveThisTurn = source.RainOfFilthActiveThisTurn;
+        NissaLandfallCountThisTurn = source.NissaLandfallCountThisTurn;
+        LoseAtNextExtraTurnEndStep = source.LoseAtNextExtraTurnEndStep;
+        LoseAtThisTurnEndStep = source.LoseAtThisTurnEndStep;
         LandsPlayedThisTurn = source.LandsPlayedThisTurn;
         MaxLandsPerTurn = source.MaxLandsPerTurn;
         BonusLandsThisTurn = source.BonusLandsThisTurn;
@@ -53,6 +72,15 @@ public sealed class PlayerState
         AbundancePreference = source.AbundancePreference;
         PermanentLeftBattlefieldThisTurn = source.PermanentLeftBattlefieldThisTurn;
         SpellsCastThisTurn = source.SpellsCastThisTurn;
+        NoncreatureSpellsCastThisTurn = source.NoncreatureSpellsCastThisTurn;
+        NoncreatureSpellTypesCastThisTurn = [.. source.NoncreatureSpellTypesCastThisTurn];
+        EmetSelchTriggeredThisTurn = source.EmetSelchTriggeredThisTurn;
+        HasTreasureManaThisTurn = source.HasTreasureManaThisTurn;
+        UsedRainOfRichesCascadeThisTurn = source.UsedRainOfRichesCascadeThisTurn;
+        AlaniaCopiedInstantThisTurn = source.AlaniaCopiedInstantThisTurn;
+        AlaniaCopiedSorceryThisTurn = source.AlaniaCopiedSorceryThisTurn;
+        AlaniaCopiedOtterThisTurn = source.AlaniaCopiedOtterThisTurn;
+        SurgeToVictoryExiledCardId = source.SurgeToVictoryExiledCardId;
         InstantSorceryCastThisTurn = source.InstantSorceryCastThisTurn;
         MaxInstantSorceryManaValueThisTurn = source.MaxInstantSorceryManaValueThisTurn;
         CastBlueOrBlackSpellThisTurn = source.CastBlueOrBlackSpellThisTurn;
@@ -71,6 +99,8 @@ public sealed class PlayerState
         CardsDrawnThisTurnIds = [.. source.CardsDrawnThisTurnIds];
         ManaSpentOnSpellsThisTurn = source.ManaSpentOnSpellsThisTurn;
         PathOfAncestryManaActive = source.PathOfAncestryManaActive;
+        NontokenCreaturesEnteredThisTurn = source.NontokenCreaturesEnteredThisTurn;
+        NecropotenceExiledCardIds = [.. source.NecropotenceExiledCardIds];
         AutoPassTurn = source.AutoPassTurn;
         MulligansTaken = source.MulligansTaken;
         HasKeptOpeningHand = source.HasKeptOpeningHand;
@@ -92,6 +122,25 @@ public sealed class PlayerState
     public ManaPool ManaPool { get; }
     public ManaPool CreatureSpellManaPool { get; } = new();
     public ManaPool ArtifactSpellManaPool { get; } = new();
+    public ManaPool LegendarySpellManaPool { get; } = new();
+    public ManaPool PlaneswalkerSpellManaPool { get; } = new();
+    public int PendingManaDrainColorless { get; set; }
+    public bool UsedAsForetoldThisTurn { get; set; }
+    public bool UsedOneWithMultiverseThisTurn { get; set; }
+    public List<int> OathOfTeferiReturnCardIds { get; } = [];
+    public List<int> NezahalReturnTappedCardIds { get; } = [];
+    public bool CantLoseThisTurn { get; set; }
+    public bool CantCastSpellsThisTurn { get; set; }
+    public int TurnsTaken { get; set; }
+    public int PendingPactOfNegationTriggers { get; set; }
+    public bool HellishRebukeActiveThisTurn { get; set; }
+    public int PendingNextUpkeepDraws { get; set; }
+    public List<int> ReboundExiledCardIds { get; } = [];
+    public int EnergyCounters { get; set; }
+    public bool RainOfFilthActiveThisTurn { get; set; }
+    public int NissaLandfallCountThisTurn { get; set; }
+    public bool LoseAtNextExtraTurnEndStep { get; set; }
+    public bool LoseAtThisTurnEndStep { get; set; }
     public int LandsPlayedThisTurn { get; set; }
     public int MaxLandsPerTurn { get; set; } = 1;
     public int BonusLandsThisTurn { get; set; }
@@ -100,6 +149,15 @@ public sealed class PlayerState
     public AbundanceDrawMode AbundancePreference { get; set; }
     public bool PermanentLeftBattlefieldThisTurn { get; set; }
     public int SpellsCastThisTurn { get; set; }
+    public int NoncreatureSpellsCastThisTurn { get; set; }
+    public List<string> NoncreatureSpellTypesCastThisTurn { get; } = [];
+    public bool EmetSelchTriggeredThisTurn { get; set; }
+    public bool HasTreasureManaThisTurn { get; set; }
+    public bool UsedRainOfRichesCascadeThisTurn { get; set; }
+    public bool AlaniaCopiedInstantThisTurn { get; set; }
+    public bool AlaniaCopiedSorceryThisTurn { get; set; }
+    public bool AlaniaCopiedOtterThisTurn { get; set; }
+    public int? SurgeToVictoryExiledCardId { get; set; }
     public int InstantSorceryCastThisTurn { get; set; }
     public int MaxInstantSorceryManaValueThisTurn { get; set; }
     public bool CastBlueOrBlackSpellThisTurn { get; set; }
@@ -118,6 +176,8 @@ public sealed class PlayerState
     public List<int> CardsDrawnThisTurnIds { get; } = [];
     public int ManaSpentOnSpellsThisTurn { get; set; }
     public bool PathOfAncestryManaActive { get; set; }
+    public int NontokenCreaturesEnteredThisTurn { get; set; }
+    public List<int> NecropotenceExiledCardIds { get; } = [];
     public bool AutoPassTurn { get; set; }
     public int MulligansTaken { get; set; }
     public bool HasKeptOpeningHand { get; set; }

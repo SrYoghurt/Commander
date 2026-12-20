@@ -24,6 +24,9 @@ public static class SpellAlternativeCostRules
             && !state.Players.Any(opponent => opponent.PlayerId != player.PlayerId
                 && opponent.SpellsCastThisTurn >= cost.MinimumOpponentSpellsCastThisTurn))
             return $"Un oponente debe haber lanzado al menos {cost.MinimumOpponentSpellsCastThisTurn} hechizos este turno.";
+        if (cost.MinimumCreaturesOnBattlefield > 0
+            && state.Battlefield.Count(id => CardCharacteristicEvaluator.IsCreature(state, state.GetCard(id))) < cost.MinimumCreaturesOnBattlefield)
+            return $"Deben existir al menos {cost.MinimumCreaturesOnBattlefield} criaturas en el campo para pagar este coste alternativo.";
         return null;
     }
 

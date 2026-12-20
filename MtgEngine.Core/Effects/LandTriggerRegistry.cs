@@ -15,6 +15,8 @@ internal static class LandTriggerRegistry
         map["Golgari Rot Farm"] = [BounceLandTrigger("rotfarm_etb", "Golgari Rot Farm")];
         map["Gruul Turf"] = [BounceLandTrigger("gruulturf_etb", "Gruul Turf")];
         map["Rakdos Carnarium"] = [BounceLandTrigger("carnarium_etb", "Rakdos Carnarium")];
+        map["Azorius Chancery"] = [BounceLandTrigger("azorius_chancery_etb", "Azorius Chancery")];
+        map["Dimir Aqueduct"] = [BounceLandTrigger("dimir_aqueduct_etb", "Dimir Aqueduct")];
         map["Cabaretti Courtyard"] = [SncFetchTrigger("cabaretti_etb", "Cabaretti Courtyard", ["Mountain", "Forest", "Plains"])];
         map["Maestros Theater"] = [SncFetchTrigger("maestros_etb", "Maestros Theater", ["Island", "Swamp", "Mountain"])];
         map["Riveteers Overlook"] = [SncFetchTrigger("riveteers_etb", "Riveteers Overlook", ["Swamp", "Mountain", "Forest"])];
@@ -43,6 +45,20 @@ internal static class LandTriggerRegistry
             new TriggerDefinition("bloodfell_etb", TriggerKind.EntersBattlefield, "ETB: +1 vida",
                 (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
                 (s, i, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 1, e))
+        ];
+
+        map["Jungle Hollow"] =
+        [
+            new TriggerDefinition("jungle_hollow_etb", TriggerKind.EntersBattlefield, "ETB: +1 vida",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+                (s, i, e) => ResourceEffectHandlers.AdjustLife(s, s.GetPlayer(i.ControllerId), 1, e))
+        ];
+
+        map["Temple of Malady"] =
+        [
+            new TriggerDefinition("temple_malady_etb", TriggerKind.EntersBattlefield, "ETB: Scry 1",
+                (_, self, ev) => ev is PermanentEnteredBattlefieldEvent pe && pe.PermanentId == self.InstanceId,
+                (s, i, e) => CardChoiceManager.QueueScry(s, i.ControllerId, "Temple of Malady", 1, e))
         ];
 
         map["Raging Ravine"] =

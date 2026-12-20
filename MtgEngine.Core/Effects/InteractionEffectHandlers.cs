@@ -22,7 +22,7 @@ public static class InteractionEffectHandlers
         if (player is not null)
         {
             var finalPlayerDmg = DamageReplacementCalculator.ComputeModifiedDamage(state, source, targetId, amount, isCombatDamage: false, targetIsPlayer: true);
-            ResourceEffectHandlers.AdjustLife(player, -finalPlayerDmg, events);
+            ResourceEffectHandlers.ApplyDamageLifeLoss(player, finalPlayerDmg, events);
             events.Add(new DamageDealtEvent(item.SourceInstanceId, targetId, finalPlayerDmg, IsCombatDamage: false, IsCommanderDamage: false));
             return;
         }

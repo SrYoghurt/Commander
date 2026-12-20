@@ -21,6 +21,8 @@ public static partial class ManaProductionRules
     private static readonly Dictionary<string, Func<ManaColor, int>> TapLifeCostRules = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Nurturing Peatland"] = choice => choice is ManaColor.Black or ManaColor.Green ? 1 : 0,
+        ["Spire of Industry"] = choice => choice != ManaColor.Colorless ? 1 : 0,
+        ["Starting Town"] = choice => choice != ManaColor.Colorless ? 1 : 0,
         ["Great Hall of the Biblioplex"] = choice => choice != ManaColor.Colorless ? 1 : 0
     };
 
@@ -80,6 +82,8 @@ public static partial class ManaProductionRules
         var oracleText = CardFaceHelper.GetOracleText(card);
         if (TryGetManaPerCreature(state, card, oracleText, choice, out var amount)) return amount;
         if (TryGetManaPerFood(state, card, oracleText, choice, out amount)) return amount;
+        if (choice == ManaColor.Green && Effects.YgraCompletionPermanentRules.GrantsFoodGreenMana(state, card, effectiveSubtypes))
+            return 1;
 
         return GetTapManaAmount(oracleText, CardFaceHelper.GetTypes(card), effectiveSubtypes, choice);
     }

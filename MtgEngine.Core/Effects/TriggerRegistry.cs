@@ -12,13 +12,15 @@ namespace MtgEngine.Core.Effects;
 public static class TriggerRegistry
 {
     private static readonly Dictionary<string, IReadOnlyList<TriggerDefinition>> Registry = BuildRegistry();
+    private static readonly Dictionary<string, IReadOnlyList<TriggerDefinition>> NormalizedRegistry = RegistryNameIndex.Build(Registry);
 
-    public static bool HasManualTriggers(string cardName) => Registry.ContainsKey(cardName);
+    public static bool HasManualTriggers(string cardName) =>
+        RegistryNameIndex.TryGetValue(Registry, NormalizedRegistry, cardName, out _);
 
     public static IReadOnlyList<TriggerDefinition> GetTriggers(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        var registered = Registry.TryGetValue(definition.Name, out var list)
+        var registered = RegistryNameIndex.TryGetValue(Registry, NormalizedRegistry, definition.Name, out var list)
             ? list
             : CompiledScriptRegistry.GetTriggers(definition.Name);
         var auraTriggers = GraveyardAuraTriggerRules.GetTriggers(definition);
@@ -70,6 +72,17 @@ public static class TriggerRegistry
         BelloCreatureTriggerRegistry.Register(map);
         BelloVehicleTriggerRegistry.Register(map);
         BelloEnchantmentTriggerRegistry.Register(map);
+        YgraCompletionPermanentRules.RegisterTriggers(map);
+        MultiverseCompletionPermanentRules.RegisterTriggers(map);
+        MultiverseLandRules.RegisterTriggers(map);
+        AminatouTriggerRules.RegisterTriggers(map);
+        WindgraceCompletionRules.RegisterTriggers(map);
+        KujaCompletionPermanentRules.RegisterTriggers(map);
+        PolillaCompletionRules.RegisterTriggers(map);
+        KorvoldCompletionPermanentRules.RegisterTriggers(map);
+        NekoWaifuPermanentRules.RegisterTriggers(map);
+        ChunLiCompletionPermanentRules.RegisterTriggers(map);
+        RoothaPermanentRulesA.RegisterTriggers(map);
         return map;
     }
 

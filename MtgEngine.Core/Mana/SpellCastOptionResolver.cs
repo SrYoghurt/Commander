@@ -55,7 +55,7 @@ public static partial class SpellCastOptionResolver
     public static string? ValidateCastOption(GameState state, PlayerState player, CardInstance card, CastSpellAction action)
     {
         var hasRegisteredMultipleCardCost = SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost
-            == SpellAdditionalCostKind.ExileRedCards;
+            is SpellAdditionalCostKind.ExileRedCards or SpellAdditionalCostKind.ExileSixFromGraveyard or SpellAdditionalCostKind.Delve;
         if (action.CastOption != CastOptionKind.Escape && action.AdditionalCostCardIds is { Count: > 0 }
             && !hasRegisteredMultipleCardCost)
             return "Solo puedes exiliar varias cartas como coste adicional al escapar.";
@@ -90,6 +90,10 @@ public static partial class SpellCastOptionResolver
             CastOptionKind.BackFace => ValidateBackFaceCast(card),
             CastOptionKind.Offspring or CastOptionKind.Prototype or CastOptionKind.Impending
                 => BelloCastOptionRules.ValidateOption(card.Definition, action.CastOption),
+            CastOptionKind.AsForetold => MultiverseLandRules.CanUseAsForetold(state, player, card)
+                ? null : "No puedes lanzar este hechizo con As Foretold en este momento.",
+            CastOptionKind.OneWithMultiverse => MultiverseLandRules.CanUseOneWithMultiverse(state, player, card)
+                ? null : "No puedes lanzar este hechizo gratis con One with the Multiverse en este momento.",
             _ => "Opción de lanzamiento no reconocida."
         };
     }
@@ -115,6 +119,8 @@ public static partial class SpellCastOptionResolver
             return specCost;
         if (option == CastOptionKind.Alternative && spellDef?.AlternativeCost is { } alternativeCost)
             return ManaCostParser.Parse(alternativeCost.ManaCost);
+        if (option is CastOptionKind.AsForetold or CastOptionKind.OneWithMultiverse)
+            return ManaCost.Zero;
         if (BelloCastOptionRules.TryResolveEffectiveCost(card.Definition, option, baseCost, out var belloCost))
             return belloCost;
 

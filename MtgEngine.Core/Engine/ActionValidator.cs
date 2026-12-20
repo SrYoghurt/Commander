@@ -13,6 +13,8 @@ public sealed class ActionValidator
     private readonly CombatValidator _combatValidator = new();
     private readonly RefereeActionHandler _refereeHandler = new();
 
+    public void SetCatalog(Cards.CardCatalog? catalog) => _refereeHandler.Catalog = catalog;
+
     public ActionValidationError? Validate(GameState state, PlayerAction action)
     {
         ArgumentNullException.ThrowIfNull(state);

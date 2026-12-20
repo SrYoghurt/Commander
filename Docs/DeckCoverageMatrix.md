@@ -21,86 +21,86 @@ Inventario por nombre único, no por cantidad de copias: **86 cartas únicas**. 
 | Fyndhorn Elves | Efecto específico probado | Produce `{G}` al girarse; `YgraAdditionalCoverageTests` (P-21). |
 | Haywire Mite | Efecto específico probado | Exiliar artefacto/encantamiento no criatura y ganar vida al morir; `NewDeckCommanderMechanicsTests`. |
 | Hazel of the Rootbloom | Efecto específico probado | Copia de token al final del turno, dos copias si es Squirrel; habilidad de maná por cada token propio, con colores elegidos y uso restringido a hechizos de criatura; `NewDeckCommanderMechanicsTests` y `TableSpellCastSpecialOptionsTests`. |
-| Insatiable Frugivore | Sin soporte identificado | Sin resolución específica identificada. |
+| Insatiable Frugivore | Efecto específico probado | ETB crea Food y bucle opcional de exiliar 3 del cementerio para repetir; `{3}{B}`, sacrificar X Foods da `+X/+0` y Menace EOT; `YgraDeckCompletionTests` (P-21). |
 | Marionette Master | Efecto específico probado | Fabricate 3 y pérdida de vida igual a la fuerza por artefacto propio al cementerio. |
 | Mazirek, Kraul Death Priest | Efecto específico probado | Trigger de sacrificio y contadores; `NewDeckCommanderMechanicsTests`. |
 | Prosperous Innkeeper | Efecto específico probado | Crea Treasure al entrar y ganas 1 vida cuando otra criatura propia entra; se prueba que no cuenta su propia entrada, criaturas rivales ni permanentes no criatura; `NewDeckCommanderMechanicsTests` (P-21). |
 | Savvy Hunter | Efecto específico probado | Robar al girarse/sacrificar dos Foods; triggers de ataque/bloqueo registrados sin prueba directa. |
 | Marionette Apprentice | Efecto específico probado | Fabricate 1 y pérdida de vida al morir otra criatura/artefacto propio. |
 | Mirkwood Bats | Efecto específico probado | Creación/sacrificio de fichas, pérdida de vida y ganancia propia; pruebas de `NewDeckCommanderMechanicsTests` y `ActivatedAbilitiesAndTriggersTests`. |
-| Deadly Dispute | Sin soporte identificado | Sin resolución específica identificada. |
+| Deadly Dispute | Efecto específico probado | Coste adicional de sacrificar artefacto o criatura (`SacrificeArtifactOrCreature`); roba 2 y crea Treasure; `YgraDeckCompletionTests` (P-21). |
 | Greta, Sweettooth Scourge | Efecto específico probado | ETB Food y las dos habilidades activadas probadas. |
 | Peregrin Took | Efecto específico probado | Food adicional en lote de creación y robo al sacrificar tres Foods. |
-| Season of Gathering | Sin soporte identificado | Sin resolución específica identificada. |
+| Season of Gathering | Efecto específico probado | Bucle interactivo de 5 `{P}` con modos repetibles (`+1/+1`/Vigilance/Trample, destruir artefactos/encantamientos y robar según mayor fuerza); `YgraDeckCompletionTests` (P-21). |
 | Guardian Project | Efecto específico probado | Al entrar criatura no ficha propia con nombre único en mesa y cementerio roba 1 carta; `MultiDeckStapleTriggersTests` (P-21). |
-| Necropotence | Sin soporte identificado | Sin resolución específica identificada. |
+| Necropotence | Efecto específico probado | Omite paso de robo, exilia al descartar y paga 1 vida para exiliar tope bocabajo que vuelve a la mano en End Step; `YgraDeckCompletionTests` (P-21). |
 | Parallel Lives | Efecto específico probado | Duplica todas las fichas creadas bajo tu control; `MultiDeckStaticAndManaStaplesTests` (P-21). |
-| Chord of Calling | Solo definición o script | Búsqueda registrada; sin prueba de resolución específica. |
+| Chord of Calling | Efecto específico probado | Busca criatura con MV <= X al campo (Convoke soportado); `YgraDeckCompletionTests` (P-21). |
 | Fog | Efecto específico probado | Previene todo el daño de combate durante el turno; `MultiDeckStapleSpellsTests` (P-21). |
-| Legolas's Quick Reflexes | Sin soporte identificado | Sin resolución específica identificada. |
+| Legolas's Quick Reflexes | Efecto específico probado | Split Second bloquea hechizos/habilidades no-maná, endereza criatura, concede Hexproof/Reach y dispara daño al girarse; `YgraDeckCompletionTests` (P-21). |
 | Nature's Claim | Efecto específico probado | Destruye artefacto y su controlador gana 4 vidas; `RulingComplianceTests`. |
-| Saw in Half | Sin soporte identificado | Sin resolución específica identificada. |
-| Second Harvest | Sin soporte identificado | Sin resolución específica identificada. |
+| Saw in Half | Efecto específico probado | Destruye criatura objetivo y crea 2 copias ficha con P/T a la mitad redondeando hacia arriba; `YgraDeckCompletionTests` (P-21). |
+| Second Harvest | Efecto específico probado | Duplica cada ficha controlada; `YgraDeckCompletionTests` (P-21). |
 | Supernatural Stamina | Efecto específico probado | Da `+2/+0` hasta fin de turno y devuelve la criatura girada si muere; `MultiDeckStapleSpellsTests` (P-21). |
-| Supper for Spiders | Sin soporte identificado | Sin resolución específica identificada. |
-| Tainted Strike | Sin soporte identificado | Sin resolución específica identificada. |
+| Supper for Spiders | Efecto específico probado | Devuelve bajo tu control criaturas de cementerios rivales que murieron este turno como Artifact — Food únicamente (Capa 4); `YgraDeckCompletionTests` (P-21). |
+| Tainted Strike | Efecto específico probado | Da `+1/+0` e Infect EOT (daño de combate a jugador como veneno y a criatura como `-1/-1`); `YgraDeckCompletionTests` (P-21). |
 | Tear Asunder | Efecto específico probado | Rama con Kicker exilia permanente no tierra y se valida la legalidad del objetivo; `MultiTargetAndCastOptionsBlockFourTests`. La rama sin Kicker no se resuelve en esa prueba. |
-| Barren Moor | Soporte genérico probado | Flujo genérico para jugar una tierra; cycling no verificado. |
+| Barren Moor | Efecto específico probado | Entra girada, añade `{B}` y soporta `Cycling {B}`; `YgraDeckCompletionTests` (P-21). |
 | Bojuka Bog | Efecto específico probado | ETB permite elegir un jugador y exilia su cementerio; `GroupThreeTargetChoiceTests`. |
 | Boseiju, Who Endures | Efecto específico probado | Channel desde la mano, coste reducido por Korvold y destrucción de artefacto; `DiscardCostAndHandAbilitiesTests`. Otros tipos de objetivo no se cubren ahí. |
 | Command Tower | Efecto específico probado | Produce maná dentro de la identidad de color del comandante; `TutorsAndLandsRulingTests`. |
 | Forest | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná. |
-| Grim Backwoods | Soporte genérico probado | Flujo genérico para jugar una tierra; texto específico no verificado. |
-| Haunted Mire | Soporte genérico probado | Flujo genérico para jugar una tierra; texto específico no verificado. |
-| Jungle Hollow | Soporte genérico probado | Flujo genérico para jugar una tierra; texto específico no verificado. |
-| Llanowar Wastes | Soporte genérico probado | Flujo genérico para jugar una tierra; producción/daño específico no verificado. |
-| Necroblossom Snarl | Soporte genérico probado | Flujo genérico para jugar una tierra; condición de entrada no verificada. |
-| Oran-Rief, the Vastwood | Soporte genérico probado | Flujo genérico para jugar una tierra; habilidad específica no verificada. |
-| Overgrown Tomb | Soporte genérico probado | Flujo genérico para jugar una tierra; elección de entrada no verificada. |
+| Grim Backwoods | Efecto específico probado | `{2}{B}{G}`, `{T}`, sacrificar criatura roba 1 carta; `YgraDeckCompletionTests` (P-21). |
+| Haunted Mire | Efecto específico probado | Entra girada y produce `{B}` o `{G}` (subtipos Swamp/Forest); `YgraDeckCompletionTests` (P-21). |
+| Jungle Hollow | Efecto específico probado | Entra girada y gana 1 vida al entrar; `YgraDeckCompletionTests` (P-21). |
+| Llanowar Wastes | Efecto específico probado | Produce `{C}` sin daño y `{B}`/`{G}` haciéndose 1 daño; `YgraDeckCompletionTests` (P-21). |
+| Necroblossom Snarl | Efecto específico probado | Entra girada salvo revelar Swamp o Forest de la mano; `YgraDeckCompletionTests` (P-21). |
+| Oran-Rief, the Vastwood | Efecto específico probado | `{T}` pone un contador `+1/+1` en cada criatura verde que entró este turno; `YgraDeckCompletionTests` (P-21). |
+| Overgrown Tomb | Efecto específico probado | Shockland Swamp/Forest con pago opcional de 2 vidas para entrar enderezada; `YgraDeckCompletionTests` (P-21). |
 | Path of Ancestry | Efecto específico probado | Entra girada, añade maná de la identidad de color del comandante y dispara Scry 1 al lanzar criatura que comparte tipo con el comandante; `BelloManaAndLandsTests` (P-21). |
 | Swamp | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná. |
-| Tainted Wood | Soporte genérico probado | Flujo genérico para jugar una tierra; producción específica no verificada. |
-| Temple of Malady | Soporte genérico probado | Flujo genérico para jugar una tierra; Scry no verificado. |
+| Tainted Wood | Efecto específico probado | Produce `{C}` siempre y `{B}`/`{G}` solo si controlas un Swamp; `YgraDeckCompletionTests` (P-21). |
+| Temple of Malady | Efecto específico probado | Entra girada y dispara Scry 1 al entrar; `YgraDeckCompletionTests` (P-21). |
 | Terramorphic Expanse | Efecto específico probado | `{T}`, sacrificar: busca una tierra básica y la pone en el campo girada; `BelloManaAndLandsTests` (P-21). |
-| The Shire | Soporte genérico probado | Flujo genérico para jugar una tierra; habilidad específica no verificada. |
-| Twilight Mire | Solo definición o script | Habilidades de filtro registradas; sin prueba de resolución específica. |
-| Viridescent Bog | Solo definición o script | Habilidad de maná registrada; sin prueba de resolución específica. |
-| Woodland Cemetery | Soporte genérico probado | Flujo genérico para jugar una tierra; condición de entrada no verificada. |
-| Gyome, Master Chef | Sin soporte identificado | Sin resolución específica identificada. |
+| The Shire | Efecto específico probado | Entra girada salvo controlar criatura legendaria y `{1}{G}`, `{T}`, girar criatura crea Food; `YgraDeckCompletionTests` (P-21). |
+| Twilight Mire | Efecto específico probado | Habilidad de filtro `{B/G}, {T}` validada; `YgraDeckCompletionTests` (P-21). |
+| Viridescent Bog | Efecto específico probado | `{1}, {T}` añade `{B}{G}`; `YgraDeckCompletionTests` (P-21). |
+| Woodland Cemetery | Efecto específico probado | Entra girada salvo controlar un Swamp o Forest; `YgraDeckCompletionTests` (P-21). |
+| Gyome, Master Chef | Efecto específico probado | Rastrea entradas no-ficha para End Step y `{1}`, sacrificar Food da Indestructible y gira criatura; `YgraDeckCompletionTests` (P-21). |
 | Heroic Intervention | Efecto específico probado | Da hexproof e indestructible hasta el final del turno a todos los permanentes propios, incluidos terrenos; no afecta al oponente. `YgraAdditionalCoverageTests` (P-21). |
 | Campsite Cuisine | Efecto específico probado | Crea Food al entrar el encantamiento o una criatura legendaria propia; la rama de ataque que sacrifica X Foods no está cubierta. `YgraFoodEngineTests` (P-21). |
 | Arcane Signet | Efecto específico probado | Produce solo maná de la identidad de color del comandante y rechaza colores ajenos; `ProsperManaAndArtifactsTests` (P-24). |
-| Ashnod's Altar | Solo definición o script | Habilidad activada registrada; sin prueba de resolución específica. |
+| Ashnod's Altar | Efecto específico probado | Sacrificar criatura añade `{C}{C}`; `YgraDeckCompletionTests` (P-21). |
 | Birds of Paradise | Efecto específico probado | Su habilidad de maná permite elegir cualquiera de los cinco colores; `YgraAdditionalCoverageTests` (P-21), se resuelve una elección roja. |
 | Gilded Goose | Efecto específico probado | Crea Food al entrar, puede crear otro pagando `{1}{G}` y girándose, y puede girarse/sacrificar Food para un maná de color elegido; `YgraAdditionalCoverageTests` (P-21). |
-| Kodama's Reach | Solo definición o script | Efecto de ramp registrado; sin prueba de resolución específica. |
-| Night of the Sweets' Revenge | Sin soporte identificado | Sin resolución específica identificada. |
+| Kodama's Reach | Efecto específico probado | Busca 2 tierras básicas (una al campo girada y otra a mano); `YgraDeckCompletionTests` (P-21). |
+| Night of the Sweets' Revenge | Efecto específico probado | ETB crea Food, concede `{T}: Add {G}` a tus Foods y `{5}{G}{G}`, sacrificar da `+X/+X` EOT; `YgraDeckCompletionTests` (P-21). |
 | Sol Ring | Efecto específico probado | Al girarse agrega `{C}{C}`; `YgraAdditionalCoverageTests` (P-21). |
 | The Cabbage Merchant | Efecto específico probado | Crea Food cuando un oponente lanza un hechizo no criatura, pide sacrificar Food tras daño de combate a su controlador y gira dos Food propios para maná de color elegido; `YgraFoodEngineTests` (P-21). La prueba de daño inyecta el evento de combate en el gestor de triggers. |
 | Tireless Provisioner | Efecto específico probado | Landfall permite elegir Food o Treasure y crear la ficha elegida; `ActivatedAbilitiesAndTriggersTests`. |
-| Altar of Dementia | Sin soporte identificado | Sin resolución específica identificada. |
-| Viscera Seer | Solo definición o script | Habilidad activada registrada; sin prueba de resolución específica. |
+| Altar of Dementia | Efecto específico probado | Sacrificar criatura muele al jugador objetivo igual a su fuerza capturada; `YgraDeckCompletionTests` (P-21). |
+| Viscera Seer | Efecto específico probado | Sacrificar criatura activa Scry 1; `YgraDeckCompletionTests` (P-21). |
 | Beseech the Mirror | Efecto específico probado | Búsqueda de cualquier carta a la mano cuando se lanza sin Bargain; `DeckLibrarySearchTests`. Lanzar la carta exiliada mediante Bargain sigue pendiente. |
 | Culling Ritual | Efecto específico probado | Destruye todos los permanentes no tierra con valor de maná 2 o menos y permite elegir negro o verde por cada uno destruido; `YgraAdditionalCoverageTests` (P-21). |
 | Nature's Rhythm | Efecto específico probado | Busca criatura con valor de maná hasta `{X}` y la pone en el campo; `DeckLibrarySearchTests`. La alternativa Harmonize sigue pendiente. |
-| Rootcast Apprenticeship | Sin soporte identificado | Sin resolución específica identificada. |
-| Three Visits | Solo definición o script | Efecto de ramp registrado; sin prueba de resolución específica. |
+| Rootcast Apprenticeship | Efecto específico probado | Bucle interactivo de 3 modos repetibles (contadores `+1/+1`, copia de ficha, Squirrel 1/1 y sacrificio de artefacto rival no ficha); `YgraDeckCompletionTests` (P-21). |
+| Three Visits | Efecto específico probado | Busca Forest al campo enderezado; `YgraDeckCompletionTests` (P-21). |
 | Karn, the Great Creator | Efecto específico probado | Estática bloquea habilidades activadas y de maná de artefactos rivales, `+1` anima artefacto según MV y `-2` devuelve artefacto propio del exilio; `MultiversePlaneswalkerBatchFourToSixTests` (P-21). |
 | Academy Manufactor | Efecto específico probado | En conjunto con Peregrin, reemplaza el lote de Food por Clue/Food/Treasure; `NewDeckCommanderMechanicsTests`. |
 | Camellia, the Seedmiser | Efecto específico probado | Forage pagando Food o exiliando tres cartas; una Squirrel por lote sacrificado. |
 | Hazel's Brewmaster | Efecto específico probado | ETB permite exiliar criatura opcional y crear Food; concede sus habilidades activadas mientras siga exiliada. Ataque no probado directamente. |
-| Finale of Devastation | Solo definición o script | Búsqueda registrada; sin prueba de resolución específica. |
+| Finale of Devastation | Efecto específico probado | Busca criatura con MV <= X al campo y con X >= 10 da `+X/+X` y Haste EOT; `YgraDeckCompletionTests` (P-21). |
 | Green Sun's Zenith | Efecto específico probado | Con `{X}=1`, filtra y pone en el campo una criatura verde de MV 1 o menos; `AllSearchersPromptTests`. |
-| Worldly Tutor | Solo definición o script | Búsqueda registrada; sin prueba de resolución específica. |
+| Worldly Tutor | Efecto específico probado | Busca criatura, baraja y la coloca al tope; `YgraDeckCompletionTests` (P-21). |
 
 ### Resumen reproducible
 
 | Estado | Cartas |
 |---|---:|
-| Efecto específico probado | 50 |
-| Soporte genérico probado | 14 |
-| Solo definición o script | 9 |
-| Sin soporte identificado | 13 |
+| Efecto específico probado | 84 |
+| Soporte genérico probado | 2 |
+| Solo definición o script | 0 |
+| Sin soporte identificado | 0 |
 | Script externo solamente | 0 confirmadas |
 | Total único | 86 |
 
@@ -121,8 +121,8 @@ Selección de cartas de `Data/decks/neko waifu.txt` auditadas durante esta itera
 | Lotho, Corrupt Shirriff | Efecto específico probado | Primer hechizo que lanza cada oponente en el turno crea Treasure y hace perder 1 vida; `NewDeckCommanderMechanicsTests`. |
 | Narset, Parter of Veils | Efecto específico probado | El controlador limita a cada oponente a una carta robada por turno; probado desde el flujo central de robo en `NewDeckCommanderMechanicsTests`. |
 | Psychosis Crawler | Efecto específico probado | Al robar su controlador, cada oponente pierde 1 vida; el cálculo estático de fuerza/resistencia no está cubierto por esta prueba. |
-| Bolas’s Citadel | Sin soporte identificado | La habilidad de jugar desde la biblioteca y el pago de vidas no están implementados. |
-| Torrential Gearhulk | Sin soporte identificado | El objetivo de instantáneo en cementerio y lanzarlo sin pagar coste no están implementados. |
+| Bolas’s Citadel | Efecto específico probado | Permite ver el tope, jugar tierras y lanzar hechizos desde el tope pagando vidas iguales al MV, y sacrificar 10 permanentes no tierra para drenar 10 vidas; `ProsperManaAndArtifactsTests` (P-24). |
+| Torrential Gearhulk | Efecto específico probado | Flash; ETB permite elegir y lanzar un instantáneo del cementerio gratis y lo exilia en vez de ir al cementerio; `NekoWaifuCompletionTests` (P-21). |
 
 ## Rootha — resultados de la ampliación específica
 
@@ -134,16 +134,16 @@ Selección de cartas de `Data/decks/rootha_casino mage.txt` auditadas durante es
 | Veyran, Voice of Duality | Efecto específico probado | Duplica triggers que causa un instantáneo/conjuro propio; no duplica el trigger de Kambal por un hechizo de oponente; `NewDeckCommanderMechanicsTests`. |
 | Storm-Kiln Artist | Efecto específico probado | Crea Treasure al lanzar/copiar instantáneos y conjuros; interacción de duplicación con Veyran probada. |
 | Double Vision | Efecto específico probado | Copia el primer instantáneo/conjuro lanzado por su controlador cada turno; la copia dispara Storm-Kiln Artist. |
-| Alania, Divergent Storm | Sin soporte identificado | Trigger de copia y decisión del oponente pendientes. |
-| Arcane Bombardment | Sin soporte identificado | Exilio aleatorio, memoria de cartas y copias lanzables pendientes. |
-| Lutri, the Spellchaser | Sin soporte identificado | Restricción de construcción y trigger de copia pendientes. |
-| Brudiclad, Telchor Engineer | Sin soporte identificado | Creación y conversión masiva de tokens a copias pendientes. |
-| Zaffai and the Tempests | Sin soporte identificado | No hay una regla específica identificada para esta carta del catálogo. |
-| Magma Opus | Sin soporte identificado | Resolución de daño dividido, fichas, Treasure y robo pendiente. |
-| Creative Technique | Sin soporte identificado | Resolución y elección de Demonstrate pendientes. |
-| Aminatou’s Augury | Sin soporte identificado | Revelar cartas y lanzar hechizos desde la biblioteca pendiente. |
-| Mnemonic Deluge | Sin soporte identificado | Selección y copias lanzables desde el cementerio pendientes. |
-| Surge to Victory | Sin soporte identificado | Trigger de daño de combate y copias desde el exilio pendientes. |
+| Alania, Divergent Storm | Efecto específico probado | Al lanzar el primer instantáneo, conjuro u Otter del turno permite hacer robar 1 a un oponente para copiar el hechizo; `RoothaCompletionTests` (P-21). |
+| Arcane Bombardment | Efecto específico probado | Primer instantáneo/conjuro del turno exilia uno del cementerio y lanza copias gratis de todas las cartas vinculadas; `RoothaCompletionTests` (P-21). |
+| Lutri, the Spellchaser | Efecto específico probado | Flash; ETB copia instantáneo o conjuro propio en la pila; `RoothaCompletionTests` (P-21). |
+| Brudiclad, Telchor Engineer | Efecto específico probado | Concede Haste a tus fichas criatura; inicio de combate crea Myr 2/1 y convierte todas tus demás fichas en copias de la ficha elegida; `RoothaCompletionTests` (P-21). |
+| Zaffai and the Tempests | Efecto específico probado | Permite lanzar un instantáneo o conjuro de la mano sin pagar su coste una vez en cada uno de tus turnos; `RoothaCompletionTests` (P-21). |
+| Magma Opus | Efecto específico probado | 4 daños, Elemental 4/4, roba 2 y habilidad de mano `{U/R}{U/R}` descartar para crear Treasure; `RoothaCompletionTests` (P-21). |
+| Creative Technique | Efecto específico probado | Demonstrate opcional (tú y un oponente copian), baraja y exilia hasta no tierra lanzable gratis; `RoothaCompletionTests` (P-21). |
+| Aminatou’s Augury | Efecto específico probado | Exilia top 8, permite poner 1 tierra en el campo y concede lanzamiento gratis este turno a las no tierras exiliadas; `RoothaCompletionTests` (P-21). |
+| Mnemonic Deluge | Efecto específico probado | Exilia instantáneo/conjuro objetivo de cementerio, lanza 3 copias gratis y se exilia; `RoothaCompletionTests` (P-21). |
+| Surge to Victory | Efecto específico probado | Exilia instantáneo/conjuro de tu cementerio, da `+X/+0` EOT a tus criaturas y al hacer daño de combate a jugador lanza copia gratis; `RoothaCompletionTests` (P-21). |
 
 ## Station — cobertura específica en los mazos actuales
 
@@ -173,7 +173,7 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 | `Bello The bard.txt`, `lord_windgrace.txt` | Gruul Turf | Efecto específico probado | ETB permite elegir la tierra a devolver e incluso devolverse a sí misma; maná/entrada girada no se verifican en esa prueba; `CardChoiceTriggerTests`. |
 | `chunli.txt`, `neko waifu.txt` | Brainstorm | Efecto específico probado | Roba tres y permite elegir dos cartas para devolver a la biblioteca; `GroupOneCardChoiceTests`. |
 | `chunli.txt` | Deekah, Fractal Theorist | Efecto específico probado | El trigger crea Fractal con fuerza/resistencia ligadas al valor de maná del hechizo; `RulingComplianceTests`. |
-| `chunli.txt` | Dovin's Veto | Solo definición o script | Se prueba que rechaza hacer objetivo a un hechizo de criatura; su resolución y “no puede ser contrarrestado” no se comprueban; `RulingComplianceTests`. |
+| `chunli.txt` | Dovin's Veto | Efecto específico probado | No puede ser contrarrestado, rechaza hechizo de criatura y contrarresta hechizo no criatura objetivo; `RulingComplianceTests`, `ChunLiCompletionTests` (P-21). |
 | `chunli.txt` | Faithful Mending | Efecto específico probado | Pruebas de ganancia de vida, elección de descartes y Flashback; el robo y todas las ramas no quedan cubiertos conjuntamente; `CardChoiceSpellsTests`, `MultiTargetAndCastOptionsBlockFourTests`. |
 | `chunli.txt`, `neko waifu.txt` | Frantic Search | Efecto específico probado | Permite elegir las dos cartas descartadas; el robo y enderezar tierras no se verifican en esa prueba; `CardChoiceSpellsTests`. |
 | `chunli.txt` | Gush | Efecto específico probado | Coste alternativo devuelve dos Islas propias a la mano antes de resolver; valida cantidad/filtro y roba dos cartas; `AlternativeSpellCostTests` (P-25). |
@@ -201,11 +201,11 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 | `Korvold.txt` | Six | Efecto específico probado | Permite Retrace de permanente no tierra descartando tierra; permisos de jugar tierras del cementerio también se comprueban; `MultiTargetAndCastOptionsBlockFourTests`, `StaticAndReplacementCardsTests`. |
 | `Korvold.txt` | Sylvan Safekeeper | Efecto específico probado | Sacrifica tierra y da Shroud a criatura; `CardAuditAndPhyrexianTests`. |
 | `Korvold.txt` | Underworld Breach | Efecto específico probado | Escape exige exiliar otras tres cartas y el hechizo se exilia incluso si es contrarrestado; `MultiTargetAndCastOptionsBlockFourTests`. |
-| `Korvold.txt` | Unearth | Solo definición o script | Se valida objetivo propio criatura de MV ≤3; no se lanza ni resuelve la carta; `RulingComplianceTests`. |
+| `Korvold.txt` | Unearth | Efecto específico probado | Valida objetivo propio de criatura MV ≤3, reanima al campo y soporta Cycling `{2}`; `RulingComplianceTests`, `KorvoldCompletionTests` (P-21). |
 | `Korvold.txt` | Vampiric Tutor | Efecto específico probado | Busca carta al tope y paga 2 vidas; `TutorsAndLandsRulingTests`. |
 | `Korvold.txt` | Warren Soultrader | Efecto específico probado | Paga vida, sacrifica otra criatura y crea Treasure; `CardAuditAndPhyrexianTests`. |
 | `Korvold.txt` | Wrenn and Seven | Efecto específico probado | Ultimate devuelve permanentes del cementerio y concede emblema sin tamaño máximo de mano; `EmblemsAndConvokeTests`. |
-| `Korvold.txt` | Zuran Orb | Solo definición o script | La prueba solo confirma rechazo cuando no queda tierra que sacrificar; no activa la habilidad con éxito; `CardAuditAndPhyrexianTests`. |
+| `Korvold.txt` | Zuran Orb | Efecto específico probado | Sacrificar una tierra controlada gana 2 vidas y rechaza activación sin tierras; `CardAuditAndPhyrexianTests`, `KorvoldCompletionTests` (P-21). |
 | `Kuja.txt` | Cornered by Black Mages | Efecto específico probado | El oponente elige criatura a sacrificar, se crea Wizard y se resuelve sin prompt si solo hay una criatura; `CardChoiceSpellsTests`. |
 | `Kuja.txt` | Infernal Plunge | Efecto específico probado | Sacrifica criatura como coste adicional antes de la pila y agrega `{R}{R}{R}` al resolver; `DiscardCostAndHandAbilitiesTests`. |
 | `Kuja.txt` | Insatiable Avarice | Efecto específico probado | Prueba Spree con tutor y pérdida de 3 vidas; la rama de robar tres no se verifica ahí; `MultiTargetAndCastOptionsBlockFourTests`. |
@@ -236,7 +236,7 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 | `lord_windgrace.txt` | Vesuva | Efecto específico probado | Entra girada como copia de tierra válida y recupera su identidad al salir; `StaticAndReplacementCardsTests`. |
 | `lord_windgrace.txt` | Worldsoul's Rage | Efecto específico probado | `{X}` daña jugador y permite elegir tierras de mano/cementerio para poner en el campo; `CardChoiceSpellsTests`. |
 | `polilla.txt` | Anger of the Gods | Efecto específico probado | Daño global de 3 y reemplazo de muerte por exilio en el turno; `RulingComplianceTests`. |
-| `polilla.txt`, `Kuja.txt` | Bedevil | Solo definición o script | Solo se valida la legalidad por tipo de objetivo, incluida una criatura animada; no se resuelve el hechizo; `GroupTwoRulingFixesTests`. |
+| `polilla.txt`, `Kuja.txt` | Bedevil | Efecto específico probado | Valida legalidad por tipo y destruye artefacto, criatura o planeswalker objetivo; `GroupTwoRulingFixesTests`, `KujaCompletionTests` (P-21). |
 | `polilla.txt` | Chandra, Awakened Inferno | Efecto específico probado | Emblema de daño en Upkeep, `-3` y `-X` con exilio; `EmblemsAndConvokeTests`. |
 | `polilla.txt` | Dismember | Efecto específico probado | Paga maná Phyrexiano con vidas y resuelve `-5/-5`; `CardAuditAndPhyrexianTests`. |
 | `polilla.txt` | Spiked Corridor // Torture Pit | Efecto específico probado | Desbloquea puertas, crea Devils y añade 2 al daño no-combate a oponente; `PreparedAdventureRoomAndMorbidTests`. |
@@ -347,6 +347,382 @@ Se buscaron nombres de cartas de las nueve listas antiguas en las suites de prue
 | `Bello The bard.txt` | Wandertale Mentor | Efecto específico probado | `{T}` añade `{R}` o `{G}` y Expend 4 pone contador `+1/+1`; `BelloCreaturesAndExpendTests` (P-21). |
 | `Bello The bard.txt` | Wear Down | Efecto específico probado | Destruye 1 artefacto/encantamiento o 2 con Gift; `StationAndGiftTests`. |
 | `Bello The bard.txt` | Weatherlight | Efecto específico probado | Daño de combate busca carta histórica en top 5; `AllSearchersPromptTests`. |
+| `lord_windgrace.txt` | Abundance | Efecto específico probado | Reemplaza robo por tierra o no-tierra elegida y conserva biblioteca vacía sin derrota; `StaticAndReplacementCardsTests`. |
+| `lord_windgrace.txt` | Ancient Greenwarden | Efecto específico probado | Jugar tierras desde cementerio y duplicación de disparadores Landfall; `StaticAndReplacementCardsTests`. |
+| `lord_windgrace.txt` | Augur of Autumn | Efecto específico probado | Tope visible, jugar tierras desde el tope y criaturas con Coven; `StaticAndReplacementCardsTests`. |
+| `lord_windgrace.txt` | Avenger of Zendikar | Efecto específico probado | ETB crea Plants 0/1 por tierra controlada y Landfall pone +1/+1 en cada Plant; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Azusa, Lost but Seeking | Efecto específico probado | Permite jugar dos tierras adicionales por turno; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Baloth Prime | Efecto específico probado | Disparo por tierra al cementerio y habilidad activada de sacrificio; `DeckCardsBlockTwoTests`. |
+| `lord_windgrace.txt` | Binding the Old Gods | Efecto específico probado | Busca carta Forest al campo girada y destrucción de permanente no tierra; `AllSearchersPromptTests`, `GroupOneCardChoiceTests`. |
+| `lord_windgrace.txt` | Burgeoning | Efecto específico probado | Cuando un oponente juega tierra, permite poner una tierra de la mano al campo; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Canyon Slough | Efecto específico probado | Cycling `{2}` desde la mano y subtipos Swamp/Mountain; `DiscardCostAndHandAbilitiesTests`. |
+| `lord_windgrace.txt` | Craterhoof Behemoth | Efecto específico probado | ETB otorga `+X/+X` y Trample hasta fin de turno a tus criaturas según tu cantidad de criaturas; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Crucible of Worlds | Efecto específico probado | Permite jugar tierras desde tu cementerio; `StaticAndReplacementCardsTests`. |
+| `lord_windgrace.txt` | Cultivator Colossus | Efecto específico probado | Estadísticas `*/*` iguales a tus tierras controladas en Capa 7a; `StarStatsAndLandAnimationTests`. |
+| `lord_windgrace.txt` | Dark Depths | Efecto específico probado | Entra con 10 contadores Ice; `{3}` quita contador; al quedar en 0 crea Marit Lage 20/20 Flying Indestructible; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Dread Presence | Efecto específico probado | Entra Swamp propio: elige robar y perder 1 vida o hacer 2 daño a cualquier objetivo y ganar 2 vidas; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Druid of Purification | Efecto específico probado | ETB permite a cada jugador destruir un artefacto o encantamiento que no controle su dueño; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Dryad of the Ilysian Grove | Efecto específico probado | Tierra adicional por turno y todas tus tierras ganan todos los tipos básicos; `SpellEffectsAndTargetingTests`. |
+| `lord_windgrace.txt` | Escape Tunnel | Efecto específico probado | Sacrificio busca básica girada y habilidad de imbloqueable para fuerza ≤ 2; `GroupFourRulingTests`. |
+| `lord_windgrace.txt` | Exsanguinate | Efecto específico probado | Con `{X}` drena vida a oponentes y suma vida al lanzador; `ActivatedAbilitiesAndTriggersTests`, `ModalAndXSpellTests`. |
+| `lord_windgrace.txt` | Fabled Passage | Efecto específico probado | Busca básica girada y la endereza si controlas 4+ tierras; `TutorsAndLandsRulingTests`. |
+| `lord_windgrace.txt` | Festering Thicket | Efecto específico probado | Entra girada, subtipos Swamp/Forest y Cycling `{2}`; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Gaze of Granite | Efecto específico probado | Destruye cada permanente no tierra con MV `<= X`; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Horizon Explorer | Efecto específico probado | Tierras propias entran enderezadas y busca básica con Lander; `AllSearchersPromptTests`. |
+| `lord_windgrace.txt` | Maestros Theater | Efecto específico probado | ETB se sacrifica, busca Island/Swamp/Mountain básica girada y gana 1 vida; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Moraug, Fury of Akoum | Efecto específico probado | Landfall en fase principal otorga combate adicional enderezando criaturas y `+1/+0` por cada ataque en el turno; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Mountain Valley | Efecto específico probado | Entra girada; `{T}`, sacrificar busca Mountain o Forest; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Need for Speed | Efecto específico probado | Sacrifica tierra para dar Haste hasta fin de turno a criatura objetivo; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Oracle of Mul Daya | Efecto específico probado | Tierra adicional por turno y permite ver/jugar tierras desde el tope de la biblioteca; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Prismatic Omen | Efecto específico probado | Concede los 5 tipos de tierra básica a todas tus tierras controladas; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Rampaging Baloths | Efecto específico probado | Landfall crea ficha Beast 4/4 verde; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Realms Uncharted | Efecto específico probado | Busca hasta 4 tierras de nombres distintos con división elegida por oponente; `GroupFourRulingTests`. |
+| `lord_windgrace.txt` | Reshape the Earth | Efecto específico probado | Busca hasta 10 tierras cualesquiera y las pone al campo giradas; `TutorsAndLandsRulingTests`. |
+| `lord_windgrace.txt` | Riveteers Overlook | Efecto específico probado | ETB se sacrifica, busca Swamp/Mountain/Forest básica girada y gana 1 vida; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Rocky Tar Pit | Efecto específico probado | Entra girada; `{T}`, sacrificar busca Swamp o Mountain; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Roiling Canopy | Efecto específico probado | Sacrifica tierra y busca básica girada; `GroupOneCardChoiceTests`. |
+| `lord_windgrace.txt` | Skyshroud Claim | Efecto específico probado | Busca hasta dos cartas Forest y las pone al campo enderezadas; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Smoldering Marsh | Efecto específico probado | Entra girada salvo controlar dos o más tierras básicas; `ProsperManaAndArtifactsTests`. |
+| `lord_windgrace.txt` | Spelunking | Efecto específico probado | Tierras propias entran enderezadas y ETB roba 1, permite poner tierra de la mano (+4 vidas si es Cave); `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Splendid Reclamation | Efecto específico probado | Devuelve al campo giradas todas las tierras de tu cementerio; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Sulfurous Springs | Efecto específico probado | `{T}` añade `{C}` gratis o `{B}`/`{R}` con 1 daño al controlador; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Szarel, Genesis Shepherd | Efecto específico probado | Permite jugar tierras del cementerio y al sacrificar otro permanente no-ficha en tu turno pone `+1/+1` igual a su fuerza; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Through the Forest Gate | Efecto específico probado | Búsqueda interactiva de tierras en biblioteca; `AllSearchersPromptTests`. |
+| `lord_windgrace.txt` | Tiller Engine | Efecto específico probado | Cuando una tierra propia entra girada elige enderezarla o girar permanente no tierra rival; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Tireless Tracker | Efecto específico probado | Landfall investiga (Clue) y sacrificar Clue añade contador `+1/+1`; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Titania, Protector of Argoth | Efecto específico probado | ETB devuelve tierra del cementerio y tierra propia al cementerio crea Elemental 5/3; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Torment of Hailfire | Efecto específico probado | Ejecuta X iteraciones de perder 3 vidas / sacrificar / descartar por oponente; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Vernal Fen | Efecto específico probado | Entra girada salvo controlar dos o más tierras básicas y produce `{B}` o `{G}`; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Will of the Sultai | Efecto específico probado | Modal (ambos modos si controlas comandante): muele 3 y recupera tierras giradas, y/o pone X contadores `+1/+1` + Trample; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | World Shaper | Efecto específico probado | Al atacar muele 3; al morir devuelve giradas todas las tierras del cementerio; `WindgraceCompletionTests` (P-21). |
+| `lord_windgrace.txt` | Ziatora's Proving Ground | Efecto específico probado | Entra girada, subtipos Swamp/Mountain/Forest y Cycling `{3}`; `WindgraceCompletionTests` (P-21). |
+| `Kuja.txt` | Act on Impulse | Efecto específico probado | Exilia las 3 cartas superiores con permiso jugable este turno; `PlayFromExileBlockTwoTests`. |
+| `Kuja.txt` | Battle Hymn | Efecto específico probado | Añade `{R}` por cada criatura controlada; `GroupTwoRulingFixesTests`. |
+| `Kuja.txt` | Chef's Kiss | Efecto específico probado | Toma control, copia y redirige objetivo único en pila; `StackManipulationAndCopyTests`. |
+| `Kuja.txt` | Circle of Power | Efecto específico probado | Roba 2, pierde 2 vidas, crea Wizard 0/1 y da `+1/+0` y Lifelink a Wizards; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Collective Inferno | Efecto específico probado | Convoke y reemplazo de daño adicional según contadores/tipo elegido; `StaticAndReplacementCardsTests`, `EmblemsAndConvokeTests`. |
+| `Kuja.txt` | Commander's Sphere | Efecto específico probado | `{T}` añade color de identidad del comandante y sacrificar roba 1 carta; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Dark Petition | Efecto específico probado | Busca cualquier carta a la mano y con Spell Mastery añade `{B}{B}{B}`; `TutorsAndLandsRulingTests`. |
+| `Kuja.txt` | Demand Answers | Efecto específico probado | Coste adicional sacrificar artefacto o descartar carta; roba 2 cartas; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Desperate Ritual | Efecto específico probado | Añade `{R}{R}{R}`; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Diabolic Intent | Efecto específico probado | Coste adicional sacrificar criatura y busca cualquier carta a la mano; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Dragonskull Summit | Efecto específico probado | Entra girada salvo controlar Swamp o Mountain; `ProsperManaAndArtifactsTests`. |
+| `Kuja.txt` | Dreadhorde Arcanist | Efecto específico probado | Al atacar lanza instantáneo o conjuro del cementerio (MV <= fuerza) gratis y lo exilia al resolver; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Dual Casting | Efecto específico probado | Aura que concede habilidad activada de copiar instantáneo o conjuro; `StackManipulationAndCopyTests`. |
+| `Kuja.txt` | Dualcaster Mage | Efecto específico probado | Flash y ETB copia instantáneo o conjuro en la pila con nuevos objetivos; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Fatal Push | Efecto específico probado | Destruye criatura de MV <= 2 o MV <= 4 con Revolt; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Fated Firepower | Efecto específico probado | Reemplazo de daño adicional ligado a contadores Fire; `StaticAndReplacementCardsTests`. |
+| `Kuja.txt` | Feed the Swarm | Efecto específico probado | Destruye criatura o encantamiento rival y pierde vida igual a su MV; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Fellwar Stone | Efecto específico probado | Produce colores que pueda generar una tierra rival; `ProsperManaAndArtifactsTests`. |
+| `Kuja.txt` | Fury Storm | Efecto específico probado | Copia hechizo objetivo más copias adicionales por lanzamientos del comandante; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Great Hall of the Biblioplex | Efecto específico probado | `{T}, Pay 1 life` añade color, `{5}` anima como Wizard 2/4 que gana `+1/+0` con instantáneos/conjuros; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Guttersnipe | Efecto específico probado | Cada instantáneo o conjuro propio hace 2 daños a cada oponente; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Harmonic Prodigy | Efecto específico probado | Prowess y duplica disparadores de Wizards/Shamans propios; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Hellish Rebuke | Efecto específico probado | Permanentes rivales que dañen al lanzador este turno se sacrifican y su controlador pierde 2 vidas; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Kuja, Genome Sorcerer | Efecto específico probado | End Step crea Wizard 0/1 girado, transforma con 4+ Wizards en Trance Kuja y duplica daño de Wizards; `KujaCompletionTests` (P-21), `DamageReplacementAndPowerDoublerTests`. |
+| `Kuja.txt` | Luxury Suite | Efecto específico probado | Entra enderezada con dos o más oponentes; `ProsperManaAndArtifactsTests`. |
+| `Kuja.txt` | Mages' Contest | Efecto específico probado | Puja interactiva de vidas; el ganador pierde esas vidas y si gana el lanzador contrarresta el hechizo; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Might of the Meek | Efecto específico probado | Otorga Trample hasta fin de turno (+1/+0 con Mouse) y roba 1 carta; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Mind Stone | Efecto específico probado | `{T}` añade `{C}` y `{1}, {T}`, sacrificar roba 1 carta; `MultiDeckStaticAndManaStaplesTests`, `YgraDeckCompletionTests`. |
+| `Kuja.txt` | Mishra's Bauble | Efecto específico probado | `{T}`, sacrificar revela el tope de biblioteca objetivo y roba 1 carta en el próximo Upkeep; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Night's Whisper | Efecto específico probado | Roba 2 cartas y pierde 2 vidas; `MultiDeckStapleTriggersTests`. |
+| `Kuja.txt` | Peer into the Abyss | Efecto específico probado | Jugador objetivo roba mitad de biblioteca y pierde mitad de vidas; `ProsperSpellsTests`. |
+| `Kuja.txt` | Phyrexian Arena | Efecto específico probado | Upkeep roba 1 carta y pierde 1 vida; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Pile On | Efecto específico probado | Convoke, destruye criatura o planeswalker y Surveil 2; `EmblemsAndConvokeTests`. |
+| `Kuja.txt` | Plumb the Forbidden | Efecto específico probado | Sacrifica criaturas opcionales creando 1 copia por sacrificio; roba 1 y pierde 1 vida; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Pyretic Ritual | Efecto específico probado | Añade `{R}{R}{R}`; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Pyroblast | Efecto específico probado | Modal: contrarresta hechizo azul o destruye permanente azul; `ModalAndXSpellTests`. |
+| `Kuja.txt` | Rakdos Locket | Efecto específico probado | `{T}` añade `{B}` o `{R}` y `{4}, {T}`, sacrificar roba 2 cartas; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Rakdos Signet | Efecto específico probado | `{1}, {T}` añade `{B}{R}`; `ManaCostAndPaymentTests`. |
+| `Kuja.txt` | Red Elemental Blast | Efecto específico probado | Modal: contrarresta hechizo azul o destruye permanente azul; `ModalAndXSpellTests`. |
+| `Kuja.txt` | Repeated Reverberation | Efecto específico probado | Copia dos veces el siguiente instantáneo, conjuro o habilidad de lealtad; `StackManipulationAndCopyTests`. |
+| `Kuja.txt` | Reverberate | Efecto específico probado | Copia instantáneo o conjuro objetivo en la pila con nuevos objetivos; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Sazacap's Brew | Efecto específico probado | Gift Fish, descarte adicional, roba 2 y `+2/+0`; `StationAndGiftTests`. |
+| `Kuja.txt` | Scheming Symmetry | Efecto específico probado | Dos jugadores buscan carta al tope de su biblioteca; `AllSearchersPromptTests`. |
+| `Kuja.txt` | Seer's Lantern | Efecto específico probado | `{T}` añade `{C}` y `{2}, {T}` ejecuta Scry 1; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Sign in Blood | Efecto específico probado | Jugador objetivo roba 2 cartas y pierde 2 vidas; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Solemn Simulacrum | Efecto específico probado | ETB busca básica girada y al morir roba 1 carta; `ActivatedAbilitiesAndTriggersTests`. |
+| `Kuja.txt` | Terminate | Efecto específico probado | Destruye criatura objetivo sin regeneración; `AurasAndVehiclesBlockThreeTests`, `BelloVehiclesEnchantmentsAndSpellsTests`. |
+| `Kuja.txt` | Thrill of Possibility | Efecto específico probado | Coste adicional de descartar 1 carta y roba 2; `DiscardCostAndHandAbilitiesTests`. |
+| `Kuja.txt` | Tomik, Izzet Sparkmage | Efecto específico probado | Añade `+1` al daño no-combate a oponentes o sus permanentes; `DamageReplacementAndPowerDoublerTests`. |
+| `Kuja.txt` | Tormenting Voice | Efecto específico probado | Coste adicional de descartar 1 carta y roba 2; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Transpose | Efecto específico probado | Roba 1, descarta 1, pierde 1 vida, crea Wizard 0/1 desde mano y Rebound al siguiente Upkeep; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Twinflame | Efecto específico probado | Crea ficha copia con Haste de criatura controlada y la exilia en el próximo End Step; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Unexpected Windfall | Efecto específico probado | Descarta 1 carta, roba 2 y crea 2 Treasures; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Wayfarer's Bauble | Efecto específico probado | `{2}, {T}`, sacrificar busca básica al campo girada; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Wheel of Misfortune | Efecto específico probado | Elección secreta de número por jugador: el máximo recibe daño y quienes no eligen el mínimo descartan y roban 7; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Wrenn's Resolve | Efecto específico probado | Exilia las 2 cartas superiores con permiso jugable hasta fin del próximo turno; `KujaCompletionTests` (P-21). |
+| `Kuja.txt` | Zada, Hedron Grinder | Efecto específico probado | Copia hechizo de objetivo único para cada otra criatura propia; `StackManipulationAndCopyTests`. |
+| `Kuja.txt` | Zealous Conscripts | Efecto específico probado | Haste y ETB toma control de permanente objetivo hasta fin de turno, lo endereza y le da Haste; `KujaCompletionTests` (P-21). |
+| `polilla.txt` | All Will Be One | Efecto específico probado | Poner contadores en permanente dispara daño a objetivo rival; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Ash Barrens | Efecto específico probado | `{T}` añade `{C}` y Basic landcycling `{1}` busca básica a la mano; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Basilisk Collar | Efecto específico probado | Equip `{2}` concede Deathtouch y Lifelink en Capa 6; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Blackcleave Cliffs | Efecto específico probado | Entra girada salvo controlar dos o menos otras tierras y añade `{B}` o `{R}`; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Blood Artist | Efecto específico probado | Criatura que muere drena 1 vida a jugador objetivo; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Bloodfell Caves | Efecto específico probado | Entra girada, ETB gana 1 vida y añade `{B}` o `{R}`; `KeywordsAndPreventionBlockThreeTests`. |
+| `polilla.txt` | Brash Taunter | Efecto específico probado | Indestructible, lucha activada y al recibir daño hace ese daño a oponente; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Enchanter's Bane | Efecto específico probado | End Step ofrece al controlador del encantamiento objetivo sacrificarlo o recibir daño igual a su MV; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Exotic Orchard | Efecto específico probado | Produce colores que pueda generar una tierra rival sin recursión infinita; `TutorsAndLandsRulingTests`. |
+| `polilla.txt` | Falkenrath Noble | Efecto específico probado | Criatura que muere drena 1 vida a jugador objetivo; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Fate Unraveler | Efecto específico probado | Cada vez que un oponente roba una carta recibe 1 daño; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Fear of Burning Alive | Efecto específico probado | ETB y Delirium disparan daño adicional; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Foreboding Ruins | Efecto específico probado | Entra enderezada revelando Swamp o Mountain de la mano; `ProsperManaAndArtifactsTests`, `TutorsAndLandsRulingTests`. |
+| `polilla.txt` | Geothermal Bog | Efecto específico probado | Entra girada con subtipos Swamp y Mountain; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Grab the Prize | Efecto específico probado | Coste adicional de descartar 1 carta, roba 2 y 2 daño si no era tierra; `DiscardCostAndHandAbilitiesTests`. |
+| `polilla.txt` | Graven Cairns | Efecto específico probado | Filterland `{B/R}` produce `{B}{B}`, `{B}{R}` o `{R}{R}`; `MultiverseCompletionLandsTests`. |
+| `polilla.txt` | Gray Merchant of Asphodel | Efecto específico probado | ETB drena vida según devoción a negro; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Imp's Mischief | Efecto específico probado | Redirige objetivo único en la pila y pierde vida igual al MV; `StackManipulationAndCopyTests`. |
+| `polilla.txt` | Infernal Grasp | Efecto específico probado | Destruye criatura objetivo y el lanzador pierde 2 vidas; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Jet Medallion | Efecto específico probado | Reduce `{1}` el coste de hechizos negros controlados; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Karazikar, the Eye Tyrant | Efecto específico probado | Al atacar gira criatura defensora; ataque entre oponentes hace robar 1 y perder 1 vida a ambos; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Leechridden Swamp | Efecto específico probado | Entra girada, subtipo Swamp y `{B}, {T}` drena 1 con 2+ permanentes negros; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Malakir Rebirth // Malakir Mire | Efecto específico probado | Cara frontal devuelve criatura al morir pagando 2 vidas; cara posterior tierra girada `{B}`; `DoubleFacedAndTokenTests`. |
+| `polilla.txt` | Massacre Wurm | Efecto específico probado | ETB da `-2/-2` a criaturas rivales y drenaje de 2 vidas al morir; `GroupTwoRulingFixesTests`. |
+| `polilla.txt` | Mogis, God of Slaughter | Efecto específico probado | Devoción B+R < 7 quita tipo Creature; Upkeep rival ofrece sacrificar criatura o 2 daño; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Ob Nixilis Reignited | Efecto específico probado | `+1` roba/pierde vida, `-3` destruye criatura y `-8` emblema; `EmblemsAndConvokeTests`, `PlaneswalkerCombatAndDamageTests`. |
+| `polilla.txt` | Ob Nixilis, Captive Kingpin | Efecto específico probado | Oponente pierde exactamente 1 vida → `+1/+1` y exilia tope jugable; `PlayFromExileBlockTwoTests`. |
+| `polilla.txt` | Painful Quandary | Efecto específico probado | Cada hechizo rival exige descartar 1 carta o perder 5 vidas; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Persistent Constrictor | Efecto específico probado | Upkeep rival pierde 1 vida y `-1/-1` opcional a criatura rival; Persist devuelve con `-1/-1`; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Pestilence | Efecto específico probado | `{B}` hace 1 daño a cada criatura y jugador; End Step sin criaturas se sacrifica; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Rakdos Charm | Efecto específico probado | Tres modos: exiliar cementerio, destruir artefacto o daño por criaturas; `ModalAndXSpellTests`, `DamageReplacementAndPowerDoublerTests`. |
+| `polilla.txt` | Rakdos, Lord of Riots | Efecto específico probado | Restricción de lanzamiento y reducción de coste de criaturas por vida perdida rival; `StaticAndReplacementCardsTests`. |
+| `polilla.txt` | Roiling Vortex | Efecto específico probado | Upkeep 1 daño, castigo a hechizos gratis y `{R}` impide ganar vida ese turno; `DeckCardsBlockTwoTests`, `KeywordsAndPreventionBlockThreeTests`. |
+| `polilla.txt` | Scorpion's Sting | Efecto específico probado | Criatura objetivo recibe `-3/-3` hasta fin de turno; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Séance Board | Efecto específico probado | Morbid añade contadores Soul y genera maná según contadores; `PreparedAdventureRoomAndMorbidTests`. |
+| `polilla.txt` | Shadowblood Ridge | Efecto específico probado | `{1}, {T}` añade `{B}{R}`; `ProsperManaAndArtifactsTests`. |
+| `polilla.txt` | Shivan Gorge | Efecto específico probado | `{T}` añade `{C}` y `{2}{R}, {T}` hace 1 daño a cada oponente; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Solphim, Mayhem Dominus | Efecto específico probado | Duplica daño no-combate a oponentes y sus permanentes; `DamageReplacementAndPowerDoublerTests`, `LayerAndDamageReplacementTests`. |
+| `polilla.txt` | Spinerock Knoll | Efecto específico probado | Hideaway 4 al entrar y permiso gratis si un oponente recibió 7+ daño; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Sulfuric Vortex | Efecto específico probado | Upkeep hace 2 daño al jugador activo e impide ganar vidas; `KeywordsAndPreventionBlockThreeTests`, `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Syr Konrad, the Grim | Efecto específico probado | Dispara 1 daño a cada oponente cuando mueren/dejan cementerio criaturas y `{1}{B}` muele; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Tainted Peak | Efecto específico probado | `{T}` añade `{C}`, o `{B}`/`{R}` si controlas un Swamp; `TutorsAndLandsRulingTests`. |
+| `polilla.txt` | Talisman of Indulgence | Efecto específico probado | `{T}` añade `{C}` gratis o `{B}`/`{R}` haciéndose 1 daño; `ProsperManaAndArtifactsTests`. |
+| `polilla.txt` | Temple of Malice | Efecto específico probado | Entra girada, ETB dispara Scry 1 y añade `{B}` o `{R}`; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Temple of the False God | Efecto específico probado | Añade `{C}{C}` solo si controlas 5 o más tierras; `TutorsAndLandsRulingTests`. |
+| `polilla.txt` | The Lord of Pain | Efecto específico probado | Oponentes no ganan vida y el primer hechizo de cada turno hace daño igual a su MV a otro jugador; `KeywordsAndPreventionBlockThreeTests`, `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | The Red Terror | Efecto específico probado | Cada vez que una fuente roja propia hace daño añade contador `+1/+1`; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | The Rollercrusher Ride | Efecto específico probado | Con Delirium duplica daño no-combate a criaturas rivales; `DeckCardsBlockTwoTests`. |
+| `polilla.txt` | Thought Vessel | Efecto específico probado | Elimina tamaño máximo de mano y añade `{C}`; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Torbran, Thane of Red Fell | Efecto específico probado | Fuentes rojas propias hacen `+2` daño adicional a oponentes y sus permanentes; `LayerAndDamageReplacementTests`. |
+| `polilla.txt` | Tragic Slip | Efecto específico probado | Da `-1/-1` o `-13/-13` con Morbid hasta fin de turno; `CardAuditAndPhyrexianTests`. |
+| `polilla.txt` | Untimely Malfunction | Efecto específico probado | Modal: destruye artefacto, redirige objetivo o impide bloquear; `StackManipulationAndCopyTests`. |
+| `polilla.txt` | Witch's Clinic | Efecto específico probado | `{T}` añade `{C}` y `{2}, {T}` concede Lifelink al comandante objetivo; `PolillaCompletionTests` (P-21). |
+| `polilla.txt` | Withering Torment | Efecto específico probado | Destruye criatura o encantamiento objetivo y pierde 2 vidas; `PolillaCompletionTests` (P-21). |
+| `Korvold.txt` | Ad Nauseam | Efecto específico probado | Revela tope a la mano perdiendo vida igual al MV con bucle opcional de continuar o detener; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Aftermath Analyst | Efecto específico probado | ETB muele 3 cartas y `{3}{G}`, sacrificar devuelve todas las tierras del cementerio giradas; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Cabal Coffers | Efecto específico probado | `{2}, {T}` añade `{B}` por cada Swamp controlado (incluyendo efecto de Urborg); `ProsperManaAndArtifactsTests` (P-24). |
+| `Korvold.txt` | Cavalier of Flame | Efecto específico probado | `{1}{R}` da `+1/+0` y Haste, ETB descarta/roba y al morir hace daño por tierras en cementerio; `DiscardCostAndHandAbilitiesTests`, `CardAuditAndPhyrexianTests`. |
+| `Korvold.txt` | Chandra's Ignition | Efecto específico probado | Criatura objetivo hace daño igual a su fuerza a cada otra criatura y cada oponente; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Chatterfang, Squirrel General | Efecto específico probado | Al crear fichas crea además igual cantidad de Squirrels 1/1 y `{B}`, sacrificar Squirrels da `+X/-X`; `NewDeckCommanderMechanicsTests`, `ActivatedAbilitiesAndTriggersTests`. |
+| `Korvold.txt` | Chthonian Nightmare | Efecto específico probado | ETB otorga 3 `{E}` y a velocidad de conjuro sacrifica criatura y vuelve a la mano pagando `{E}` para reanimar criatura; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | City of Brass | Efecto específico probado | `{T}` añade cualquier color de maná y dispara 1 daño al controlador al girarse; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Deathcap Glade | Efecto específico probado | Entra girada salvo controlar 2+ otras tierras y añade `{B}` o `{G}`; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Deathrite Shaman | Efecto específico probado | Exilia tierra de cementerio para 1 maná de cualquier color, instantáneo/conjuro para drenar 2 a oponentes y criatura para ganar 2 vidas; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Defense Grid | Efecto específico probado | Aumenta en `{3}` el coste de hechizos lanzados fuera del turno propio; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Dosan the Falling Leaf | Efecto específico probado | Restringe el lanzamiento de hechizos únicamente al turno del jugador activo; `StaticAndReplacementCardsTests`. |
+| `Korvold.txt` | Dryad Arbor | Efecto específico probado | Tierra criatura Forest 1/1 verde con mareo de invocación y buscable por subtipo; `TutorsAndLandsRulingTests`, `DeckLibrarySearchTests`. |
+| `Korvold.txt` | Evendo Brushrazer | Efecto específico probado | Sacrifica tierra para exiliar tope jugable este turno y añade `{R}`/`{G}` según sacrificios; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Evendo, Waking Haven | Efecto específico probado | Station acumula contadores y al umbral genera `{G}` por cada criatura controlada; `StationAndGiftTests`. |
+| `Korvold.txt` | Exploration | Efecto específico probado | Permite jugar una tierra adicional en cada turno propio; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Hearthhull, the Worldseed | Efecto específico probado | Station desbloquea robo/tierras adicionales y drenaje al sacrificar tierras; `StationAndGiftTests`. |
+| `Korvold.txt` | Ignoble Hierarch | Efecto específico probado | Exalted da `+1/+1` al atacante solitario y `{T}` añade `{B}`, `{R}` o `{G}`; `CombatTriggersAndTrampleTests`. |
+| `Korvold.txt` | Imperial Recruiter | Efecto específico probado | ETB busca criatura de fuerza 2 o menos en la biblioteca y la pone en la mano; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Impulsive Pilferer | Efecto específico probado | Al morir crea un Treasure y soporta Encore desde el cementerio; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Lotus Cobra | Efecto específico probado | Landfall permite añadir 1 maná del color elegido; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Lumra, Bellow of the Woods | Efecto específico probado | P/T iguales a tierras controladas; ETB muele 4 y devuelve todas las tierras del cementerio giradas; `StarStatsAndLandAnimationTests`, `ActivatedAbilitiesAndTriggersTests`. |
+| `Korvold.txt` | Mahadi, Emporium Master | Efecto específico probado | End Step crea un Treasure por cada criatura que murió este turno; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Nissa, Resurgent Animist | Efecto específico probado | Landfall añade `{G}` o cualquier color y la segunda vez cada turno revela hasta Elf/Elemental a la mano; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Opposition Agent | Efecto específico probado | Flash e intercepta búsquedas rivales exiliando la carta para que puedas jugarla; `StaticAndReplacementCardsTests`, `TutorsAndLandsRulingTests`. |
+| `Korvold.txt` | Polluted Delta | Efecto específico probado | Paga 1 vida y se sacrifica para buscar Island o Swamp al campo; `MultiverseCompletionLandsTests` (P-21). |
+| `Korvold.txt` | Ragavan, Nimble Pilferer | Efecto específico probado | Daño de combate a jugador crea Treasure y exilia tope rival jugable; `CombatTriggersAndTrampleTests`. |
+| `Korvold.txt` | Rain of Filth | Efecto específico probado | Concede a tus tierras hasta fin de turno «Sacrificar esta tierra: añade `{B}`»; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Ruthless Technomancer | Efecto específico probado | ETB ofrece sacrificar otra criatura para crear Treasures iguales a su fuerza; `{2}{B}`, sacrificar X artefactos reanima criatura de fuerza <= X; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Rydia, Summoner of Mist | Efecto específico probado | Landfall ofrece descartar 1 para robar 1; `{X}, {T}` a conjuro reanima Saga del cementerio con contador Finality y Haste; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Shifting Woodland | Efecto específico probado | Entra girada salvo Forest y con Delirium `{2}{G}{G}` copia permanente de tu cementerio hasta fin de turno; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Simian Spirit Guide | Efecto específico probado | Habilidad de maná desde la mano exilia la carta y añade `{R}`; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Skittering Precursor | Efecto específico probado | Al sacrificar otro permanente no ficha crea un Eldrazi Spawn 0/1; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Snow-Covered Forest | Soporte genérico probado | Tierra básica de nieve usada en pruebas de juego y producción de maná. |
+| `Korvold.txt` | Snow-Covered Mountain | Soporte genérico probado | Tierra básica de nieve usada en pruebas de juego y producción de maná. |
+| `Korvold.txt` | Snow-Covered Swamp | Soporte genérico probado | Tierra básica de nieve usada en pruebas de juego y producción de maná. |
+| `Korvold.txt` | Spire Garden | Efecto específico probado | Entra enderezada con dos o más oponentes (3P/4P) y añade `{R}` o `{G}`; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Squandered Resources | Efecto específico probado | Sacrificar una tierra añade 1 maná de un color que pueda producir; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Strip Mine | Efecto específico probado | `{T}` añade `{C}` y `{T}`, sacrificar destruye tierra objetivo; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Summer Bloom | Efecto específico probado | Permite jugar hasta tres tierras adicionales este turno; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Temur Battle Rage | Efecto específico probado | Concede Double Strike y con Ferocious (fuerza >= 4) también Trample hasta fin de turno; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Tinder Wall | Efecto específico probado | Sacrificar añade `{R}{R}` y `{R}`, sacrificar hace 2 daño a criatura bloqueada; `CardAuditAndPhyrexianTests`. |
+| `Korvold.txt` | Undergrowth Stadium | Efecto específico probado | Entra enderezada con dos o más oponentes (3P/4P) y añade `{B}` o `{G}`; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Urborg, Tomb of Yawgmoth | Efecto específico probado | Concede subtipo Swamp y producción de `{B}` a todas las tierras en Capa 4; `SpellEffectsAndTargetingTests`. |
+| `Korvold.txt` | Veil of Summer | Efecto específico probado | Roba 1 si un oponente lanzó azul/negro este turno, protege hechizos propios de contrarrestar y da Hexproof de azul/negro; `StaticAndReplacementCardsTests`, `KeywordsAndPreventionBlockThreeTests`. |
+| `Korvold.txt` | Verdant Catacombs | Efecto específico probado | Paga 1 vida y se sacrifica para buscar Swamp o Forest al campo; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Warrior's Oath | Efecto específico probado | Concede un turno extra tras el actual y hace perder la partida en el End Step de ese turno extra; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Wasteland | Efecto específico probado | `{T}` añade `{C}` y `{T}`, sacrificar destruye tierra no básica objetivo; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Wooded Foothills | Efecto específico probado | Paga 1 vida y se sacrifica para buscar Mountain o Forest al campo; `KorvoldCompletionTests` (P-21). |
+| `Korvold.txt` | Yavimaya, Cradle of Growth | Efecto específico probado | Concede subtipo Forest y producción de `{G}` a todas las tierras en Capa 4; `StaticAndReplacementCardsTests`. |
+| `neko waifu.txt` | Alisaie Leveilleur | Efecto específico probado | First strike, Partner with Alphinaud ETB y Dualcast reduce en `{2}` el segundo hechizo del turno; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Alphinaud Leveilleur | Efecto específico probado | Vigilance, Partner with Alisaie ETB y Eukrasia roba 1 carta al lanzar el segundo hechizo del turno; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | An Offer You Can't Refuse | Efecto específico probado | Contrarresta hechizo no criatura objetivo y su controlador crea 2 fichas Treasure; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Arcane Sanctum | Efecto específico probado | Entra girada y añade `{W}`, `{U}` o `{B}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Azorius Chancery | Efecto específico probado | Entra girada, ETB devuelve una tierra propia a la mano y `{T}` añade `{W}{U}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Baral, Chief of Compliance | Efecto específico probado | Reduce `{1}` instantáneos/conjuros y dispara loot al contrarrestar hechizos; `DeckCardsBlockTwoTests`. |
+| `neko waifu.txt` | Censor | Efecto específico probado | Contrarresta hechizo objetivo salvo pagar `{1}` y soporta Cycling `{U}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Choked Estuary | Efecto específico probado | Entra girada salvo revelar Island o Swamp de la mano y añade `{U}` o `{B}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Contaminated Aquifer | Efecto específico probado | Entra girada con subtipos Island y Swamp; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Counterspell | Efecto específico probado | Contrarresta hechizo objetivo en la pila; `SpellEffectsAndTargetingTests`. |
+| `neko waifu.txt` | Curiosity | Efecto específico probado | Aura; cuando la criatura encantada hace daño a un oponente permite robar 1 carta; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Darkwater Catacombs | Efecto específico probado | `{1}, {T}` añade `{U}{B}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Desolate Mire | Efecto específico probado | `{1}, {T}` añade `{W}{B}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Dimir Aqueduct | Efecto específico probado | Entra girada, ETB devuelve una tierra propia a la mano y `{T}` añade `{U}{B}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Disallow | Efecto específico probado | Contrarresta hechizo, habilidad activada o habilidad disparada objetivo en la pila; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Drowned Catacomb | Efecto específico probado | Entra girada salvo controlar Island o Swamp; `MultiverseCompletionLandsTests` (P-21). |
+| `neko waifu.txt` | Emet-Selch of the Third Seat | Efecto específico probado | Reduce `{2}` hechizos desde cementerio y al perder vida un oponente (1/turno) lanza instantáneo/conjuro del cementerio exiliándolo al resolver; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Fandaniel, Telophoroi Ascian | Efecto específico probado | Instantáneo/conjuro dispara Surveil 1 y en End Step cada oponente sacrifica criatura no-ficha o pierde 2 vidas por instantáneo/conjuro en tu cementerio; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Fetid Heath | Efecto específico probado | Filterland `{W/B}` añade `{W}{W}`, `{W}{B}` o `{B}{B}`; `MultiverseCompletionLandsTests` (P-21). |
+| `neko waifu.txt` | Glacial Fortress | Efecto específico probado | Entra girada salvo controlar Plains o Island; `MultiverseCompletionLandsTests` (P-21). |
+| `neko waifu.txt` | Grand Arbiter Augustin IV | Efecto específico probado | Reduce `{1}` hechizos blancos y `{1}` azules propios y suma `{1}` de impuesto a oponentes; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Helm of the Ghastlord | Efecto específico probado | Aura; da `+1/+1` y robo si la criatura es azul, `+1/+1` y descarte rival si es negra; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Idyllic Beachfront | Efecto específico probado | Entra girada con subtipos Plains e Island; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Into the Story | Efecto específico probado | Cuesta `{3}` menos si un oponente tiene 7+ cartas en cementerio y roba 4 cartas; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Island | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná. |
+| `neko waifu.txt` | Isolated Chapel | Efecto específico probado | Entra girada salvo controlar Plains o Swamp; `MultiverseCompletionLandsTests` (P-21). |
+| `neko waifu.txt` | Jin-Gitaxias | Efecto específico probado | Cara frontal roba con no criatura MV ≥3 y `{3}{U}` con 7+ cartas transforma en `The Great Synthesis` (Capítulos I–III y regreso frontal); `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Lyse Hext | Efecto específico probado | Prowess, reduce `{1}` hechizos no criatura y gana Double strike tras lanzar 2+ hechizos no criatura en el turno; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Mana Leak | Efecto específico probado | Contrarresta hechizo objetivo salvo que su controlador pague `{3}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Observed Stasis | Efecto específico probado | Flash, encanta criatura rival, ETB saca de combate y roba por criaturas giradas; quita habilidades y bloquea atacar/bloquear; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Ophidian Eye | Efecto específico probado | Flash Aura; cuando la criatura encantada hace daño a un oponente permite robar 1 carta; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Path to Exile | Efecto específico probado | Exilia criatura objetivo y permite a su controlador buscar una tierra básica girada; `AminatouDeckCoverageTests` (P-21). |
+| `neko waifu.txt` | Plains | Soporte genérico probado | Tierra básica usada en pruebas de juego y producción de maná. |
+| `neko waifu.txt` | Port Town | Efecto específico probado | Entra girada salvo revelar Plains o Island de la mano y añade `{W}` o `{U}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Prairie Stream | Efecto específico probado | Entra girada salvo controlar 2+ tierras básicas con subtipos Plains e Island; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Primal Amulet | Efecto específico probado | Reduce `{1}` instantáneos/conjuros, acumula contadores de carga y transforma en `Primal Wellspring`; `DoubleFacedAndTokenTests`. |
+| `neko waifu.txt` | Propaganda | Efecto específico probado | Impone coste de ataque `{2}` por cada criatura que te ataque; `StaticAndReplacementCardsTests`. |
+| `neko waifu.txt` | Relic of Legends | Efecto específico probado | `{T}` o girar una criatura legendaria enderezada propia añade 1 maná de cualquier color; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Scavenger Grounds | Efecto específico probado | `{T}` añade `{C}` y `{2}, {T}`, sacrificar un Desert exilia todos los cementerios; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Shineshadow Snarl | Efecto específico probado | Entra girada salvo revelar Plains o Swamp de la mano y añade `{W}` o `{B}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Skycloud Expanse | Efecto específico probado | `{1}, {T}` añade `{W}{U}`; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Starfall Invocation | Efecto específico probado | Destruye todas las criaturas y con Gift devuelve criatura del cementerio; `StationAndGiftTests`. |
+| `neko waifu.txt` | Sunken Hollow | Efecto específico probado | Entra girada salvo controlar 2+ tierras básicas con subtipos Island y Swamp; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Sunken Ruins | Efecto específico probado | Filterland `{U/B}` añade `{U}{U}`, `{U}{B}` o `{B}{B}`; `MultiverseCompletionLandsTests` (P-21). |
+| `neko waifu.txt` | Sunlit Marsh | Efecto específico probado | Entra girada con subtipos Plains y Swamp; `NekoWaifuCompletionTests` (P-21). |
+| `neko waifu.txt` | Swords to Plowshares | Efecto específico probado | Exilia criatura objetivo y su controlador gana vida igual a su fuerza; `SpellEffectsAndTargetingTests`. |
+| `neko waifu.txt` | Underground River | Efecto específico probado | Painland añade `{C}` sin daño o `{U}`/`{B}` haciéndose 1 daño; `AminatouCompletionLandsTests` (P-21). |
+| `neko waifu.txt` | White Auracite | Efecto específico probado | `{T}` añade `{W}` y ETB exilia permanente no tierra rival hasta que salga del campo; `NekoWaifuCompletionTests` (P-21). |
+| `chunli.txt` | Adarkar Wastes | Efecto específico probado | Painland añade `{C}` sin daño o `{W}`/`{U}` haciéndose 1 daño; `AminatouCompletionLandsTests` (P-21). |
+| `chunli.txt` | Aetherize | Efecto específico probado | Devuelve todas las criaturas atacantes a las manos de sus propietarios; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Arch of Orazca | Efecto específico probado | `{5}, {T}` roba 1 carta si controlas 10 o más permanentes; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Archmage Emeritus | Efecto específico probado | Magecraft roba 1 carta cada vez que lanzas o copias un instantáneo o conjuro; `NewDeckCommanderMechanicsTests`, `ActivatedAbilitiesAndTriggersTests`. |
+| `chunli.txt` | Bilbo's Gambit | Efecto específico probado | Gift carta; roba cartas y dispara efectos de Gift; `StationAndGiftTests`. |
+| `chunli.txt` | Case of the Ransacked Lab | Efecto específico probado | Reduce `{1}` instantáneos/conjuros, se resuelve en End Step con 4+ lanzados y resuelto roba 1 por cada instantáneo/conjuro; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Castle Vantress | Efecto específico probado | Entra girada salvo Island y `{2}{U}{U}, {T}` ejecuta Scry 2; `CardChoiceContinuationTests`. |
+| `chunli.txt` | Condemn | Efecto específico probado | Pone criatura atacante objetivo al fondo de la biblioteca y su controlador gana vida igual a su resistencia; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Consider | Efecto específico probado | Surveil 1 interactivo y roba 1 carta; `CardChoiceSpellsTests`. |
+| `chunli.txt` | Curate | Efecto específico probado | Surveil 2 interactivo y roba 1 carta; `CardChoiceSpellsTests`. |
+| `chunli.txt` | Cyclonic Rift | Efecto específico probado | Devuelve permanente no tierra rival o con Overload todos los permanentes no tierra rivales; `MultiTargetAndCastOptionsBlockFourTests`. |
+| `chunli.txt` | Dig Through Time | Efecto específico probado | Delve exilia cartas del cementerio para descontar `{1}` cada una; mira top 7, pone 2 en mano y el resto al fondo; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Disenchant | Efecto específico probado | Destruye artefacto o encantamiento objetivo; `SpellEffectsAndTargetingTests`. |
+| `chunli.txt` | Enlightened Tutor | Efecto específico probado | Busca artefacto o encantamiento, baraja y lo coloca al tope de la biblioteca; `TutorsAndLandsRulingTests`. |
+| `chunli.txt` | Faerie Mastermind | Efecto específico probado | Roba 1 cuando un oponente roba su segunda carta en un turno y `{3}{U}` hace robar 1 a cada jugador; `DeckCardsBlockTwoTests`. |
+| `chunli.txt` | Final Showdown | Efecto específico probado | Spree multimodo: quita habilidades, da Indestructible o destruye todas las criaturas; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Flooded Strand | Efecto específico probado | Paga 1 vida y se sacrifica para buscar Plains o Island al campo; `MultiverseCompletionLandsTests` (P-21). |
+| `chunli.txt` | Fortified Beachhead | Efecto específico probado | Entra girada salvo revelar/controlar Soldier y `{5}, {T}` da `+1/+1` a tus Soldiers hasta fin de turno; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Hallowed Fountain | Efecto específico probado | Shockland Plains/Island con pago opcional de 2 vidas para entrar enderezada; `MultiverseCompletionLandsTests` (P-21). |
+| `chunli.txt` | High Tide | Efecto específico probado | Durante el turno, girar un Island añade `{U}` adicional; `GroupTwoRulingFixesTests`. |
+| `chunli.txt` | Hurkyl, Master Wizard | Efecto específico probado | End Step revela top 5 y permite poner en mano cartas cuyos tipos coincidan con hechizos no criatura lanzados este turno; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Irrigated Farmland | Efecto específico probado | Entra girada con subtipos Plains e Island y soporta Cycling `{2}`; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Leap | Efecto específico probado | Criatura objetivo gana Flying hasta fin de turno y roba 1 carta; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Leonin Lightscribe | Efecto específico probado | Magecraft da `+1/+1` a todas tus criaturas hasta fin de turno al lanzar o copiar instantáneo/conjuro; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Mangara, the Diplomat | Efecto específico probado | Lifelink; roba 1 cuando un oponente te ataca con 2+ criaturas y cuando lanza su segundo hechizo en un turno; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Maze of Ith | Efecto específico probado | `{T}` endereza criatura atacante objetivo y previene todo su daño de combate durante el turno; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Merchant Scroll | Efecto específico probado | Busca instantáneo azul en la biblioteca y lo pone en la mano; `TutorsAndLandsRulingTests`. |
+| `chunli.txt` | Mercurial Spelldancer | Efecto específico probado | Acumula contadores Oil al lanzar no criatura y al hacer daño de combate permite copiar el siguiente instantáneo/conjuro; `StackManipulationAndCopyTests`. |
+| `chunli.txt` | Metallurgic Summonings | Efecto específico probado | Instantáneo/conjuro crea Construct X/X; `{3}{U}{U}`, exiliar devuelve instantáneos/conjuros del cementerio con 6+ artefactos; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Mindsplice Apparatus | Efecto específico probado | Upkeep añade contador Oil y reduce en 1 por contador el coste de instantáneos y conjuros; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Mother of Runes | Efecto específico probado | `{T}` otorga protección contra color a criatura controlada objetivo hasta fin de turno; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Mystic Gate | Efecto específico probado | Filterland `{W/U}` añade `{W}{W}`, `{W}{U}` o `{U}{U}`; `MultiverseCompletionLandsTests` (P-21). |
+| `chunli.txt` | Mystic Sanctuary | Efecto específico probado | Entra girada salvo 3+ otros Islands; ETB enderezada permite poner instantáneo/conjuro del cementerio al tope; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Mystical Tutor | Efecto específico probado | Busca instantáneo o conjuro, baraja y lo coloca al tope de la biblioteca; `TutorsAndLandsRulingTests`. |
+| `chunli.txt` | Nexus of Fate | Efecto específico probado | Concede turno extra y se baraja en la biblioteca en vez de ir al cementerio desde cualquier zona; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Nimbus Maze | Efecto específico probado | `{T}` añade `{C}`, `{W}` si controlas Island y `{U}` si controlas Plains; `TutorsAndLandsRulingTests`. |
+| `chunli.txt` | Opt | Efecto específico probado | Scry 1 interactivo y roba 1 carta; `CardChoiceSpellsTests`. |
+| `chunli.txt` | Otawara, Soaring City | Efecto específico probado | Channel desde la mano devuelve artefacto, criatura, encantamiento o planeswalker rival a la mano; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Peel from Reality | Efecto específico probado | Multi-objetivo: devuelve criatura propia objetivo y criatura rival objetivo a sus manos; `MultiTargetAndCastOptionsBlockFourTests`. |
+| `chunli.txt` | Perch Protection | Efecto específico probado | Crea Birds 2/2 voladores y con Gift concede protección y turno extra al oponente; `StationAndGiftTests`. |
+| `chunli.txt` | Primal Amulet // Primal Wellspring | Efecto específico probado | Reduce `{1}` instantáneos/conjuros, acumula contadores de carga y transforma en `Primal Wellspring`; `DoubleFacedAndTokenTests`. |
+| `chunli.txt` | Pull from Eternity | Efecto específico probado | Coloca carta exiliada boca arriba objetivo en el cementerio de su propietario; `AminatouCompletionSpellsAndPermanentsTests` (P-21). |
+| `chunli.txt` | Reins of Power | Efecto específico probado | Endereza e intercambia el control de criaturas con oponente objetivo hasta fin de turno con Haste; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Restoration Magic | Efecto específico probado | Tiered (Cure/Cura/Curaga): Hexproof e Indestructible a objetivo o todos tus permanentes y ganancia de 0/3/6 vidas; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Rivendell | Efecto específico probado | `{1}{U}, {T}` ejecuta Scry 2 si controlas una criatura legendaria; `CardChoiceContinuationTests`. |
+| `chunli.txt` | Seachrome Coast | Efecto específico probado | Fastland: entra girada salvo controlar 2 o menos otras tierras y añade `{W}` o `{U}`; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Sentinel Tower | Efecto específico probado | Cada instantáneo o conjuro lanzado en tu turno hace daño igual al conteo acumulado del turno a cualquier objetivo; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Shadow Rift | Efecto específico probado | Criatura objetivo gana Shadow hasta fin de turno y roba 1 carta; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Show of Confidence | Efecto específico probado | Da contador `+1/+1` y Vigilance hasta fin de turno a criatura objetivo; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Single Combat | Efecto específico probado | Cada jugador elige 1 criatura/planeswalker y sacrifica el resto; bloquea lanzar criaturas/planeswalkers hasta tu próximo fin de turno; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Snap | Efecto específico probado | Devuelve criatura objetivo a la mano y endereza hasta dos tierras; `SpellEffectsAndTargetingTests`. |
+| `chunli.txt` | Solve the Equation | Efecto específico probado | Busca instantáneo o conjuro en la biblioteca y lo pone en la mano; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Sphinx-Bone Wand | Efecto específico probado | Instantáneo/conjuro permite poner contador Charge y hacer daño igual a los contadores a cualquier objetivo; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Stenn, Paranoid Partisan | Efecto específico probado | `{1}{W}{U}` parpadea/endereza a Stenn y limpia el daño marcado; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Supreme Verdict | Efecto específico probado | No puede ser contrarrestado y destruye todas las criaturas; `RulingComplianceTests`. |
+| `chunli.txt` | Swiftfoot Boots | Efecto específico probado | Equip `{1}` anexa a criatura controlada y concede Hexproof y Haste en Capa 6; `ActivatedAbilitiesAndTriggersTests`. |
+| `chunli.txt` | Take Up the Shield | Efecto específico probado | Pone contador `+1/+1` y da Lifelink e Indestructible hasta fin de turno; `KeywordsAndPreventionBlockThreeTests`. |
+| `chunli.txt` | Talrand, Sky Summoner | Efecto específico probado | Lanzar instantáneo o conjuro crea Drake 2/2 volador; `CardAuditAndPhyrexianTests`. |
+| `chunli.txt` | Thought Scour | Efecto específico probado | Jugador objetivo muele 2 cartas y el lanzador roba 1 carta; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Time Wipe | Efecto específico probado | Devuelve criatura propia a la mano y destruye todas las demás criaturas; `CardChoiceSpellsTests`. |
+| `chunli.txt` | Vega, the Watcher | Efecto específico probado | Roba 1 carta cuando lanzas un hechizo desde fuera de tu mano; `DeckCardsBlockTwoTests`. |
+| `chunli.txt` | Whir of Invention | Efecto específico probado | Improvise/X busca artefacto con MV <= X al campo de batalla; `ChunLiCompletionTests` (P-21). |
+| `chunli.txt` | Windfall | Efecto específico probado | Cada jugador descarta su mano y roba igual al mayor número de cartas descartadas; `ChunLiCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Abrade | Efecto específico probado | Modal: 3 daño a criatura objetivo o destruir artefacto objetivo; `ProsperSpellsTests` (P-24). |
+| `rootha_casino mage.txt` | Abstract Paintmage | Efecto específico probado | En Main 1 añade `{U}{R}` para instantáneos y conjuros; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Abstract Performance | Efecto específico probado | Exilia dos pilas de 4; oponente envía una al cementerio y de la otra lanzas 1 gratis y el resto a la mano; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Ashling, Rekindled // Ashling, Rimebound | Efecto específico probado | ETB/transformar loot opcional; Main 1 paga `{U}`/`{R}` para transformar y en Rimebound añade 2 manás; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Ashling's Command | Efecto específico probado | Elige 2 de 4 modos: copiar Elemental, robar 2, 2 daño a criaturas de jugador o crear 2 Treasures; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Blatant Thievery | Efecto específico probado | Toma el control de un permanente elegido de cada oponente; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Cascade Bluffs | Efecto específico probado | Filterland `{U/R}` añade `{U}{U}`, `{U}{R}` o `{R}{R}`; `MultiverseCompletionLandsTests` (P-21). |
+| `rootha_casino mage.txt` | Coastal Peak | Efecto específico probado | Entra girada con subtipos Island y Mountain y soporta Cycling `{2}`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Cursed Mirror | Efecto específico probado | `{T}` añade `{R}` y ETB puede copiar cualquier criatura del campo hasta fin de turno con Haste; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Dirgur Focusmage // Braingeyser | Efecto específico probado | Reduce `{1}` instantáneos/conjuros, se prepara al lanzar instantáneo/conjuro MV ≥5 de mano y `Braingeyser` roba X; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Expressive Iteration | Efecto específico probado | Top 3: 1 a la mano, 1 exiliada jugable este turno y 1 al fondo; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Ferrous Lake | Efecto específico probado | `{1}, {T}` añade `{U}{R}`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Flame of Anor | Efecto específico probado | Elige 1 modo (o 2 si controlas Wizard): robar 2, destruir artefacto o 5 daño a criatura; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Flood of Tears | Efecto específico probado | Devuelve no tierras a la mano y si devolviste 4+ no fichas propias permite poner un permanente de la mano al campo; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Flow State | Efecto específico probado | Top 3: 1 a la mano (o 2 si tienes instantáneo y conjuro en cementerio) y el resto al fondo; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Frostboil Snarl | Efecto específico probado | Entra girada salvo revelar Island o Mountain de la mano y añade `{U}` o `{R}`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Furygale Flocking | Efecto específico probado | Reduce `{1}` por instantáneo/conjuro en tu cementerio y crea 2 Elementals 3/3 voladores con Haste por oponente; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Galazeth Prismari | Efecto específico probado | ETB crea Treasure y concede `{T}`: 1 maná de cualquier color a tus artefactos; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Goblin Electromancer | Efecto específico probado | Reduce `{1}` el coste de instantáneos y conjuros que lances; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Goldspan Dragon | Efecto específico probado | Crea Treasure al atacar/ser objetivo y tus Treasures producen 2 manás; `ProsperCreaturesTests` (P-24). |
+| `rootha_casino mage.txt` | Goliath Daydreamer | Efecto específico probado | Exilia instantáneos/conjuros lanzados de mano con contador Dream y al atacar lanza uno gratis; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Hit the Mother Lode | Efecto específico probado | Discover 10 y crea fichas Treasure giradas iguales a la diferencia `10 - MV`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Mana Geyser | Efecto específico probado | Añade `{R}` por cada tierra girada de oponentes; `ProsperSpellsTests` (P-24). |
+| `rootha_casino mage.txt` | Mana Sculpt | Efecto específico probado | Contrarresta hechizo objetivo y si controlas Wizard añade `{C}` igual al maná gastado en tu próximo Main 1; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Molten Tributary | Efecto específico probado | Entra girada con subtipos Island y Mountain; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Omniscience | Efecto específico probado | Permite lanzar hechizos de tu mano sin pagar sus costes de maná; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Prismari Campus | Efecto específico probado | Entra girada, añade `{U}`/`{R}` y `{4}, {T}` ejecuta Scry 1; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Prismari Charm | Efecto específico probado | Modal: Surveil 2 + robar 1, 1 daño a objetivo o devolver permanente no tierra; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Prismari Command | Efecto específico probado | Elige 2 de 4 modos: 2 daño, robar 2/descartar 2, crear Treasure o destruir artefacto; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Rain of Riches | Efecto específico probado | ETB crea 2 Treasures y el primer hechizo con maná de Treasure cada turno dispara Cascade; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Reality Shift | Efecto específico probado | Exilia criatura objetivo y su controlador manifiesta la carta superior de su biblioteca como 2/2 bocabajo; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Reckless Endeavor | Efecto específico probado | Lanza dos d12 y elige uno como daño global a criaturas y el otro como fichas Treasure; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Redoubled Stormsinger | Efecto específico probado | First strike; al atacar crea copias giradas atacantes de fichas criatura que entraron este turno (sacrificio en End Step); `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Relentless Assault | Efecto específico probado | Endereza criaturas que atacaron este turno y añade una fase de combate adicional; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Replication Technique | Efecto específico probado | Demonstrate opcional y crea una copia ficha de permanente propio objetivo; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Resonating Lute | Efecto específico probado | Concede `{T}`: 2 manás de un color a tus tierras y `{T}` roba 1 con 7+ cartas en mano; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Restless Spire | Efecto específico probado | Entra girada, `{U}{R}` anima Elemental 2/1 con First strike en tu turno y al atacar ejecuta Scry 1; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Rite of Replication | Efecto específico probado | Crea 1 copia ficha de criatura objetivo, o 5 copias si se lanzó con Kicker `{5}`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Rousing Refrain | Efecto específico probado | Suspend 3—`{1}{R}`; añade `{R}` igual a la mano del oponente objetivo reteniendo maná rojo y se re-exilia con 3 contadores Time; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Scorched Geyser | Efecto específico probado | Entra girada salvo controlar 2+ tierras básicas con subtipos Island y Mountain; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Shantotto, Tactician Magician | Efecto específico probado | Hechizo no criatura da `+X/+0` EOT según maná gastado y roba 1 si X ≥ 4; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Shivan Reef | Efecto específico probado | Painland añade `{C}` sin daño o `{U}`/`{R}` haciéndose 1 daño; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Spectacle Summit | Efecto específico probado | Entra girada, añade `{U}`/`{R}` y `{2}{U}{R}, {T}` ejecuta Surveil 1; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Spirebluff Canal | Efecto específico probado | Fastland: entra girada salvo controlar 2 o menos otras tierras y añade `{U}` o `{R}`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Steam Vents | Efecto específico probado | Shockland Island/Mountain con pago opcional de 2 vidas para entrar enderezada; `MultiverseCompletionLandsTests` (P-21). |
+| `rootha_casino mage.txt` | Sulfur Falls | Efecto específico probado | Entra girada salvo controlar Island o Mountain; `MultiverseCompletionLandsTests` (P-21). |
+| `rootha_casino mage.txt` | Tellah, Great Sage | Efecto específico probado | Hechizo no criatura crea Hero 1/1; con X ≥ 4 roba 2 y con X ≥ 8 se sacrifica haciendo X daño a cada oponente; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Temple of Epiphany | Efecto específico probado | Entra girada, ETB ejecuta Scry 1 y añade `{U}` o `{R}`; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Thunderclap Drake | Efecto específico probado | Flying, reduce `{1}` instantáneos/conjuros y `{2}{U}`, sacrificar copia el próximo instantáneo/conjuro por lanzamientos del comandante; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Treasure Cruise | Efecto específico probado | Delve exilia cartas del cementerio para descontar `{1}` cada una y roba 3 cartas; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Turbulent Springs | Efecto específico probado | Entra girada salvo que los oponentes controlen 8+ tierras con subtipos Island y Mountain; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Volcanic Salvo | Efecto específico probado | Reduce coste según la fuerza total de tus criaturas y hace 6 daño a hasta dos criaturas/planeswalkers; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Volcanic Torrent | Efecto específico probado | Cascade y hace X daño a cada criatura y planeswalker rival según hechizos lanzados este turno; `RoothaCompletionTests` (P-21). |
+| `rootha_casino mage.txt` | Volcanic Vision | Efecto específico probado | Devuelve instantáneo/conjuro de tu cementerio a mano, hace su MV en daño a cada criatura rival y se exilia; `RoothaCompletionTests` (P-21). |
 
 ## Inventario de los nueve mazos
 
@@ -357,15 +733,15 @@ La línea base reproducible es de **671 nombres distintos en la unión** y **793
 | Archivo del mazo | Cartas únicas | Efecto específico probado | Soporte genérico probado | Solo definición o script | Sin soporte identificado |
 |---|---:|---:|---:|---:|---:|
 | `Bello The bard.txt` | 85 | 83 | 2 | 0 | 0 |
-| `chunli.txt` | 88 | 10 | 0 | 57 | 21 |
-| `Korvold.txt` | 97 | 39 | 2 | 35 | 21 |
-| `Kuja.txt` | 79 | 17 | 2 | 47 | 13 |
-| `lord_windgrace.txt` | 91 | 35 | 4 | 38 | 14 |
-| `neko waifu.txt` | 92 | 37 | 1 | 15 | 39 |
-| `polilla.txt` | 88 | 20 | 2 | 48 | 18 |
-| `rootha_casino mage.txt` | 87 | 16 | 1 | 7 | 63 |
-| `ygra_beatdown.txt` | 86 | 50 | 14 | 9 | 13 |
-| Unión de los nueve catálogos | 671 | 242 | 15 | 224 | 190 |
+| `chunli.txt` | 88 | 86 | 2 | 0 | 0 |
+| `Korvold.txt` | 97 | 93 | 4 | 0 | 0 |
+| `Kuja.txt` | 79 | 77 | 2 | 0 | 0 |
+| `lord_windgrace.txt` | 91 | 88 | 3 | 0 | 0 |
+| `neko waifu.txt` | 92 | 89 | 3 | 0 | 0 |
+| `polilla.txt` | 88 | 86 | 2 | 0 | 0 |
+| `rootha_casino mage.txt` | 87 | 85 | 2 | 0 | 0 |
+| `ygra_beatdown.txt` | 86 | 84 | 2 | 0 | 0 |
+| Unión de los nueve catálogos | 671 | 663 | 8 | 0 | 0 |
 
 La unión clasifica cada nombre una sola vez; los subtotales por mazo cuentan las apariciones únicas de cada carta en cada lista. Las lecturas focalizadas previas y P-21 acreditan `Culling the Weak`, `Infernal Plunge`, `Lightning Bolt`, `Prosperous Innkeeper`, `Warstorm Surge` y el lote Ygra (Food, maná dinámico de criaturas y Foods, `Heroic Intervention`, `Culling Ritual` y otras cartas). La línea base reproducible queda en `133/15/257/266`; no es cobertura funcional completa ni porcentaje de cartas terminadas: la coincidencia literal identifica una referencia en código, no el alcance de su comportamiento. La verificación exhaustiva de efectos sigue requiriendo pruebas de resolución por carta. Scripts externos/de Forge se consideran aparte; no hay `Data/cache/card_scripts.json` versionado en este checkout. **No se calcula un porcentaje global de cobertura funcional.**
 
@@ -384,21 +760,21 @@ Los dos mazos tienen 97 y 100 nombres únicos, respectivamente; comparten 30 y f
 
 | Estado | Cantidad | Cartas |
 |---|---:|---|
-| Efecto específico probado | 39 | `Aminatou, the Fateshifter`; `Animate Dead`; `Authority of the Consuls`; `Blind Obedience`; `Buried Alive`; `Command Tower`; `Consecrated Sphinx`; `Dance of the Dead`; `Dark Ritual`; `Deadly Rollick`; `Demonic Tutor`; `Despark`; `Entomb`; `Erode`; `Exotic Orchard`; `Faerie Mastermind`; `Flare of Denial`; `Fracture`; `Force of Despair`; `Force of Negation`; `Force of Will`; `Grand Abolisher`; `Gray Merchant of Asphodel`; `Living Death`; `Massacre Wurm`; `Mental Misstep`; `Mindbreak Trap`; `Necromancy`; `Path to Exile`; `Peregrine Drake`; `Persist`; `Reanimate`; `Sevinne's Reclamation`; `Snuff Out`; `Stitch Together`; `Swan Song`; `Swords to Plowshares`; `Vanquish the Horde`; `Victimize` |
-| Soporte genérico probado | 22 | `Adarkar Wastes`; `Caves of Koilos`; `Fetid Heath`; `Gleaming Bastion`; `Godless Shrine`; `Grand Coliseum`; `Hallowed Fountain`; `Hidden Lair`; `Island`; `Meticulous Archive`; `Plains`; `Raffine's Tower`; `Reflecting Pool`; `Sea of Clouds`; `Shadowy Backstreet`; `Starting Town`; `Sunken Ruins`; `Swamp`; `Undercity Sewers`; `Underground River`; `Vault of Champions`; `Watery Grave` |
-| Solo definición o script | 4 | `Flooded Strand`; `Marsh Flats`; `Mystic Gate`; `Polluted Delta` |
-| Sin soporte identificado | 32 | `Abhorrent Oculus`; `Airbender Ascension`; `Angel of the Ruins`; `Angel's Grace`; `Arcane Signet`; `Archaeomancer`; `Aven Mindcensor`; `Blasphemous Edict`; `Eldrazi Displacer`; `Elesh Norn, Mother of Machines`; `Fellwar Stone`; `Into the Flood Maw`; `Jin-Gitaxias, Core Augur`; `Malcolm, Alluring Scoundrel`; `Mana Drain`; `Nezahal, Primal Tide`; `Nowhere to Run`; `Orim's Chant`; `Overlord of the Floodpits`; `Pact of Negation`; `Phial of Galadriel`; `Psychic Frog`; `Pull from Eternity`; `Raffine, Scheming Seer`; `Sister Hospitaller`; `Sol Ring`; `Stifle`; `Summon: Bahamut`; `Tale's End`; `Trickbind`; `Venser, Shaper Savant`; `Voice of Victory` |
+| Efecto específico probado | 94 | `Abhorrent Oculus`; `Adarkar Wastes`; `Airbender Ascension`; `Aminatou, the Fateshifter`; `Angel of the Ruins`; `Angel's Grace`; `Animate Dead`; `Arcane Signet`; `Archaeomancer`; `Authority of the Consuls`; `Aven Mindcensor`; `Blasphemous Edict`; `Blind Obedience`; `Buried Alive`; `Caves of Koilos`; `Command Tower`; `Consecrated Sphinx`; `Dance of the Dead`; `Dark Ritual`; `Deadly Rollick`; `Demonic Tutor`; `Despark`; `Eldrazi Displacer`; `Elesh Norn, Mother of Machines`; `Entomb`; `Erode`; `Exotic Orchard`; `Faerie Mastermind`; `Fellwar Stone`; `Fetid Heath`; `Flare of Denial`; `Flooded Strand`; `Force of Despair`; `Force of Negation`; `Force of Will`; `Fracture`; `Gleaming Bastion`; `Godless Shrine`; `Grand Abolisher`; `Grand Coliseum`; `Gray Merchant of Asphodel`; `Hallowed Fountain`; `Hidden Lair`; `Into the Flood Maw`; `Jin-Gitaxias, Core Augur`; `Living Death`; `Malcolm, Alluring Scoundrel`; `Mana Drain`; `Marsh Flats`; `Massacre Wurm`; `Mental Misstep`; `Meticulous Archive`; `Mindbreak Trap`; `Mystic Gate`; `Necromancy`; `Nezahal, Primal Tide`; `Nowhere to Run`; `Orim's Chant`; `Overlord of the Floodpits`; `Pact of Negation`; `Path to Exile`; `Peregrine Drake`; `Persist`; `Phial of Galadriel`; `Polluted Delta`; `Psychic Frog`; `Pull from Eternity`; `Raffine, Scheming Seer`; `Raffine's Tower`; `Reanimate`; `Reflecting Pool`; `Sea of Clouds`; `Sevinne's Reclamation`; `Shadowy Backstreet`; `Sister Hospitaller`; `Snuff Out`; `Sol Ring`; `Starting Town`; `Stifle`; `Stitch Together`; `Summon: Bahamut`; `Sunken Ruins`; `Swan Song`; `Swords to Plowshares`; `Tale's End`; `Trickbind`; `Undercity Sewers`; `Underground River`; `Vanquish the Horde`; `Vault of Champions`; `Venser, Shaper Savant`; `Victimize`; `Voice of Victory`; `Watery Grave` |
+| Soporte genérico probado | 3 | `Island`; `Plains`; `Swamp` |
+| Solo definición o script | 0 | |
+| Sin soporte identificado | 0 | |
 
 ### `Multiverse_Reforged.txt` — 100 nombres únicos
 
 | Estado | Cantidad | Cartas |
 |---|---:|---|
-| Efecto específico probado | 49 | `Ajani Unrelenting`; `Aminatou, the Fateshifter`; `All Will Be One`; `Arid Mesa`; `Authority of the Consuls`; `Blasphemous Act`; `Blind Obedience`; `Blood Crypt`; `Bloodstained Mire`; `Chandra, Torch of Defiance`; `Chromatic Lantern`; `Command Tower`; `Commodore Guff`; `Dack Fayden`; `Dark Ritual`; `Deadly Rollick`; `Elspeth, Storm Slayer`; `Exotic Orchard`; `Farewell`; `Jace, Multiverse Architect`; `Jace, Reality Sculptor`; `Jace, the Mind Sculptor`; `Karn, the Great Creator`; `Kaya the Inexorable`; `Loyal Tutor`; `Nicol Bolas, Dragon-God`; `Nicol Bolas, Planeswalker`; `Oath of Gideon`; `Path to Exile`; `Return to the Light Realms`; `Swords to Plowshares`; `Talisman of Conviction`; `Talisman of Creativity`; `Talisman of Dominance`; `Talisman of Hierarchy`; `Talisman of Progress`; `Teferi, Temporal Archmage`; `The Eternal Wanderer`; `The Theorist, Jace Beleren`; `Toxic Deluge`; `Ugin, Eye of the Storms`; `Ugin, the Ineffable`; `Ugin, the Spirit Dragon`; `Vampiric Tutor`; `Vandalblast`; `Vanquish the Horde`; `Vraska, Betrayal's Sting`; `Will Kenrith`; `Worn Powerstone` |
-| Soporte genérico probado | 24 | `Cascade Bluffs`; `Clifftop Retreat`; `Dragonskull Summit`; `Drowned Catacomb`; `Fetid Heath`; `Glacial Fortress`; `Godless Shrine`; `Great Hall of the Citadel`; `Hallowed Fountain`; `Interplanar Beacon`; `Island`; `Isolated Chapel`; `Mountain`; `Plains`; `Plaza of Heroes`; `Reflecting Pool`; `Rugged Prairie`; `Sacred Foundry`; `Spire of Industry`; `Steam Vents`; `Sulfur Falls`; `Sunken Ruins`; `Swamp`; `Watery Grave` |
-| Solo definición o script | 6 | `Flooded Strand`; `Graven Cairns`; `Marsh Flats`; `Mystic Gate`; `Polluted Delta`; `Scalding Tarn` |
-| Sin soporte identificado | 21 | `Arcane Signet`; `As Foretold`; `Astral Cornucopia`; `Blasphemous Edict`; `Fellwar Stone`; `Gideon's Memorial`; `Ichormoon Gauntlet`; `Improvisation Capstone`; `Mana Drain`; `Oath of Teferi`; `One with the Multiverse`; `Phial of Galadriel`; `Restoration Seminar`; `Sol Ring`; `Tale's End`; `Talisman of Indulgence`; `The Elderspell`; `The Meathook Massacre`; `Way of the Mentor`; `Way of the Necromancer`; `Way of the Pyromancer` |
+| Efecto específico probado | 96 | `Ajani Unrelenting`; `All Will Be One`; `Aminatou, the Fateshifter`; `Arcane Signet`; `Arid Mesa`; `As Foretold`; `Astral Cornucopia`; `Authority of the Consuls`; `Blasphemous Act`; `Blasphemous Edict`; `Blind Obedience`; `Blood Crypt`; `Bloodstained Mire`; `Cascade Bluffs`; `Chandra, Torch of Defiance`; `Chromatic Lantern`; `Clifftop Retreat`; `Command Tower`; `Commodore Guff`; `Dack Fayden`; `Dark Ritual`; `Deadly Rollick`; `Dragonskull Summit`; `Drowned Catacomb`; `Elspeth, Storm Slayer`; `Exotic Orchard`; `Farewell`; `Fellwar Stone`; `Fetid Heath`; `Flooded Strand`; `Gideon's Memorial`; `Glacial Fortress`; `Godless Shrine`; `Graven Cairns`; `Great Hall of the Citadel`; `Hallowed Fountain`; `Ichormoon Gauntlet`; `Improvisation Capstone`; `Interplanar Beacon`; `Isolated Chapel`; `Jace, Multiverse Architect`; `Jace, Reality Sculptor`; `Jace, the Mind Sculptor`; `Karn, the Great Creator`; `Kaya the Inexorable`; `Loyal Tutor`; `Mana Drain`; `Marsh Flats`; `Mystic Gate`; `Nicol Bolas, Dragon-God`; `Nicol Bolas, Planeswalker`; `Oath of Gideon`; `Oath of Teferi`; `One with the Multiverse`; `Path to Exile`; `Phial of Galadriel`; `Plaza of Heroes`; `Polluted Delta`; `Reflecting Pool`; `Restoration Seminar`; `Return to the Light Realms`; `Rugged Prairie`; `Sacred Foundry`; `Scalding Tarn`; `Sol Ring`; `Spire of Industry`; `Steam Vents`; `Sulfur Falls`; `Sunken Ruins`; `Swords to Plowshares`; `Tale's End`; `Talisman of Conviction`; `Talisman of Creativity`; `Talisman of Dominance`; `Talisman of Hierarchy`; `Talisman of Indulgence`; `Talisman of Progress`; `Teferi, Temporal Archmage`; `The Elderspell`; `The Eternal Wanderer`; `The Meathook Massacre`; `The Theorist, Jace Beleren`; `Toxic Deluge`; `Ugin, Eye of the Storms`; `Ugin, the Ineffable`; `Ugin, the Spirit Dragon`; `Vampiric Tutor`; `Vandalblast`; `Vanquish the Horde`; `Vraska, Betrayal's Sting`; `Watery Grave`; `Way of the Mentor`; `Way of the Necromancer`; `Way of the Pyromancer`; `Will Kenrith`; `Worn Powerstone` |
+| Soporte genérico probado | 4 | `Island`; `Mountain`; `Plains`; `Swamp` |
+| Solo definición o script | 0 | |
+| Sin soporte identificado | 0 | |
 
-Los efectos específicos se basan en estas pruebas revisadas: `NewDeckCardCoverageTests` (ocho cartas P-21) y `NewDeckMissingEffectsTests` (cuatro cartas P-21); `AurasAndVehiclesBlockThreeTests` (`Animate Dead`); `SpellEffectsAndTargetingTests` (`Dark Ritual`, `Swords to Plowshares`); `TutorsAndLandsRulingTests` (`Demonic Tutor`, `Vampiric Tutor`, `Command Tower`, `Exotic Orchard`); `AllSearchersPromptTests` (`Entomb`, `Arid Mesa`); `DeckCardsBlockTwoTests` (`Faerie Mastermind`, `Gray Merchant of Asphodel`, `All Will Be One`); `GroupTwoRulingFixesTests` (`Massacre Wurm`); `ActivatedAbilitiesAndTriggersTests` (`Reanimate`, `Bloodstained Mire`, `Blood Crypt`); `AminatouDeckCoverageTests` (P-21: `Aminatou, the Fateshifter`, `Living Death`, `Swan Song`, `Peregrine Drake` y `Path to Exile`). `NewDeckMissingEffectsTests` verifica `Buried Alive` (hasta tres criaturas al cementerio), `Erode` (destruye criatura o planeswalker y permite a su controlador buscar básica), `Loyal Tutor` (revela y coloca un planeswalker al tope) y `Ugin, Eye of the Storms` (disparadores, `+2`, `0`, `-11`, filtro por colores impresos/Devoid y fichas declaradas, y permiso de lanzamiento gratis hasta fin del turno). El filtro de Ugin no evalúa efectos continuos que cambien el color de un permanente. Las pruebas P-21 de `Dance of the Dead` comprueban retorno girado, bono +1/+1, restricción de enderezado, mantenimiento con pago/declinación y sacrificio al salir el Aura. `AminatouDeckCoverageTests` prueba las tres etapas de `Living Death`, el filtro y token de `Swan Song`, la elección de hasta cinco tierras de cualquier jugador para `Peregrine Drake` (incluye tierras ya enderezadas), la búsqueda básica girada tras `Path to Exile`, las tres habilidades de lealtad de `Aminatou` y ambas direcciones del intercambio en una mesa de cuatro jugadores. La prueba no cubre todas las interacciones con permanentes modificados o jugadores eliminados. Las otras fetchlands/filtro registradas no tienen prueba directa identificada para su habilidad. `Necromancy`, *Flashback* de `Sevinne's Reclamation`, los modos de `Farewell`, *Overload* de `Vandalblast` y la reducción por pago de vida de `Toxic Deluge` quedan pendientes de cobertura específica.
+Los efectos específicos se basan en estas pruebas revisadas: `NewDeckCardCoverageTests` (ocho cartas P-21), `NewDeckMissingEffectsTests` (cuatro cartas P-21), `NewDeckSweepSpellTests` (`Farewell`, `Vandalblast`, `Toxic Deluge`), `ProsperManaAndArtifactsTests` (`Arcane Signet`, `Fellwar Stone`, `Talisman of Indulgence`, `Dragonskull Summit`, `Sol Ring`), `ProsperSpellsTests` (`Improvisation Capstone`), `MultiverseCompletionSpellsAndPermanentsTests` (16 hechizos y permanentes de cierre P-21: `Blasphemous Edict`, `Mana Drain`, `Tale's End`, `Restoration Seminar`, `The Elderspell`, `As Foretold`, `Astral Cornucopia`, `One with the Multiverse`, `Phial of Galadriel`, `Gideon's Memorial`, `Ichormoon Gauntlet`, `Oath of Teferi`, `The Meathook Massacre`, `Way of the Mentor`, `Way of the Necromancer`, `Way of the Pyromancer`) y `MultiverseCompletionLandsTests` (25 tierras no básicas P-21: fetchlands, filterlands, checklands, shocklands, `Great Hall of the Citadel`, `Interplanar Beacon`, `Plaza of Heroes`, `Reflecting Pool` y `Spire of Industry`); además de `AurasAndVehiclesBlockThreeTests` (`Animate Dead`), `SpellEffectsAndTargetingTests` (`Dark Ritual`, `Swords to Plowshares`), `TutorsAndLandsRulingTests` (`Demonic Tutor`, `Vampiric Tutor`, `Command Tower`, `Exotic Orchard`), `AllSearchersPromptTests` (`Entomb`, `Arid Mesa`), `DeckCardsBlockTwoTests` (`Faerie Mastermind`, `Gray Merchant of Asphodel`, `All Will Be One`), `GroupTwoRulingFixesTests` (`Massacre Wurm`), `ActivatedAbilitiesAndTriggersTests` (`Reanimate`, `Bloodstained Mire`, `Blood Crypt`) y `AminatouDeckCoverageTests` (`Aminatou, the Fateshifter`, `Living Death`, `Swan Song`, `Peregrine Drake`, `Path to Exile`). Con esto **`Multiverse_Reforged.txt` queda completamente cubierto en `96/4/0/0`** (las 4 restantes son tierras básicas `Island`, `Mountain`, `Plains`, `Swamp`), y **`Aminatou_control_B3.txt` queda completamente cubierto en `94/3/0/0`** (las 3 restantes son tierras básicas `Island`, `Plains`, `Swamp`) tras añadir las pruebas `AminatouCompletionSpellsAndPermanentsTests` (25 cartas no tierra) y `AminatouCompletionLandsTests` (13 tierras no básicas).
 
 ## Prosper — avance P-24/P-25
 

@@ -69,7 +69,7 @@ public sealed class MatchHostCoordinator
         }
 
         var initialState = GameStateFactory.CreateCommanderMatch(setups, catalog, rng);
-        _engine = new GameEngine(initialState, rng);
+        _engine = new GameEngine(initialState, rng, catalog);
         var events = _engine.StartMatch(enableMulligan, _botSeats);
         return new HostDispatchResult(true, null, BuildPeerPayloads(events));
     }
@@ -100,7 +100,7 @@ public sealed class MatchHostCoordinator
         }
 
         var state = DebugRigCatalog.CreateState(rig.Id, names, catalog);
-        _engine = new GameEngine(state, rng);
+        _engine = new GameEngine(state, rng, catalog);
         var notice = new GameEvent[] { new RefereeOverrideAppliedEvent($"Rig cargado: {rig.DisplayName}") };
         return new HostDispatchResult(true, null, BuildPeerPayloads(notice));
     }

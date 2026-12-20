@@ -69,6 +69,8 @@ public sealed partial class GameState
         ExtraTurnPlayerIds = [.. source.ExtraTurnPlayerIds];
         Emblems = [.. source.Emblems];
         SpellsCantBeCastThisTurn = source.SpellsCantBeCastThisTurn;
+        CreaturesCantAttackThisTurn = source.CreaturesCantAttackThisTurn;
+        ExtraCombatPhasesAfterMain = source.ExtraCombatPhasesAfterMain;
         PreventCombatDamageThisTurn = source.PreventCombatDamageThisTurn;
         IsInMulliganPhase = source.IsInMulliganPhase;
         TurnNumber = source.TurnNumber;
@@ -81,6 +83,9 @@ public sealed partial class GameState
         HighTideCountThisTurn = source.HighTideCountThisTurn;
         BubblingMuckCountThisTurn = source.BubblingMuckCountThisTurn;
         BonusRoundCountThisTurn = source.BonusRoundCountThisTurn;
+        TotalInstantSorceryCastThisTurn = source.TotalInstantSorceryCastThisTurn;
+        SingleCombatLockedUntilEndOfPlayerTurnId = source.SingleCombatLockedUntilEndOfPlayerTurnId;
+        SingleCombatCastTurnNumber = source.SingleCombatCastTurnNumber;
         _nextInstanceId = source._nextInstanceId;
         _nextStackItemId = source._nextStackItemId;
         _nextSearchId = source._nextSearchId;
@@ -90,6 +95,8 @@ public sealed partial class GameState
     }
 
     public bool SpellsCantBeCastThisTurn { get; set; }
+    public bool CreaturesCantAttackThisTurn { get; set; }
+    public int ExtraCombatPhasesAfterMain { get; set; }
     public bool PreventCombatDamageThisTurn { get; set; }
     public bool IsInMulliganPhase { get; set; }
     public int TurnNumber { get; set; }
@@ -102,6 +109,9 @@ public sealed partial class GameState
     public int HighTideCountThisTurn { get; set; }
     public int BubblingMuckCountThisTurn { get; set; }
     public int BonusRoundCountThisTurn { get; set; }
+    public int TotalInstantSorceryCastThisTurn { get; set; }
+    public int? SingleCombatLockedUntilEndOfPlayerTurnId { get; set; }
+    public int SingleCombatCastTurnNumber { get; set; }
     public IReadOnlyList<PlayerState> Players => _players;
     public IReadOnlyDictionary<int, CardInstance> Cards => _cards;
     public List<int> Battlefield => _battlefield;

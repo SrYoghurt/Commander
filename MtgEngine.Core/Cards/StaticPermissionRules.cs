@@ -22,7 +22,8 @@ public static partial class StaticPermissionRules
         "Crucible of Worlds",
         "Ancient Greenwarden",
         "Icetill Explorer",
-        "Six"
+        "Six",
+        "Szarel, Genesis Shepherd"
     };
 
     private static readonly HashSet<string> GraveyardEscapePermits = new(StringComparer.OrdinalIgnoreCase)
@@ -39,14 +40,16 @@ public static partial class StaticPermissionRules
     {
         "Augur of Autumn",
         "Oracle of Mul Daya",
-        "Bolas's Citadel"
+        "Bolas's Citadel",
+        "One with the Multiverse"
     };
 
     private static readonly HashSet<string> TopLibraryPeekPermits = new(StringComparer.OrdinalIgnoreCase)
     {
         "Augur of Autumn",
         "Oracle of Mul Daya",
-        "Bolas's Citadel"
+        "Bolas's Citadel",
+        "One with the Multiverse"
     };
 
     private static readonly HashSet<string> TopLibrarySpellLifePermits = new(StringComparer.OrdinalIgnoreCase)
@@ -63,7 +66,8 @@ public static partial class StaticPermissionRules
     {
         "Reliquary Tower",
         "Thought Vessel",
-        "Decanter of Endless Water"
+        "Decanter of Endless Water",
+        "Nezahal, Primal Tide"
     };
 
     private static readonly Dictionary<string, int> AttackTaxPerCreature = new(StringComparer.OrdinalIgnoreCase)
@@ -177,6 +181,8 @@ public static partial class StaticPermissionRules
         if (card.CurrentZone == Zone.Library)
         {
             if (CanCastTopLibraryPayingLife(state, player, card)) return true;
+            if (IsTopOfLibrary(player, card.InstanceId) && ControlsAny(state, player.PlayerId, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "One with the Multiverse" }))
+                return true;
             return IsTopOfLibrary(player, card.InstanceId)
                 && CardTypeHelper.IsCreature(card.Definition)
                 && ControlsAny(state, player.PlayerId, CovenTopLibraryCreaturePermits)
@@ -197,7 +203,7 @@ public static partial class StaticPermissionRules
             var c = state.GetCard(id);
             return c.ControllerId == playerId
                 && (NoMaxHandSizePermits.Contains(CardFaceHelper.GetName(c))
-                    || c.Definition.OracleText.Contains("You have no maximum hand size", StringComparison.OrdinalIgnoreCase));
+                    || CardFaceHelper.GetOracleText(c).Contains("You have no maximum hand size", StringComparison.OrdinalIgnoreCase));
         });
 
     public static bool CanPlayerGainLife(GameState state, int playerId)

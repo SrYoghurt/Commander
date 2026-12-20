@@ -31,6 +31,18 @@ public static partial class ResourceEffectHandlers
             return;
         }
 
+        if (player.Hand.Count == 0 && ControlsCard(state, player.PlayerId, "Phial of Galadriel"))
+        {
+            DrawRawCard(state, player, events);
+            DrawRawCard(state, player, events);
+            return;
+        }
+
+        DrawRawCard(state, player, events);
+    }
+
+    private static void DrawRawCard(GameState state, PlayerState player, List<GameEvent> events)
+    {
         if (player.Library.Count == 0)
         {
             player.AttemptedDrawFromEmptyLibrary = true;
@@ -147,7 +159,18 @@ public static partial class ResourceEffectHandlers
     public static void AdjustLife(GameState state, PlayerState player, int delta, List<GameEvent> events)
     {
         if (delta > 0 && !StaticPermissionRules.CanPlayerGainLife(state, player.PlayerId)) return;
+        if (delta > 0 && player.Life <= 5 && ControlsCard(state, player.PlayerId, "Phial of Galadriel"))
+            delta *= 2;
         AdjustLife(player, delta, events);
+    }
+
+    public static void ApplyDamageLifeLoss(PlayerState player, int damage, List<GameEvent> events)
+    {
+        if (damage <= 0 || player.LifeTotalCantChangeUntilNextTurn) return;
+        var effectiveLoss = player.CantLoseThisTurn && player.Life >= 1
+            ? Math.Min(damage, player.Life - 1)
+            : damage;
+        if (effectiveLoss > 0) AdjustLife(player, -effectiveLoss, events);
     }
 
     public static void AdjustLife(PlayerState player, int delta, List<GameEvent> events)

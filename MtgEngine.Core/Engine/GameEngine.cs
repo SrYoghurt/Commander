@@ -27,12 +27,14 @@ public sealed class GameEngine
     private GameState _state;
     private bool _matchStarted;
 
-    public GameEngine(GameState initialState, Random? rng = null)
+    public GameEngine(GameState initialState, Random? rng = null, CardCatalog? catalog = null)
     {
         _state = initialState ?? throw new ArgumentNullException(nameof(initialState));
         _turnMachine = new TurnMachine(_priority, _combat, _sba);
         _stackResolver = new StackResolver(_priority);
         _mulliganManager = new MulliganManager(_turnMachine, rng);
+        _referee.Catalog = catalog;
+        _validator.SetCatalog(catalog);
     }
 
     public GameState State => _state;
@@ -67,12 +69,24 @@ public sealed class GameEngine
         if (action is UndoManaAction undoMana) return ExecuteUndoMana(undoMana.PlayerId);
 
         _undo.Push(_state, action, MaxUndoSnapshots);
-        var events = new List<GameEvent>();
-        var scannedCount = 0;
-        ApplyAction(action, events, ref scannedCount);
-        FlushSbaAndTriggers(events, ref scannedCount);
-        DrainAutoPassPriority(events, ref scannedCount);
-        return ActionExecutionResult.Ok(events);
+        try
+        {
+            var events = new List<GameEvent>();
+            var scannedCount = 0;
+            ApplyAction(action, events, ref scannedCount);
+            FlushSbaAndTriggers(events, ref scannedCount);
+            DrainAutoPassPriority(events, ref scannedCount);
+            return ActionExecutionResult.Ok(events);
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (_undo.TryUndoAny(out var restored))
+            {
+                _state = restored;
+            }
+
+            return ActionExecutionResult.Fail(ActionErrorCode.InternalInvariantViolation, ex.Message);
+        }
     }
 
     public bool UndoLastAction()

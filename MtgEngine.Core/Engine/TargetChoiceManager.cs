@@ -151,7 +151,11 @@ public static partial class TargetChoiceManager
     {
         if (kind is TargetKind.None or TargetKind.Player) return [];
         if (kind == TargetKind.SpellOnStack) return state.Stack.Where(s => s.IsSpell).Select(s => s.StackItemId).ToArray();
-        if (kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard)
+        if (kind == TargetKind.SpellOrPermanent)
+            return state.Stack.Where(s => s.IsSpell).Select(s => s.SourceInstanceId)
+                .Concat(state.Battlefield.Where(id => SpellTargetValidator.IsTargetStillLegal(state, chooserId, TargetKind.Permanent, id))).ToArray();
+        if (kind is TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard
+            or TargetKind.NonlandPermanentInOwnGraveyard or TargetKind.InstantOrSorceryInOwnGraveyard)
             return state.Players.SelectMany(p => p.Graveyard).Where(id => SpellTargetValidator.IsTargetStillLegal(state, chooserId, kind, id)).ToArray();
 
         var boardKind = kind == TargetKind.CreatureOrPlayer ? TargetKind.CreatureOrPlaneswalker : kind;
@@ -162,18 +166,10 @@ public static partial class TargetChoiceManager
     {
         switch (choice.EffectKind)
         {
-            case TargetChoiceEffectKind.ExilePlayerGraveyard when isPlayer:
-                ExilePlayerGraveyard(state, targetId, events);
-                break;
-            case TargetChoiceEffectKind.ExileColoredPermanent when !isPlayer:
-                ExileColoredPermanent(state, targetId, events);
-                break;
-            case TargetChoiceEffectKind.GiveControl when isPlayer:
-                TransferPermanentControl(state, choice.SourceInstanceId, targetId);
-                break;
-            case TargetChoiceEffectKind.DealDamage:
-                DealDamage(state, choice.SourceInstanceId, targetId, isPlayer, choice.Amount, events);
-                break;
+            case TargetChoiceEffectKind.ExilePlayerGraveyard when isPlayer: ExilePlayerGraveyard(state, targetId, events); break;
+            case TargetChoiceEffectKind.ExileColoredPermanent when !isPlayer: ExileColoredPermanent(state, targetId, events); break;
+            case TargetChoiceEffectKind.GiveControl when isPlayer: TransferPermanentControl(state, choice.SourceInstanceId, targetId); break;
+            case TargetChoiceEffectKind.DealDamage: DealDamage(state, choice.SourceInstanceId, targetId, isPlayer, choice.Amount, events); break;
             case TargetChoiceEffectKind.DrainLife when isPlayer:
                 if (choice.Amount > 0 && !state.GetPlayer(targetId).HasLost)
                 {
@@ -227,7 +223,15 @@ public static partial class TargetChoiceManager
                 ApplyElectroDischarge(state, choice, targetId, events);
                 break;
             default:
-                BelloTargetChoiceRules.TryApply(state, choice, targetId, isPlayer, events);
+                if (!BelloTargetChoiceRules.TryApply(state, choice, targetId, isPlayer, events)
+                    && !YgraTargetChoiceRules.TryApply(state, choice, targetId, isPlayer, events)
+                    && !MultiverseCompletionSpellRegistry.TryApplyTargetChoice(state, choice, targetId, isPlayer, events)
+                    && !AminatouPermanentRules.TryApplyTargetChoice(state, choice, targetId, isPlayer, events)
+                    && !WindgraceCompletionRules.TryApplyTargetChoice(state, choice, targetId, isPlayer, events)
+                    && !KujaCompletionPermanentRules.TryApplyTargetChoice(state, choice, targetId, isPlayer, events)
+                    && !PolillaCompletionRules.TryApplyTargetChoice(state, choice, targetId, isPlayer, events)
+                    && !NekoWaifuSpellRegistry.TryApplyTargetChoice(state, choice, targetId, isPlayer, events))
+                    ChunLiCompletionSpellRegistry.TryApplyTargetChoice(state, choice, targetId, isPlayer, events);
                 break;
         }
     }

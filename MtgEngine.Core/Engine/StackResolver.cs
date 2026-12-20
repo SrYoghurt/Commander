@@ -42,10 +42,12 @@ public sealed class StackResolver
             : StackCostPayer.PaySpellAdditionalCost(state, action.AdditionalCostCardId, events);
         if (action.CastOption == CastOptionKind.Escape)
             StackCostPayer.PayEscapeCostCards(state, action.AdditionalCostCardIds, events);
-        else if (SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost == SpellAdditionalCostKind.ExileRedCards)
+        else if (SpellEffectRegistry.GetDefinition(card.Definition.Name)?.AdditionalCost
+            is SpellAdditionalCostKind.ExileRedCards or SpellAdditionalCostKind.ExileSixFromGraveyard or SpellAdditionalCostKind.Delve)
             StackCostPayer.ExileAdditionalCostCards(state, action.AdditionalCostCardIds, events);
         player.SpellsCastThisTurn++;
-        if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) player.InstantSorceryCastThisTurn++;
+        if (!CardTypeHelper.IsCreature(card.Definition)) { player.NoncreatureSpellsCastThisTurn++; foreach (var t in card.Definition.Types) if (!player.NoncreatureSpellTypesCastThisTurn.Contains(t, StringComparer.OrdinalIgnoreCase)) player.NoncreatureSpellTypesCastThisTurn.Add(t); }
+        if (CardTypeHelper.IsInstantOrSorcery(card.Definition)) { player.InstantSorceryCastThisTurn++; state.TotalInstantSorceryCastThisTurn++; }
         if (CardTypeHelper.HasColor(card.Definition, "U") || CardTypeHelper.HasColor(card.Definition, "B"))
             player.CastBlueOrBlackSpellThisTurn = true;
 
@@ -65,6 +67,7 @@ public sealed class StackResolver
             TargetIds = targets,
             SelectedModes = action.SelectedModes ?? [],
             XValue = action.XValue,
+            ManaSpent = manaSpent,
             CastOption = action.CastOption,
             KickerCount = action.KickerCount,
             ConvokedCreatureIds = action.ConvokeCreatureIds ?? [],
@@ -88,6 +91,7 @@ public sealed class StackResolver
         var ability = ActivatedAbilityRegistry.GetAbility(state, card, action.AbilityIndex)
             ?? throw new InvalidOperationException("Habilidad activada no encontrada.");
 
+        var sacrificedPower = CaptureSacrificedPower(state, ability, action.CostCardIds);
         StackCostPayer.PayAbilityCosts(state, player, card, ability, action.CostCardIds, action.XValue, events);
 
         var targets = action.TargetIds ?? [];
@@ -101,7 +105,9 @@ public sealed class StackResolver
             IsGrantedFoodAbility = ability.IsGrantedFoodAbility,
             DisplayLabel = $"{CardFaceHelper.GetName(card)}: {ability.Label}",
             TargetIds = targets,
-            XValue = action.XValue
+            XValue = action.XValue,
+            ManaChoice = action.ManaChoice,
+            SacrificedPower = sacrificedPower
         };
 
         if (ability.IsManaAbility)
@@ -134,9 +140,10 @@ public sealed class StackResolver
                 throw new InvalidOperationException("El maná validado no pudo descontarse del pool.");
         }
 
+        var sourceZone = card.CurrentZone;
         var destZone = ability.ExileSelf ? Zone.Exile : Zone.Graveyard;
         state.MoveCardZone(card.InstanceId, destZone);
-        events.Add(new ZoneChangedEvent(card.InstanceId, Zone.Hand, destZone));
+        events.Add(new ZoneChangedEvent(card.InstanceId, sourceZone, destZone));
 
         var targets = action.TargetIds ?? [];
         var stackItem = new StackItem
@@ -168,7 +175,7 @@ public sealed class StackResolver
         else if (topItem.TriggerKey is string triggerKey && !EmblemRules.TryResolveTrigger(state, topItem, events))
             TriggerRegistry.FindByKey(triggerKey)?.Resolve(state, topItem, events);
         else if (topItem.IsHandAbility) HandAbilityRegistry.TryResolve(state, topItem, state.GetCard(topItem.SourceInstanceId).Definition, events);
-        else if (topItem.AbilityIndex is not null) ActivatedAbilityRegistry.TryResolve(state, topItem, state.GetCard(topItem.SourceInstanceId), null, events);
+        else if (topItem.AbilityIndex is not null) ActivatedAbilityRegistry.TryResolve(state, topItem, state.GetCard(topItem.SourceInstanceId), topItem.ManaChoice, events);
 
         events.Add(new StackItemResolvedEvent(topItem.StackItemId, topItem.SourceInstanceId));
         _priority.GrantPriorityToActivePlayer(state, events);
@@ -185,11 +192,14 @@ public sealed class StackResolver
         var entersBattlefield = isBackFaceSpell
             ? !card.Definition.BackFace!.Types.Any(t => t.Equals("Instant", StringComparison.OrdinalIgnoreCase) || t.Equals("Sorcery", StringComparison.OrdinalIgnoreCase))
             : !CardTypeHelper.IsInstantOrSorcery(card.Definition);
-        var exilesSelf = topItem.CastOption is CastOptionKind.Flashback or CastOptionKind.Escape or CastOptionKind.Harmonize
+        var goliathExile = !entersBattlefield && topItem.CastFromZone == Zone.Hand && CardTypeHelper.IsInstantOrSorcery(card.Definition)
+            && MultiverseCompletionPermanentRules.ControlsCard(state, topItem.ControllerId, "Goliath Daydreamer");
+        var exilesSelf = goliathExile || topItem.CastOption is CastOptionKind.Flashback or CastOptionKind.Escape or CastOptionKind.Harmonize
             || SpellEffectRegistry.GetDefinition(card.Definition.Name)?.ExileOnResolve == true;
         var destination = entersBattlefield ? Zone.Battlefield : (exilesSelf ? Zone.Exile : Zone.Graveyard);
 
         state.MoveCardZone(card.InstanceId, destination);
+        if (goliathExile) PermanentLifecycleHelper.AddCounters(card, topItem.ControllerId, CounterType.Dream, 1, events);
         if (entersBattlefield)
         {
             card.ControllerId = topItem.ControllerId;
@@ -223,5 +233,15 @@ public sealed class StackResolver
             && cmd.Definition.Subtypes.Any(st => spell.Definition.Subtypes.Contains(st, StringComparer.OrdinalIgnoreCase)));
         if (sharesType)
             CardChoiceManager.QueueScry(state, player.PlayerId, "Path of Ancestry", 1, events);
+    }
+
+    private static int CaptureSacrificedPower(
+        GameState state, ActivatedAbilityDefinition ability, IReadOnlyList<int>? costCardIds)
+    {
+        if (costCardIds is null || costCardIds.Count == 0 || string.IsNullOrWhiteSpace(ability.SacrificeControlledType))
+            return 0;
+        if (!state.Cards.TryGetValue(costCardIds[0], out var card) || card.CurrentZone != Zone.Battlefield)
+            return 0;
+        return Math.Max(0, CardCharacteristicEvaluator.GetEffectivePower(state, card));
     }
 }

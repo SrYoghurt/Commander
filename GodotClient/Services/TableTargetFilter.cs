@@ -16,11 +16,18 @@ public static class TableTargetFilter
 {
     public static bool IsCardValidTarget(CardView card, TargetKind kind, int viewerPlayerId)
     {
+        if (card.CurrentZone == Zone.Exile)
+            return kind == TargetKind.CardInExile;
+
         if (card.CurrentZone == Zone.Graveyard)
         {
             return kind switch
             {
                 TargetKind.LandInOwnGraveyard => card.OwnerId == viewerPlayerId && HasType(card, "Land"),
+                TargetKind.NonlandPermanentInOwnGraveyard => card.OwnerId == viewerPlayerId
+                    && !HasType(card, "Land") && !HasType(card, "Instant") && !HasType(card, "Sorcery"),
+                TargetKind.InstantOrSorceryInOwnGraveyard => card.OwnerId == viewerPlayerId
+                    && (HasType(card, "Instant") || HasType(card, "Sorcery")),
                 TargetKind.CreatureInGraveyard => HasType(card, "Creature"),
                 TargetKind.CardInGraveyard => true,
                 _ => false
@@ -39,7 +46,7 @@ public static class TableTargetFilter
             TargetKind.NonbasicLand => HasType(card, "Land") && !HasType(card, "Basic"),
             TargetKind.OpponentNonbasicLand => card.ControllerId != viewerPlayerId
                 && HasType(card, "Land") && !HasType(card, "Basic"),
-            TargetKind.Permanent => true,
+            TargetKind.Permanent or TargetKind.SpellOrPermanent => true,
             TargetKind.OwnedPermanent => card.OwnerId == viewerPlayerId,
             TargetKind.NonlandPermanent => !HasType(card, "Land"),
             TargetKind.Artifact => HasType(card, "Artifact"),
@@ -54,6 +61,8 @@ public static class TableTargetFilter
             TargetKind.NoncreaturePermanent => !HasType(card, "Creature"),
             TargetKind.ControlledCreatureOrPlaneswalker => card.ControllerId == viewerPlayerId
                 && (HasType(card, "Creature") || HasType(card, "Planeswalker")),
+            TargetKind.LegendaryCreature => HasType(card, "Creature") && HasType(card, "Legendary"),
+            TargetKind.AttackingOrBlockingCreature => HasType(card, "Creature"),
             _ => false
         };
     }
@@ -68,10 +77,14 @@ public static class TableTargetFilter
 
     public static string BuildTargetPromptText(string name, TargetKind kind) => kind switch
     {
-        TargetKind.SpellOnStack => $"Elige hechizo en la pila para {name}:",
+        TargetKind.SpellOnStack or TargetKind.StackItem => $"Elige hechizo o habilidad en la pila para {name}:",
+        TargetKind.CardInExile => $"Elige carta exiliada para {name}:",
+        TargetKind.SpellOrPermanent => $"Elige hechizo en la pila o permanente en mesa para {name}:",
         TargetKind.Player => $"Elige jugador objetivo para {name}:",
         TargetKind.CreatureOrPlayer => $"Clic en criatura/planeswalker o elige jugador para {name}:",
-        TargetKind.LandInOwnGraveyard or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard => $"Elige carta del cementerio para {name}:",
+        TargetKind.LandInOwnGraveyard or TargetKind.NonlandPermanentInOwnGraveyard
+            or TargetKind.InstantOrSorceryInOwnGraveyard
+            or TargetKind.CreatureInGraveyard or TargetKind.CardInGraveyard => $"Elige carta del cementerio para {name}:",
         _ => $"Haz clic en el objetivo en mesa para {name}:"
     };
 

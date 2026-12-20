@@ -96,7 +96,25 @@ internal static class LandAndManaActionExecutor
         if (selfDamage <= 0) return;
         var finalDamage = Effects.DamageReplacementCalculator.ComputeModifiedDamage(state, card, player.PlayerId, selfDamage, isCombatDamage: false, targetIsPlayer: true);
         if (finalDamage <= 0) return;
-        ResourceEffectHandlers.AdjustLife(player, -finalDamage, events);
+        ResourceEffectHandlers.ApplyDamageLifeLoss(player, finalDamage, events);
         events.Add(new DamageDealtEvent(card.InstanceId, player.PlayerId, finalDamage, false, false));
+    }
+
+    public static void TryAutoTapForSpell(
+        GameState state, PlayerState player, ManaCost cost, int additionalTax, CastSpellAction action,
+        int genericReduction, ManaPool? restrictedPool, int availableLife, List<GameEvent> events)
+    {
+        var startPool = restrictedPool is not null
+            ? ManaPaymentSolver.CombinePools(player.ManaPool, restrictedPool)
+            : player.ManaPool;
+        if (ManaPaymentSolver.CanPay(startPool, cost, additionalTax, action.XValue, genericReduction, availableLife))
+            return;
+
+        var plan = AutoTapSolver.SolveWithPool(state, player, cost, additionalTax, action.XValue,
+            genericReduction, startPool, availableLife, SpellCastValidator.CollectAutoTapExclusions(action));
+        if (!plan.CanAfford) return;
+
+        foreach (var step in plan.Taps)
+            ExecuteTapForMana(state, new TapPermanentForManaAction(player.PlayerId, step.PermanentId, step.ChosenColor), events);
     }
 }

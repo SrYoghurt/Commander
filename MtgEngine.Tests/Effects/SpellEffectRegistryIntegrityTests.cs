@@ -98,7 +98,7 @@ public sealed class SpellEffectRegistryIntegrityTests
 
             if (definition.AdditionalCost != SpellAdditionalCostKind.None
                 && definition.ExtraCastCheck is null
-                && definition.AdditionalCost != SpellAdditionalCostKind.ExileRedCards)
+                && definition.AdditionalCost is not (SpellAdditionalCostKind.ExileRedCards or SpellAdditionalCostKind.Delve))
             {
                 problems.Add($"{name}: declara coste adicional ({definition.AdditionalCost}) sin una ruta de validación reconocida");
             }

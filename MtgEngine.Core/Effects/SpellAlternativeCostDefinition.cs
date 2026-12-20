@@ -21,4 +21,5 @@ public sealed record SpellAlternativeCostDefinition(
     bool OpponentTurnOnly = false,
     int RequiredCardCount = 1,
     string? RequiredCardSubtype = null,
-    int MinimumOpponentSpellsCastThisTurn = 0);
+    int MinimumOpponentSpellsCastThisTurn = 0,
+    int MinimumCreaturesOnBattlefield = 0);

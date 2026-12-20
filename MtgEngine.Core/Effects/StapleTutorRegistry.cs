@@ -39,11 +39,23 @@ internal static class StapleTutorRegistry
             LibrarySearchFilterKind.CreatureMaxManaValue, LibrarySearchDestination.BattlefieldUntapped, 1, e,
             maxNumericValue: i.XValue));
 
-        map["Finale of Devastation"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
-            s, i.ControllerId, "Finale of Devastation",
-            $"Elige hasta 1 Criatura con MV <= {i.XValue} (al campo)",
-            LibrarySearchFilterKind.CreatureMaxManaValue, LibrarySearchDestination.BattlefieldUntapped, 1, e,
-            maxNumericValue: i.XValue));
+        map["Finale of Devastation"] = NoTarget((s, i, e) =>
+        {
+            LibrarySearchManager.QueueSearch(
+                s, i.ControllerId, "Finale of Devastation",
+                $"Elige hasta 1 Criatura con MV <= {i.XValue} (al campo)",
+                LibrarySearchFilterKind.CreatureMaxManaValue, LibrarySearchDestination.BattlefieldUntapped, 1, e,
+                maxNumericValue: i.XValue);
+            if (i.XValue < 10) return;
+            foreach (var id in s.Battlefield)
+            {
+                var creature = s.GetCard(id);
+                if (creature.ControllerId != i.ControllerId || !Cards.CardCharacteristicEvaluator.IsCreature(s, creature)) continue;
+                creature.UntilEndOfTurnPowerBonus += i.XValue;
+                creature.UntilEndOfTurnToughnessBonus += i.XValue;
+                creature.UntilEndOfTurnKeywords.Add("Haste");
+            }
+        });
 
         map["Idyllic Tutor"] = NoTarget((s, i, e) => LibrarySearchManager.QueueSearch(
             s, i.ControllerId, "Idyllic Tutor",
